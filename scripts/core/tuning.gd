@@ -35,3 +35,24 @@ extends Resource
 @export var double_turn: float = 0.6
 ## The stare's long look (s).
 @export var stare_time: float = 3.0
+
+@export_group("Boss schedule")
+## The first move of every run: a glance starting at this second, with this slow turn.
+@export var first_hint_at: float = 3.0
+@export var first_turn: float = 1.4
+## Seconds into a look before the boss actually sees the cat (grace in the player's favour).
+@export var look_grace: float = 0.1
+## Pause between moves: [min, max] at 09:00 and at 17:00, blended by the hour.
+@export var pause_morning: Vector2 = Vector2(2.5, 4.5)
+@export var pause_evening: Vector2 = Vector2(1.5, 3.5)
+## Hour each move unlocks. Step out also comes once, always, at lunch.
+@export var fake_from: int = 11
+@export var lunch_hour: int = 12
+@export var double_take_from: int = 13
+@export var step_out_from: int = 14
+@export var stare_from: int = 15
+## Relative chance of each unlocked move: glance, fake, step out, double take, stare.
+@export var move_weights: PackedInt32Array = PackedInt32Array([4, 2, 1, 2, 1])
+## After a warning, this many turns are this much slower.
+@export var mercy_turns: int = 2
+@export var mercy_scale: float = 1.3
