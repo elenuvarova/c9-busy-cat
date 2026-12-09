@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>$GODOT_PROJECT_NAME · slack off before the boss turns around</title>
+<meta name="description" content="A cat plays games at work. Hold to play, let go to look busy before the boss turns around.">
+<meta name="theme-color" content="#9ad1c9">
+<meta name="robots" content="noindex, nofollow">
+<style>
+/* Busy Cat loading screen. Source: web/shell.src.html; tools/make_web_shell.py inlines the
+   game's fonts into web/shell.html, which Godot uses as its HTML shell. */
+@font-face { font-family: "Press Start"; src: url(data:font/ttf;base64,{{FONT:PressStart2P-Regular}}) format("truetype"); font-display: block; }
+@font-face { font-family: "monogram"; src: url(data:font/ttf;base64,{{FONT:monogram}}) format("truetype"); font-display: block; }
+
+:root {
+	--wall: #9ad1c9;
+	--ink: #1f2430;
+	--paper: #fbf6e9;
+	--accent: #ff8a3d;
+	--muted: #4f6b67;
+	/* One game pixel = --s screen pixels; JS keeps it a whole number. */
+	--s: 2;
+}
+html, body { margin: 0; padding: 0; height: 100%; background: var(--wall); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#canvas { display: block; margin: 0; border: 0; position: fixed; left: 0; top: 0; }
+#canvas:focus { outline: none; }
+#boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--s) * 10px); background: var(--wall); color: var(--ink); z-index: 10; transition: opacity 0.25s; }
+#boot.gone { opacity: 0; pointer-events: none; }
+#boot h1 { font: calc(var(--s) * 16px) / 1 "Press Start", monospace; margin: 0; letter-spacing: calc(var(--s) * 1px); }
+#card { background: var(--paper); border: calc(var(--s) * 2px) solid var(--ink); box-shadow: calc(var(--s) * 3px) calc(var(--s) * 3px) 0 var(--ink); padding: calc(var(--s) * 8px) calc(var(--s) * 12px); width: calc(var(--s) * 150px); font: calc(var(--s) * 16px) / 1 "monogram", monospace; }
+#card .row { display: flex; justify-content: space-between; }
+#bar { margin-top: calc(var(--s) * 6px); height: calc(var(--s) * 6px); border: calc(var(--s) * 1px) solid var(--ink); background: var(--paper); }
+#fill { height: 100%; width: 0%; background: var(--accent); }
+#sub { font: calc(var(--s) * 8px) / 1.2 "monogram", monospace; color: var(--muted); text-align: center; max-width: calc(var(--s) * 280px); }
+#boot.failed #sub { color: #c2362b; }
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<noscript><p style="font-family:monospace;padding:2rem">Busy Cat needs JavaScript to run.</p></noscript>
+<div id="boot">
+	<h1>BUSY CAT</h1>
+	<div id="card">
+		<div class="row"><span>CLOCKING IN</span><span id="clock">08:00</span></div>
+		<div id="bar"><div id="fill"></div></div>
+	</div>
+	<div id="sub">hold the button to slack off · let go when the boss turns</div>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+
+(function () {
+	const $ = (id) => document.getElementById(id);
+	const params = new URLSearchParams(location.search);
+	const SIM = params.has("sim"); // ?sim: fake progress, no engine (design checks)
+	const boot = $("boot"), fill = $("fill"), clock = $("clock"), sub = $("sub"), canvas = $("canvas");
+
+	function scale() {
+		const s = Math.max(1, Math.floor(Math.min(innerWidth / 320, innerHeight / 180)));
+		document.documentElement.style.setProperty("--s", s);
+	}
+	function progress(k) {
+		k = Math.max(0, Math.min(1, k));
+		fill.style.width = (k * 100).toFixed(1) + "%";
+		const minutes = Math.min(59, Math.floor(k * 60));
+		clock.textContent = k >= 1 ? "09:00" : "08:" + String(minutes).padStart(2, "0");
+	}
+	function done() {
+		progress(1);
+		setTimeout(() => { boot.classList.add("gone"); canvas.focus(); }, 300);
+	}
+	function fail(err) {
+		boot.classList.add("failed");
+		sub.textContent = "Could not start: " + (err && err.message ? err.message : err);
+	}
+
+	// ---------- the game's canvas ----------
+	// Godot scales the 320×180 field by a whole number; the canvas is sized to exactly that, centred.
+	function fieldRect() {
+		const dpr = window.devicePixelRatio || 1;
+		const k = Math.max(1, Math.floor(Math.min(innerWidth * dpr / 320, innerHeight * dpr / 180)));
+		const fw = 320 * k / dpr, fh = 180 * k / dpr;
+		return { k: k, w: fw, h: fh, x: Math.round((innerWidth - fw) / 2), y: Math.round((innerHeight - fh) / 2) };
+	}
+	function fitCanvas() {
+		const f = fieldRect();
+		if (canvas.width !== 320 * f.k) canvas.width = 320 * f.k;
+		if (canvas.height !== 180 * f.k) canvas.height = 180 * f.k;
+		canvas.style.width = f.w + "px"; canvas.style.height = f.h + "px";
+		canvas.style.left = f.x + "px"; canvas.style.top = f.y + "px";
+		scale();
+	}
+	fitCanvas();
+	addEventListener("resize", fitCanvas);
+
+	// ---------- the whole screen is the button ----------
+	// Presses on the canvas reach the game as mouse or touch. Presses in the margin around it
+	// would not, so they are sent to the canvas as the Space key.
+	const held = new Set();
+	function key(down) {
+		const init = { key: " ", code: "Space", keyCode: 32, which: 32, bubbles: true, cancelable: true };
+		canvas.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", init));
+	}
+	addEventListener("pointerdown", (e) => {
+		if (e.target === canvas || !boot.classList.contains("gone")) return;
+		e.preventDefault();
+		if (held.size === 0) key(true);
+		held.add(e.pointerId);
+		canvas.focus();
+	});
+	function lift(e) {
+		if (!held.delete(e.pointerId)) return;
+		if (held.size === 0) key(false);
+	}
+	addEventListener("pointerup", lift);
+	addEventListener("pointercancel", lift);
+	function releaseAll() { if (held.size) { held.clear(); key(false); } }
+	addEventListener("blur", releaseAll);
+	document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+	addEventListener("contextmenu", (e) => e.preventDefault());
+
+	// ---------- the engine ----------
+	if (SIM) {
+		const dur = parseFloat(params.get("sim")) || 4;
+		const t0 = performance.now();
+		(function fake() {
+			const k = (performance.now() - t0) / 1000 / dur;
+			progress(k);
+			if (k < 1) requestAnimationFrame(fake);
+		})();
+		return;
+	}
+	const engine = new Engine(GODOT_CONFIG);
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		fail(new Error("this browser lacks " + missing.join(", ")));
+		return;
+	}
+	engine.startGame({
+		onProgress: function (current, total) {
+			if (current > 0 && total > 0) progress(current / total);
+		},
+	}).then(done, fail);
+}());
+</script>
+</body>
+</html>
