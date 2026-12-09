@@ -56,3 +56,9 @@ extends Resource
 ## After a warning, this many turns are this much slower.
 @export var mercy_turns: int = 2
 @export var mercy_scale: float = 1.3
+
+@export_group("Timesheet")
+## FUN at which each better verdict starts: quiet quitter, senior slacker, VP of naps, promoted.
+@export var verdict_scores: PackedInt32Array = PackedInt32Array([150, 500, 1000, 1500])
+## Bonus share of the score for a day with no warnings.
+@export var spotless_share: float = 0.1
