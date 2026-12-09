@@ -62,3 +62,16 @@ extends Resource
 @export var verdict_scores: PackedInt32Array = PackedInt32Array([150, 500, 1000, 1500])
 ## Bonus share of the score for a day with no warnings.
 @export var spotless_share: float = 0.1
+
+@export_group("Workday")
+## Seconds from 09:00 to 18:00.
+@export var day_length: float = 81.0
+## Warnings before the cat is fired.
+@export var strikes_to_fire: int = 3
+## Freeze frame when caught, then the boss's lecture (s). The button does nothing meanwhile.
+@export var catch_freeze: float = 0.8
+@export var lecture_time: float = 2.0
+## Seconds with the button up before an abandoned run ends.
+@export var idle_limit: float = 20.0
+## Longest step the game takes at once; a frame hitch is slowed down, never skipped.
+@export var max_step: float = 0.1

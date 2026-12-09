@@ -46,10 +46,13 @@ func sees() -> bool:
 	return phase == P.LOOK and phase_time + 0.00001 >= _tuning.look_grace
 
 
-## Seconds until the boss sees the cat, during a TURN or HANDLE tell; -1 otherwise.
+## Seconds until the boss sees the cat, during a TURN or HANDLE tell or the
+## look's grace; -1 otherwise.
 func tell_left() -> float:
 	if phase == P.TURN or phase == P.HANDLE:
 		return phase_left + _tuning.look_grace
+	if phase == P.LOOK and not sees():
+		return _tuning.look_grace - phase_time
 	return -1.0
 
 
