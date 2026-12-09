@@ -6,3 +6,5 @@ Some sprites start as sketches generated with PixelLab and are redrawn by hand. 
 
 | File | Source | Licence |
 |---|---|---|
+| `assets/fonts/monogram.ttf` | datagoblin, https://datagoblin.itch.io/monogram (v1.1.0, downloaded from the author's page 8 Dec 2026) | CC0 1.0 (public domain), as stated on the author's page |
+| `assets/fonts/PressStart2P-Regular.ttf` | CodeMan38, Press Start 2P (file from google/fonts `ofl/pressstart2p`) | SIL OFL 1.1, Reserved Font Name "Press Start 2P"; licence in `assets/fonts/PressStart2P-OFL.txt` |
