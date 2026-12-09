@@ -60,8 +60,8 @@ func step(dt: float, held: bool) -> void:
 	if is_over:
 		return
 	var delta := clampf(dt, 0.0, tuning.max_step)
-	delta = minf(delta, tuning.day_length - elapsed)
-	elapsed += delta
+	# The clock stops at 18:00, but a lecture that started before it is still shown.
+	elapsed = minf(elapsed + delta, tuning.day_length)
 	freeze_left = maxf(freeze_left - delta, 0.0)
 	boss.step(delta, hour())
 	if hour() != _hour:
@@ -88,7 +88,7 @@ func step(dt: float, held: bool) -> void:
 			_release()
 		if not held and not lecturing:
 			_idle += delta
-	if elapsed >= tuning.day_length - 0.00001:
+	if elapsed >= tuning.day_length - 0.00001 and not lecturing:
 		_end_day()
 	elif _idle + 0.00001 >= tuning.idle_limit:
 		_finish(&"idle")

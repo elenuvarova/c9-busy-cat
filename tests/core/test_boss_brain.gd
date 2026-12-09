@@ -110,6 +110,22 @@ func test_lecture_slows_the_next_two_turns() -> void:
 
 
 func test_every_look_follows_a_clear_tell_of_at_least_six_tenths() -> void:
+	_check_tells(Tuning.new())
+
+
+func test_live_tuning_keeps_every_tell_at_least_six_tenths() -> void:
+	_check_tells(load("res://data/tuning.tres"))
+
+
+func test_live_tuning_tells_are_never_set_below_the_floor() -> void:
+	var live: Tuning = load("res://data/tuning.tres")
+	for t in live.turn_times:
+		assert_float(t).is_greater_equal(0.6)
+	assert_float(live.double_turn).is_greater_equal(0.6)
+	assert_float(live.handle_time).is_greater_equal(0.6)
+
+
+func _check_tells(tuning: Tuning) -> void:
 	for seed in 200:
 		var brain := BossBrain.new(tuning, seed)
 		var t := 0.0

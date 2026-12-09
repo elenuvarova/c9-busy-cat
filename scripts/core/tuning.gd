@@ -74,7 +74,7 @@ extends Resource
 ## Seconds with the button up before an abandoned run ends.
 @export var idle_limit: float = 20.0
 ## Longest step the game takes at once; a frame hitch is slowed down, never skipped.
-@export var max_step: float = 0.1
+@export var max_step: float = 0.05
 
 @export_group("Screens")
 ## A screen takes a new press only after the button has been up this long (s).

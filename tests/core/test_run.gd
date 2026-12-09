@@ -197,3 +197,25 @@ func test_random_play_never_lowers_the_score() -> void:
 		run.step(rng.randf_range(0.0, 0.2), rng.randf() < 0.5)
 		assert_int(run.score).is_greater_equal(last)
 		last = run.score
+
+
+func test_a_catch_at_the_end_of_the_day_is_shown_before_clocking_out() -> void:
+	tuning.first_hint_at = 79.0
+	var run := Run.new(tuning, 1)
+	var clock := {frame = 0}
+	var events: Array = []
+	run.caught.connect(func(_l, _s): events.append(["caught", clock.frame]))
+	run.finished.connect(func(_s, cause): events.append([String(cause), clock.frame]))
+	while not run.is_over and clock.frame < 60 * 120:
+		run.step(DT, true)
+		clock.frame += 1
+	assert_int(events.size()).is_equal(2)
+	assert_str(events[0][0]).is_equal("caught")
+	assert_str(events[1][0]).is_equal("clocked_out")
+	var shown: float = (events[1][1] - events[0][1]) * DT
+	assert_float(shown).is_greater_equal(tuning.catch_freeze + tuning.lecture_time - DT)
+	assert_str(run.clock_text()).is_equal("18:00")
+
+
+func test_one_step_never_eats_the_whole_grace() -> void:
+	assert_float(tuning.max_step).is_less_equal(tuning.look_grace / 2.0)
