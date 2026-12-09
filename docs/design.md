@@ -110,7 +110,11 @@ No warnings at all: a `Spotless record +10 %` line.
 
 ## Nothing borrowed
 
-"Red light, green light" is a common genre. Our own: the pot with a multiplier, one boss with moves, the instant party-to-work switch, the timesheet with a promotion. No Cloud9 or JetBrains logos, no technology mascots. Before the art: a search of the Devpost gallery for a slacker-cat entry (T0.4).
+"Red light, green light" is a common genre. Our own: the pot with a multiplier, one boss with moves, the instant party-to-work switch, the timesheet with a promotion. No Cloud9 or JetBrains logos, no technology mascots.
+
+**Prior art, named honestly.** The freeze-when-watched rule is the playground game Red Light, Green Light (Grandmother's Footsteps). Hiding a game from the boss is an old joke: the "boss key" in 1980s–90s PC software swapped the screen for a fake spreadsheet, and small "don't get caught slacking" browser games exist.
+
+**Devpost check (9 Dec 2026).** The hackathon's project gallery (cloud9.devpost.com/project-gallery) is not published yet, so it could not be browsed. Devpost's site search was swept for cat, office, boss, slacking, red light green light, pretend to work, stealth, don't get caught, and hold/release to hide, alone and with "cloud9". About 60 booth mini-game entries mentioning Cloud9 turned up; none has a cat, an office, a watching boss, or hold-to-act / release-to-hide. The nearest are one-button reaction or stacking games (Sky Clutch, Updraft, Skyline Stack). Outside this hackathon, "Antiwork: Stealth Escape" (escape a boss's meeting before he catches you) is the closest theme. Search is by keyword, so an entry with a vague tagline could be missed; check the gallery again once it is published.
 
 ## Booth screens (all with one button)
 
