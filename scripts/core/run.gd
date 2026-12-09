@@ -29,16 +29,16 @@ var pot: FunPot
 var boss: BossBrain
 var stats := DayStats.new()
 
-var _tuning: Tuning
+var tuning: Tuning
 var _holding := false
 var _idle := 0.0
 var _hour := 9
 
 
-func _init(tuning: Tuning, seed: int) -> void:
-	_tuning = tuning
-	pot = FunPot.new(tuning)
-	boss = BossBrain.new(tuning, seed)
+func _init(run_tuning: Tuning, seed: int) -> void:
+	tuning = run_tuning
+	pot = FunPot.new(run_tuning)
+	boss = BossBrain.new(run_tuning, seed)
 
 
 ## True while the cat is playing (button held and not being lectured).
@@ -48,19 +48,19 @@ func is_playing() -> bool:
 
 ## Hour on the office clock, 9..18.
 func hour() -> int:
-	return mini(9 + int(elapsed / (_tuning.day_length / 9.0) + 0.00001), 18)
+	return mini(9 + int(elapsed / (tuning.day_length / 9.0) + 0.00001), 18)
 
 
 func clock_text() -> String:
-	var minutes := roundi(clampf(elapsed / _tuning.day_length, 0.0, 1.0) * DayStats.DAY_MINUTES)
+	var minutes := roundi(clampf(elapsed / tuning.day_length, 0.0, 1.0) * DayStats.DAY_MINUTES)
 	return "%02d:%02d" % [9 + minutes / 60, minutes % 60]
 
 
 func step(dt: float, held: bool) -> void:
 	if is_over:
 		return
-	var delta := clampf(dt, 0.0, _tuning.max_step)
-	delta = minf(delta, _tuning.day_length - elapsed)
+	var delta := clampf(dt, 0.0, tuning.max_step)
+	delta = minf(delta, tuning.day_length - elapsed)
 	elapsed += delta
 	freeze_left = maxf(freeze_left - delta, 0.0)
 	boss.step(delta, hour())
@@ -88,9 +88,9 @@ func step(dt: float, held: bool) -> void:
 			_release()
 		if not held and not lecturing:
 			_idle += delta
-	if elapsed >= _tuning.day_length - 0.00001:
+	if elapsed >= tuning.day_length - 0.00001:
 		_end_day()
-	elif _idle + 0.00001 >= _tuning.idle_limit:
+	elif _idle + 0.00001 >= tuning.idle_limit:
 		_finish(&"idle")
 
 
@@ -115,12 +115,12 @@ func _catch() -> void:
 	strikes += 1
 	stats.catches += 1
 	caught.emit(lost, strikes)
-	if strikes >= _tuning.strikes_to_fire:
+	if strikes >= tuning.strikes_to_fire:
 		fired_hour = hour()
 		_finish(&"fired")
 		return
-	freeze_left = _tuning.catch_freeze
-	boss.lecture(_tuning.catch_freeze + _tuning.lecture_time)
+	freeze_left = tuning.catch_freeze
+	boss.lecture(tuning.catch_freeze + tuning.lecture_time)
 
 
 func _end_day() -> void:
@@ -129,7 +129,7 @@ func _end_day() -> void:
 		var amount := pot.bank()
 		score += amount
 		stats.best_bank = maxi(stats.best_bank, amount)
-	spotless = DayStats.spotless_bonus(score, strikes, _tuning)
+	spotless = DayStats.spotless_bonus(score, strikes, tuning)
 	score += spotless
 	_finish(&"clocked_out")
 

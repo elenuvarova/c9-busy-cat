@@ -1,0 +1,53 @@
+extends GdUnitTestSuite
+## The office draws a run and keeps short-lived labels: banks, close calls, catches.
+
+var office: Office
+var run: Run
+var tuning: Tuning
+
+
+func before_test() -> void:
+	tuning = Tuning.new()
+	run = Run.new(tuning, 1)
+	office = auto_free(Office.new())
+	add_child(office)
+	office.setup(run)
+
+
+func test_a_bank_floats_its_amount() -> void:
+	run.banked.emit(120, 0, -1.0)
+	assert_str(office.float_text).is_equal("+120")
+
+
+func test_a_close_call_says_phew_with_the_margin() -> void:
+	run.banked.emit(150, 50, 0.08)
+	assert_str(office.float_text).is_equal("+150  PHEW! 0.08 s")
+
+
+func test_a_catch_stamps_the_warning_and_the_line() -> void:
+	run.caught_tier = 2 # ×3: chips
+	run.caught.emit(340, 1)
+	assert_str(office.stamp_text).is_equal("VERBAL WARNING")
+	assert_str(office.boss_line).is_equal("Are those MY snacks?")
+	assert_str(office.float_text).is_equal("CAUGHT! -340 FUN")
+
+
+func test_an_early_release_during_the_turn_is_not_a_phew() -> void:
+	run.banked.emit(90, 10, 0.8)
+	assert_str(office.float_text).is_equal("+90")
+
+
+func test_let_go_hint_shows_until_the_first_safe_release() -> void:
+	assert_bool(office.tutorial_done).is_false()
+	run.banked.emit(10, 0, -1.0)
+	assert_bool(office.tutorial_done).is_false()
+	run.banked.emit(30, 5, 0.4)
+	assert_bool(office.tutorial_done).is_true()
+
+
+func test_drawing_a_whole_day_does_not_fail() -> void:
+	var bot := CatBot.new(1, &"calm")
+	while not run.is_over:
+		run.step(0.1, bot.decide(run))
+		office.queue_redraw()
+		await get_tree().process_frame

@@ -75,3 +75,11 @@ extends Resource
 @export var idle_limit: float = 20.0
 ## Longest step the game takes at once; a frame hitch is slowed down, never skipped.
 @export var max_step: float = 0.1
+
+@export_group("Screens")
+## A screen takes a new press only after the button has been up this long (s).
+@export var press_rest: float = 0.5
+## The timesheet ignores the button for this long, so a press meant for the game does not skip it (s).
+@export var result_lock: float = 1.0
+## A release this close to being seen gets the big "PHEW!" (s).
+@export var phew_margin: float = 0.25
