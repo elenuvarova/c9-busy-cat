@@ -1,13 +1,26 @@
 class_name Office
 extends Node2D
-## Draws a Run as a grey box: the cat at its desk on the left, the boss at his
-## whiteboard on the right, the door, and short-lived labels. Holds no rules;
-## Main steps the run.
+## Draws a Run: the room, the bulldog boss in front of the window, the cat behind
+## its desk on the right, the door at the far left, and short-lived labels.
+## Sprites come from SpriteBook; any pose without art is drawn as grey shapes.
+## Holds no rules; Main steps the run.
 
 const P = BossMove.Phase
-const CAT_AT := Vector2(46, 98)
-const BOSS_AT := Vector2(244, 96)
-const DOOR := Rect2(288, 44, 28, 96)
+## Sprite anchors are the bottom centre of the sprite's canvas.
+const CAT_AT := Vector2(259, 176)
+const BOSS_AT := Vector2(172, 175)
+## The boss's head, relative to his anchor: speech bubbles and line of sight start here.
+const HEAD := Vector2(0, -100)
+## Where the boss stands when he looks in from the doorway.
+const DOOR_LOOK := Vector2(24, 175)
+const DESK_AT := Vector2(184, 108)
+## The monitor's glass on the desk sprite, in room coordinates.
+const SCREEN := Rect2(227, 120, 12, 13)
+## Door, handle and whiteboard as painted in room.png.
+const DOOR := Rect2(0, 28, 26, 132)
+const KNOB := Vector2(19, 105)
+const BOARD := Rect2(88, 66, 46, 33)
+const BALL := Vector2(232, 34)
 const FLOAT_TIME := 1.4
 const LINE_TIME := 2.2
 
@@ -23,6 +36,8 @@ var work_pose := ""
 var _float_left := 0.0
 var _line_left := 0.0
 var _clock := 0.0
+## The cat animation clock; it stops while a catch freezes the cat.
+var _cat_clock := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -71,58 +86,66 @@ func _on_boss_phase(phase: BossMove.Phase) -> void:
 func _draw() -> void:
 	if run == null:
 		return
-	draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
-	draw_rect(Rect2(0, 140, 320, 40), Style.FLOOR)
+	if not SpriteBook.draw_prop(self, &"room", Vector2.ZERO):
+		draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
+		draw_rect(Rect2(0, 146, 320, 34), Style.FLOOR)
+		draw_rect(DOOR, Color("#b98b5e"))
+		draw_rect(DOOR, Style.INK, false, 1.0)
 	_draw_board()
 	_draw_door()
-	_draw_desk()
-	_draw_cat()
 	_draw_boss()
+	_draw_cat()
+	_draw_desk()
+	_draw_party()
 	_draw_labels()
 	Hud.paint(self, run, run.tuning)
 
 
 func _draw_board() -> void:
-	var r := Rect2(196, 26, 78, 40)
-	draw_rect(r, Style.PAPER)
-	draw_rect(r, Style.INK, false, 1.0)
-	Style.text(self, Vector2(r.position.x, r.position.y + 24), Gags.board(run.hour()), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+	Style.text(self, Vector2(BOARD.position.x, BOARD.position.y + 21), Gags.board(run.hour()), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, BOARD.size.x)
 
 
 func _draw_door() -> void:
-	draw_rect(DOOR, Color("#b98b5e"))
-	draw_rect(DOOR, Style.INK, false, 1.0)
-	var knob := Vector2(DOOR.position.x + 5, 96)
-	var turning := run.boss.phase == P.HANDLE
-	var angle := 0.9 if turning else 0.0
-	draw_line(knob, knob + Vector2(7, 0).rotated(angle), Style.DANGER if turning else Style.INK, 2.0)
-	if turning:
-		Style.title(self, Vector2(DOOR.position.x + 4, DOOR.position.y - 4), "!", 16, Style.DANGER)
+	if run.boss.phase != P.HANDLE:
+		return
+	# The handle turns: a red lever and a big "!" above the door.
+	draw_line(KNOB, KNOB + Vector2(7, 0).rotated(0.9), Style.DANGER, 2.0)
+	Style.title(self, Vector2(DOOR.position.x + 6, DOOR.position.y - 4), "!", 16, Style.DANGER)
 
 
 func _draw_desk() -> void:
-	draw_rect(Rect2(12, 116, 112, 6), Style.INK)
-	draw_rect(Rect2(16, 122, 4, 18), Style.INK)
-	draw_rect(Rect2(116, 122, 4, 18), Style.INK)
-	var screen := Rect2(78, 88, 36, 24)
-	draw_rect(screen.grow(2), Style.INK)
+	if SpriteBook.draw_prop(self, &"desk", DESK_AT):
+		_draw_screen(SCREEN)
+		return
+	draw_rect(Rect2(DESK_AT + Vector2(20, 28), Vector2(104, 6)), Style.INK)
+	draw_rect(Rect2(DESK_AT + Vector2(24, 34), Vector2(96, 36)), Color("#b98b5e"))
+	_draw_screen(Rect2(DESK_AT + Vector2(30, 4), Vector2(28, 20)))
+
+
+## What the monitor shows: a game while the cat plays, a spreadsheet otherwise.
+func _draw_screen(screen: Rect2) -> void:
 	if run.is_playing():
 		draw_rect(screen, Style.SCREEN_GAME)
-		for i in 3:
-			var x := screen.position.x + 4 + fmod(_clock * 30.0 + i * 12.0, 28.0)
-			draw_rect(Rect2(x, screen.position.y + 6 + i * 6, 4, 4), Style.ACCENT)
+		var x := screen.position.x + fmod(_clock * 20.0, screen.size.x - 3.0)
+		draw_rect(Rect2(x, screen.position.y + screen.size.y / 2.0 - 1.0, 3, 3), Style.ACCENT)
 	else:
 		draw_rect(screen, Style.PAPER)
-		for i in 4:
-			draw_line(Vector2(screen.position.x, screen.position.y + 5 + i * 5), Vector2(screen.end.x, screen.position.y + 5 + i * 5), Style.SCREEN_OFF)
-	draw_rect(Rect2(114, 106, 8, 10), Color("#8fd3ff")) # goldfish bowl
-	draw_rect(Rect2(116, 110, 3, 2), Style.ACCENT)
+		for i in int(screen.size.y / 4.0):
+			var y := screen.position.y + 2.0 + i * 4.0
+			draw_line(Vector2(screen.position.x, y), Vector2(screen.end.x, y), Style.SCREEN_OFF)
 
 
 func _draw_cat() -> void:
-	var c := CAT_AT
+	var pose := Poses.cat(run)
+	if run.freeze_left <= 0.0:
+		_cat_clock = _clock
+	if SpriteBook.draw(self, pose, CAT_AT, _cat_clock):
+		return
+	_draw_cat_shape(CAT_AT + Vector2(0, -56))
+
+
+func _draw_cat_shape(c: Vector2) -> void:
 	var playing := run.is_playing()
-	var tier := run.pot.tier() if playing else 0
 	var frozen := run.freeze_left > 0.0
 	draw_circle(c + Vector2(0, 6), 14, Style.CAT)
 	draw_circle(c + Vector2(0, -12), 11, Style.CAT)
@@ -136,75 +159,86 @@ func _draw_cat() -> void:
 			draw_circle(e, 1, Style.INK)
 		else:
 			draw_rect(Rect2(e - Vector2(1, 1), Vector2(2, 2)), Style.INK)
-	if playing:
-		if tier >= 1:
-			draw_rect(Rect2(c + Vector2(8, 2), Vector2(10, 6)), Style.INK) # joystick
-		if tier >= 2:
-			draw_arc(c + Vector2(0, -14), 12, PI, TAU, 12, Style.INK, 2.0) # headphones
-			draw_rect(Rect2(c + Vector2(-26, 14), Vector2(10, 8)), Color("#e8c547")) # chips
-		if tier >= 3:
-			var ball := Vector2(70, 34)
-			draw_line(Vector2(ball.x, Hud.HEIGHT), ball, Style.INK)
-			draw_circle(ball, 7, Color("#c9d3e0"))
-			# At most 2.5 flashes a second (accessibility: no more than 3).
-			if int(_clock * 5.0) % 2 == 0:
-				for k in 4:
-					draw_rect(Rect2(ball + Vector2(cos(k * 1.6) * 16, sin(k * 1.6) * 10), Vector2(3, 3)), Style.ACCENT)
+
+
+## Party props that are not in the cat's sprite yet: the disco ball at x5.
+func _draw_party() -> void:
+	if not run.is_playing() or run.pot.tier() < 3:
+		return
+	draw_line(Vector2(BALL.x, Hud.HEIGHT), BALL, Style.INK)
+	draw_circle(BALL, 7, Color("#c9d3e0"))
+	# At most 2.5 flashes a second (accessibility: no more than 3).
+	if int(_clock * 5.0) % 2 == 0:
+		for k in 4:
+			draw_rect(Rect2(BALL + Vector2(cos(k * 1.6) * 16, sin(k * 1.6) * 10), Vector2(3, 3)), Style.ACCENT)
 
 
 func _draw_boss() -> void:
 	var b := run.boss
-	var at := BOSS_AT
-	var in_door := b.move == BossMove.Kind.STEP_OUT and (b.phase == P.LOOK or b.phase == P.RETURN)
-	if b.phase == P.OUT or b.phase == P.HANDLE or (b.move == BossMove.Kind.STEP_OUT and b.phase == P.HINT and b.phase_time > 0.3):
-		Style.text(self, Vector2(196, 86), "(out)", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 96)
+	var look := Poses.boss(run)
+	var pose: StringName = look.pose
+	if pose == &"":
+		Style.text(self, Vector2(BOSS_AT.x - 48, 110), "(out)", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 96)
 		return
-	if in_door:
-		at = Vector2(DOOR.position.x + 14, 96)
-	draw_rect(Rect2(at + Vector2(-14, -24), Vector2(28, 54)), Style.SUIT)
-	draw_circle(at + Vector2(0, -32), 10, Style.SKIN)
-	var facing := b.phase in [P.LOOK, P.LECTURE] or in_door
-	var half := b.phase in [P.TURN, P.RETURN]
-	if facing:
+	var at := DOOR_LOOK if Poses.in_door(run) else BOSS_AT
+	if not SpriteBook.draw(self, pose, at, _clock, look.progress):
+		_draw_boss_shape(at + Vector2(0, -70), pose)
+	var head := at + HEAD
+	if pose == &"boss_look" or pose == &"boss_angry":
 		var eye := Style.DANGER if b.sees() or b.phase == P.LECTURE else Style.INK
-		draw_rect(Rect2(at + Vector2(-5, -34), Vector2(3, 3)), eye)
-		draw_rect(Rect2(at + Vector2(2, -34), Vector2(3, 3)), eye)
-		draw_line(at + Vector2(-90, -26), at + Vector2(-10, -32), Color(eye, 0.35), 1.0) # line of sight
-	elif half:
-		draw_rect(Rect2(at + Vector2(-6, -34), Vector2(3, 3)), Style.INK)
-	else:
-		draw_arc(at + Vector2(0, -32), 10, PI, TAU, 10, Style.INK, 3.0) # back of the head
+		draw_line(head, CAT_AT + Vector2(0, -70), Color(eye, 0.35), 1.0) # line of sight
 	match b.phase:
 		P.HINT:
-			_bubble(at + Vector2(10, -56), "?")
+			_bubble(head + Vector2(16, -24), "?")
 		P.TURN:
-			Style.title(self, at + Vector2(14, -44), "!", 16, Style.DANGER)
+			Style.title(self, head + Vector2(20, -16), "!", 16, Style.DANGER)
 		P.SNEEZE:
-			_bubble(at + Vector2(10, -56), "ACHOO!")
+			_bubble(head + Vector2(16, -24), "ACHOO!")
+
+
+func _draw_boss_shape(at: Vector2, pose: StringName) -> void:
+	draw_rect(Rect2(at + Vector2(-14, -24), Vector2(28, 54)), Style.SUIT)
+	draw_circle(at + Vector2(0, -32), 10, Style.SKIN)
+	if pose == &"boss_look" or pose == &"boss_angry":
+		draw_rect(Rect2(at + Vector2(-5, -34), Vector2(3, 3)), Style.INK)
+		draw_rect(Rect2(at + Vector2(2, -34), Vector2(3, 3)), Style.INK)
+	else:
+		draw_arc(at + Vector2(0, -32), 10, PI, TAU, 10, Style.INK, 3.0) # back of the head
 
 
 func _draw_labels() -> void:
-	var c := CAT_AT
 	var playing := run.is_playing()
 	if playing:
-		var label := Gags.tier_label(run.pot.tier(), run.pot.mult())
-		Style.text(self, Vector2(4, 34), label, Style.ACCENT)
-		Style.text(self, Vector2(4, 48), "pot %d" % roundi(run.pot.pot), Style.INK)
+		_note(Vector2(4, 24), Gags.tier_label(run.pot.tier(), run.pot.mult()), Style.ACCENT)
+		_note(Vector2(4, 38), "pot %d" % roundi(run.pot.pot), Style.INK)
 	else:
-		Style.text(self, Vector2(4, 48), work_pose, Style.CALM)
+		_note(Vector2(4, 38), work_pose, Style.CALM)
 	if _float_left > 0.0:
 		var rise := (1.0 - _float_left / FLOAT_TIME) * 10.0 if run.freeze_left <= 0.0 else 0.0
-		Style.text(self, Vector2(4, 64 - rise), float_text, Style.DANGER if float_text.begins_with("CAUGHT") else Style.INK)
+		_note(Vector2(4, 54 - rise), float_text, Style.DANGER if float_text.begins_with("CAUGHT") else Style.INK)
 	if not tutorial_done and playing and run.boss.tell_left() >= 0.0:
-		Style.title(self, c + Vector2(-24, -40), "LET GO!", 8, Style.DANGER)
+		_note(CAT_AT + Vector2(-30, -98), "LET GO!", Style.DANGER, true)
 	if _line_left > 0.0 and boss_line != "":
-		_bubble(BOSS_AT + Vector2(-60, -64), boss_line)
+		_bubble(BOSS_AT + HEAD + Vector2(-70, -14), boss_line)
 	if run.freeze_left > 0.0 or (run.boss.phase == P.LECTURE and _line_left > 0.0):
 		draw_set_transform(Vector2(160, 92), -0.12)
 		var w := Style.big().get_string_size(stamp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.PAPER)
 		draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.DANGER, false, 2.0)
 		Style.title(self, Vector2(-w / 2, 0), stamp_text, 8, Style.DANGER)
 		draw_set_transform(Vector2.ZERO)
+
+
+## A label on a paper strip, so it reads over the painted room.
+func _note(at: Vector2, s: String, color: Color, big := false) -> void:
+	if s == "":
+		return
+	var w := Style.big().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x if big else Style.small().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	draw_rect(Rect2(at - Vector2(2, 10), Vector2(w + 4, 13)), Style.PAPER)
+	if big:
+		Style.title(self, at, s, 8, color)
+	else:
+		Style.text(self, at, s, color)
 
 
 func _bubble(at: Vector2, s: String) -> void:

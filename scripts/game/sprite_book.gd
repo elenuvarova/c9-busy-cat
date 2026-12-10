@@ -1,0 +1,92 @@
+class_name SpriteBook
+extends Object
+## Every sprite pose: its strip file, frame count and speed. A strip is the
+## frames side by side, all the same size. A pose without its own art yet names
+## a stand-in; a pose with neither is drawn as grey shapes by Office.
+## Sprites are drawn with their feet (bottom centre of the frame) on the point given.
+
+const DIR := "res://assets/sprites/"
+
+## pose → {file, frames, fps, stand_in}. fps 0: the frame follows a progress value 0..1.
+const POSES := {
+	&"cat_work": {file = "cat_work.png", frames = 2, fps = 4.0},
+	&"cat_party": {file = "cat_party.png", frames = 8, fps = 10.0},
+	# Until batch 1 of the art: the lower tiers and the catch borrow the party loop.
+	&"cat_phone": {stand_in = &"cat_party"},
+	&"cat_joystick": {stand_in = &"cat_party"},
+	&"cat_zone": {stand_in = &"cat_party"},
+	&"cat_caught": {stand_in = &"cat_party"},
+	&"boss_back": {file = "boss_back.png", frames = 4, fps = 4.0},
+	&"boss_turn": {file = "boss_turn.png", frames = 7, fps = 0.0},
+	&"boss_look": {file = "boss_look.png", frames = 1, fps = 0.0},
+	&"boss_angry": {file = "boss_angry.png", frames = 1, fps = 0.0},
+}
+
+## Single images (backdrops and props), drawn from their top-left corner.
+const PROPS := {
+	&"room": "room.png",
+	&"desk": "desk.png",
+}
+
+static var _cache := {}
+
+
+static func has_pose(pose: StringName) -> bool:
+	return POSES.has(pose)
+
+
+## The pose that actually has a file, following stand-ins; &"" if none does.
+static func resolve(pose: StringName) -> StringName:
+	var seen := 0
+	while POSES.has(pose) and seen < 8:
+		var row: Dictionary = POSES[pose]
+		if row.has("file") and ResourceLoader.exists(DIR + row.file):
+			return pose
+		if not row.has("stand_in"):
+			return &""
+		pose = row.stand_in
+		seen += 1
+	return &""
+
+
+## Frame to show: looping by time, or by progress 0..1 when progress >= 0.
+static func frame_index(pose: StringName, time: float, progress := -1.0) -> int:
+	var row: Dictionary = POSES[pose]
+	var n: int = row.frames
+	if progress >= 0.0 or row.fps <= 0.0:
+		return clampi(roundi(clampf(progress, 0.0, 1.0) * (n - 1)), 0, n - 1)
+	return int(floor(time * row.fps)) % n
+
+
+static func texture(file: String) -> Texture2D:
+	if not _cache.has(file):
+		_cache[file] = load(DIR + file) if ResourceLoader.exists(DIR + file) else null
+	return _cache[file]
+
+
+## Draws the pose with its feet on `feet`. False if there is no art for it.
+static func draw(canvas: CanvasItem, pose: StringName, feet: Vector2, time: float, progress := -1.0, flip := false) -> bool:
+	var real := resolve(pose)
+	if real == &"":
+		return false
+	var row: Dictionary = POSES[real]
+	var tex := texture(row.file)
+	if tex == null:
+		return false
+	var w := tex.get_width() / int(row.frames)
+	var h := tex.get_height()
+	var i := frame_index(real, time, progress)
+	var dest := Rect2(Vector2(roundf(feet.x - w / 2.0), feet.y - h), Vector2(w, h))
+	if flip:
+		dest = Rect2(dest.position + Vector2(w, 0), Vector2(-w, h))
+	canvas.draw_texture_rect_region(tex, dest, Rect2(i * w, 0, w, h))
+	return true
+
+
+## Draws a prop from its top-left corner. False if its file is missing.
+static func draw_prop(canvas: CanvasItem, prop: StringName, at: Vector2) -> bool:
+	var tex := texture(PROPS[prop])
+	if tex == null:
+		return false
+	canvas.draw_texture(tex, at)
+	return true
