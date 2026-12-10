@@ -7,7 +7,7 @@ extends Node2D
 
 const P = BossMove.Phase
 ## Sprite anchors are the bottom centre of the sprite's canvas.
-const CAT_AT := Vector2(259, 176)
+const CAT_AT := Vector2(259, 170)
 const BOSS_AT := Vector2(172, 175)
 ## The boss's head, relative to his anchor: speech bubbles and line of sight start here.
 const HEAD := Vector2(0, -100)
