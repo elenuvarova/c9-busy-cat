@@ -119,6 +119,34 @@ None of these was tested in the engine in this probe; they are concept frames. T
 Higgsfield Nano Banana Pro, 2 credits an image: **72 credits** (5216.5 → 5144.5), 36 images including retries. Probe 2 in total: **94 credits** of the 300 allowed. One request (I, first try) waited about 15 minutes in Higgsfield's queue and then arrived; it is the party frame used.
 
 
+## Round 3 — same day: who the characters are, and new shots
+
+Elena wasn't sold on round 2 ("dunno"). The likely reason: all 25 pairs were the same shot, so the styles blurred together. Round 3 changes the **characters** and the **shot** instead of only the paint.
+
+![Twelve characters in three styles](sheet-4.jpg)
+
+![Five new shots](sheet-5.jpg)
+
+### Character lineups (`r3-cats-*`, `r3-boss-*`)
+
+Six cat interns and six bosses, each set drawn in painterly 3D (J), 1930s rubber hose (M) and 3D pixel (L), one image per set. Each character has its own silhouette so it reads at 3 m.
+
+- **Cats:** a round ginger tabby, a lanky black cat with yellow eyes, a nervous sphynx in a cardigan, a tiny grey kitten in glasses with a huge badge, a grumpy white Persian in a tie, a Siamese in a hoodie with headphones.
+- **Bosses**, each with a red tie, and the animals each "turn round" in their own way: the human manager; an **owl** (turns its head 180° and keeps its body still); a **chameleon** (two eyes looking separately, so the boss can watch two places at once); a bulldog; a tall **crow** (a sharp beak to point with); a hippo.
+- The model kept the same twelve across all three styles. The 3D-pixel row already looks like game sprites. One flaw: the painted human boss's mug says "BOSS".
+
+### Five new shots (party → boss looking)
+
+| | Shot | Style, characters | What came out |
+|---|---|---|---|
+| U | Owl boss in the foreground, back to us | oil painting (H), owl + ginger cat | The **owl's head turns a full 180° while the body stays put**. The strongest "turn" of the whole probe, and an animal joke in itself. |
+| V | Stealth-game floor plan from straight above | minimal pastel 3D (S), chameleon + ginger cat | Each eye casts a yellow vision cone; in the look frame one cone turns **red** and lands on the cat's desk. Reads as a game at once; the cat is small. |
+| W | Over the boss's shoulder | rubber hose (M), bulldog + ginger cat | The bulldog fills the foreground with his newspaper, the cat dances on its desk far away. In the look frame he squints over his shoulder. We see the room as the boss does. |
+| X | Split screen | 1960s graphics (N), crow + black cat | Two panels with a black bar between them. In the look frame the crow leans its beak over the bar. Very stylish, and the bar could carry the timer. |
+| Y | Noir with one colour | black and white with red, human silhouette + Siamese | The weakest. The party frame has "MANAGER" on the door; in the look frame the shadow doesn't reach the cat, and the cat is hard to see in the dark. |
+
+All five pairs again kept the same room and characters from the party frame to the look frame, with no retries. Round 3: Higgsfield **32 credits**, 16 images (5144.5 → 5112.5). Probe 2 in total: **126 credits** of 300.
+
 ## Next
 
 Elena picks a direction (or a mix). For the winner: one real in-game frame with the interface, and a short plan for canvas, scene layout and pose list. The 13 December playtest runs on the grey prototype in any case.
