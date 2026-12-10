@@ -272,6 +272,31 @@ Cost: 40 PixelLab generations (4 calls × 10), no Higgsfield credits. These are 
 
 **Elena's verdict (10 December):** "we take them". The pixel cat and bulldog are the game's cast, on the current 320×180 canvas.
 
+## Round 9 — 10 December: does the pixel cast hold up as animation?
+
+Round 8 gave single images. Round 9 asks whether PixelLab keeps the cat and the bulldog on model across the frames of a loop, which is the main production risk.
+
+**1. Two missing key poses**, `create_image_pro` with the round 8 originals as labelled references (`cat-0` and `dog-0` for the character, the round 8 scene for the pose):
+
+| File | What came out |
+|---|---|
+| `r9-cat-party-keys.png` | The cat standing in the party pose, 96×96, 4 candidates: sunglasses, horn, arms up, one knee lifted. All four on model. No. 2 (symmetric) was kept. |
+| `r9-dog-back-keys.png` | The bulldog from behind, 128×128, 4 candidates: back of the head, braces crossing in a Y, gloves clasped behind. All four on model. No. 1 was kept: same height and stance as `dog-0` from the front. |
+
+**2. Animation**, `animate_image` with the key pose as the first frame. For the cat the same pose is also the last frame, so the loop closes; for the bulldog the last frame is `dog-0`, his front view.
+
+| File | Frames | What came out |
+|---|---|---|
+| `r9-cat-party-8f.gif`, `r9-cat-party-8f-strip.png` | 8 | **Holds.** Shirt, badge, gloves, sunglasses and horn are there in every frame and the height does not jump. Arms wave, knees kick in turn, the tail swings. The loop closes smoothly. |
+| `r9-cat-party-4f.gif` | 4 | Also on model, but the four poses differ less: it reads as a bob more than a dance. |
+| `r9-dog-turn-6f.gif`, `r9-dog-turn-6f-strip.png` | 6 | **A real turn.** Back → hands come apart and the shoulders shift → three-quarter back → profile with the tie swinging out → three-quarter front with a scowl → full front. Frames 1–2 are exactly the "shoulders turning" tell the game needs before the look. The GIF holds the stare and cuts back. |
+| `r9-dog-turn-4f.gif`, `r9-dog-turn-4f-strip.png` | 4 | **Fails.** With too few frames the model morphs instead of turning: a face shows through the back of the head, the braces jump from back to front. |
+| `r9-cat-party-3m.gif`, `r9-dog-turn-3m.gif` | — | Both at 1.5× native, which is roughly what a 1080p booth screen at ×6 looks like from 3 m. The sunglasses, the horn and the bulldog's profile with his tie still read. |
+
+**Conclusion:** the round 5 problem (the cat losing his outfit or his height between frames) does not appear here. Text-driven animation from a pinned first and last frame works for this cast, provided the clip has enough frames: 8 for a loop, 6 or more for a turn. No hand-drawn fallback is needed for these two.
+
+Cost: 20 PixelLab generations for the keys, 6 for the four animations. Originals in `evidence/probe-2/r9-anim/` (not in git).
+
 ## Next
 
-The art plan (stage 3 of `docs/plan.md`) is rewritten around this cast. First comes a cheap animation test, because so far these are single images: a 4-frame party loop of the cat and the bulldog's turn from back to front. After that, one real in-game frame in the web build: room, desk, cat and boss as sprites, with the interface. The 13 December playtest still runs on the grey prototype (tag `playtest-13dec`).
+One real in-game frame in the web build: room, desk, cat and boss as sprites, with the interface, built so the grey shapes stay as a fallback for any pose without a sprite. The 13 December playtest still runs on the grey prototype (tag `playtest-13dec`).
