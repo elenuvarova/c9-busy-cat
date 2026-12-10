@@ -1,0 +1,173 @@
+<Rive version="1" kind="fragment">
+    <!-- Backdrop: cream for looking; set it to FF00FF00 and key the green out to bake transparent frames. -->
+    <!-- Busy Cat: cut-out rig of the small black intern. party=false: typing; party=true: dancing. -->
+    <Artboard defaultStateMachineId="0:7" viewModelId="0:40" viewModelInstanceId="0:46"
+              width="500" height="540" styleId="0:5" name="Cat" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Fill name="Backdrop" id="0:3"><SolidColor colorValue="FFE9E4DA" name="C"/></Fill>
+
+        <Node x="250" y="390" name="Hips" id="0:100">
+            <Node x="0" y="-185" name="Neck" id="0:110">
+                <Image x="0" y="-87" scaleX="0.85" scaleY="0.85" assetId="0:66" name="Shades" id="0:111"/>
+                <Image x="8" y="-35" originX="0.03" originY="0.55" scaleX="0.45" scaleY="0.45" assetId="0:67" name="Horn" id="0:112"/>
+                <Image y="14" originX="0.5" originY="0.95" assetId="0:68" name="HeadGrin" id="0:113"/>
+                <Image originX="0.5" originY="0.95" assetId="0:60" name="Head" id="0:114"/>
+            </Node>
+            <Image x="0" y="8" originX="0.5" originY="0.93" assetId="0:61" name="Torso" id="0:140"/>
+            <Node x="-66" y="-120" name="ArmL" id="0:120">
+                <Node x="0" y="108" rotation="3.1415927" name="HandL" id="0:121">
+                    <Image originX="0.5" originY="0.95" scaleX="0.42" scaleY="0.42" assetId="0:64" name="GloveL"/>
+                </Node>
+                <Image originX="0.5" originY="0.03" scaleX="0.7" scaleY="0.7" assetId="0:63" name="ArmLImg"/>
+            </Node>
+            <Node x="66" y="-120" name="ArmR" id="0:130">
+                <Node x="0" y="108" rotation="3.1415927" name="HandR" id="0:131">
+                    <Image originX="0.5" originY="0.95" scaleX="-0.42" scaleY="0.42" assetId="0:64" name="GloveR"/>
+                </Node>
+                <Image originX="0.5" originY="0.03" scaleX="-0.7" scaleY="0.7" assetId="0:63" name="ArmRImg"/>
+            </Node>
+            <Node x="-32" y="-5" name="LegL" id="0:150">
+                <Image originX="0.3" originY="0.02" scaleX="-0.6" scaleY="0.6" assetId="0:65" name="LegLImg"/>
+            </Node>
+            <Node x="32" y="-5" name="LegR" id="0:160">
+                <Image originX="0.3" originY="0.02" scaleX="0.6" scaleY="0.6" assetId="0:65" name="LegRImg"/>
+            </Node>
+            <Node x="55" y="-20" rotation="0.5" name="Tail" id="0:170">
+                <Image originX="0.35" originY="1" scaleX="0.8" scaleY="0.8" assetId="0:62" name="TailImg"/>
+            </Node>
+        </Node>
+
+        <StateMachine name="Cat" id="0:7">
+            <StateMachineLayer name="Body" id="0:8">
+                <EntryState x="0" y="-100"><StateTransition stateToId="0:12"/></EntryState>
+                <AnimationState x="0" y="100" animationId="0:10" id="0:12">
+                    <StateTransition stateToId="0:13">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:40-0:41" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="250" y="100" animationId="0:11" id="0:13">
+                    <StateTransition stateToId="0:12">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:40-0:41" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+
+        <!-- WORK: typing, a slow breath. 48 frames at 60 fps. -->
+        <LinearAnimation loopValue="loop" duration="48" name="Work" id="0:10">
+            <KeyedObject objectId="0:111"><KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:112"><KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:113"><KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:114"><KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:100"><KeyedProperty property="y">
+                <KeyFrameDouble value="390" frame="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="387" frame="24" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="390" frame="48"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:110"><KeyedProperty property="rotation">
+                <KeyFrameDouble value="0.04"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:120"><KeyedProperty property="rotation">
+                <KeyFrameDouble value="-0.16" frame="0" interpolationType="linear"/>
+                <KeyFrameDouble value="-0.08" frame="6" interpolationType="linear"/>
+                <KeyFrameDouble value="-0.16" frame="12" interpolationType="linear"/>
+                <KeyFrameDouble value="-0.08" frame="18" interpolationType="linear"/>
+                <KeyFrameDouble value="-0.16" frame="24" interpolationType="linear"/>
+                <KeyFrameDouble value="-0.08" frame="30" interpolationType="linear"/>
+                <KeyFrameDouble value="-0.16" frame="36" interpolationType="linear"/>
+                <KeyFrameDouble value="-0.08" frame="42" interpolationType="linear"/>
+                <KeyFrameDouble value="-0.16" frame="48"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:130"><KeyedProperty property="rotation">
+                <KeyFrameDouble value="0.08" frame="0" interpolationType="linear"/>
+                <KeyFrameDouble value="0.16" frame="6" interpolationType="linear"/>
+                <KeyFrameDouble value="0.08" frame="12" interpolationType="linear"/>
+                <KeyFrameDouble value="0.16" frame="18" interpolationType="linear"/>
+                <KeyFrameDouble value="0.08" frame="24" interpolationType="linear"/>
+                <KeyFrameDouble value="0.16" frame="30" interpolationType="linear"/>
+                <KeyFrameDouble value="0.08" frame="36" interpolationType="linear"/>
+                <KeyFrameDouble value="0.16" frame="42" interpolationType="linear"/>
+                <KeyFrameDouble value="0.08" frame="48"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:150"><KeyedProperty property="rotation"><KeyFrameDouble value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:160"><KeyedProperty property="rotation"><KeyFrameDouble value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:140"><KeyedProperty property="scaleY"><KeyFrameDouble value="1"/></KeyedProperty></KeyedObject>
+        </LinearAnimation>
+
+        <!-- PARTY: two bounces per loop, arms up and waving, alternate kicks. 30 frames. -->
+        <LinearAnimation loopValue="loop" duration="30" name="Party" id="0:11">
+            <KeyedObject objectId="0:111"><KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:112"><KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:113"><KeyedProperty property="opacity"><KeyFrameDouble value="1"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:114"><KeyedProperty property="opacity"><KeyFrameDouble value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:100"><KeyedProperty property="y">
+                <KeyFrameDouble value="390" frame="0" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                <KeyFrameDouble value="362" frame="7" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="1" y2="1"/></KeyFrameDouble>
+                <KeyFrameDouble value="390" frame="15" interpolationType="cubic"><CubicEaseInterpolator x1="0" y1="0" x2="0.58" y2="1"/></KeyFrameDouble>
+                <KeyFrameDouble value="362" frame="22" interpolationType="cubic"><CubicEaseInterpolator x1="0.42" y1="0" x2="1" y2="1"/></KeyFrameDouble>
+                <KeyFrameDouble value="390" frame="30"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:140">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble value="0.93" frame="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.05" frame="7" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.93" frame="15" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="1.05" frame="22" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble value="0.93" frame="30"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:110"><KeyedProperty property="rotation">
+                <KeyFrameDouble value="0.14" frame="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="-0.14" frame="15" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="0.14" frame="30"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:120"><KeyedProperty property="rotation">
+                <KeyFrameDouble value="2.45" frame="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="2.95" frame="15" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="2.45" frame="30"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:130"><KeyedProperty property="rotation">
+                <KeyFrameDouble value="-2.95" frame="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="-2.45" frame="15" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="-2.95" frame="30"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:150"><KeyedProperty property="rotation">
+                <KeyFrameDouble value="0" frame="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="0.55" frame="7" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="0" frame="15"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:160"><KeyedProperty property="rotation">
+                <KeyFrameDouble value="0" frame="15" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="-0.55" frame="22" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble value="0" frame="30"/>
+            </KeyedProperty></KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+
+    <ViewModel defaultInstanceId="0:46" name="Cat" id="0:40">
+        <ViewModelPropertyBoolean name="party" id="0:41"/>
+        <ViewModelInstance exports="true" name="Default" id="0:46">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:41"/>
+        </ViewModelInstance>
+    </ViewModel>
+
+    <ImageAsset file="head.png" name="head" id="0:60"/>
+    <ImageAsset file="torso.png" name="torso" id="0:61"/>
+    <ImageAsset file="tail.png" name="tail" id="0:62"/>
+    <ImageAsset file="arm.png" name="arm" id="0:63"/>
+    <ImageAsset file="glove.png" name="glove" id="0:64"/>
+    <ImageAsset file="leg.png" name="leg" id="0:65"/>
+    <ImageAsset file="shades.png" name="shades" id="0:66"/>
+    <ImageAsset file="horn.png" name="horn" id="0:67"/>
+    <ImageAsset file="head_grin.png" name="head_grin" id="0:68"/>
+</Rive>

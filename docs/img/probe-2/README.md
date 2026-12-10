@@ -182,6 +182,34 @@ The question: AI keeps one character across single poses, but does it hold acros
 
 Round 5: Higgsfield **12.25 credits** (3 images at 2, one Kling 3.0 clip at 6.25). Probe 2 in total: **150.25 credits** of 300.
 
+## Round 6 — same day: the cat as a Rive cut-out rig
+
+Elena asked to try Rive. Rive has **no Godot runtime** (its docs and CLI never mention Godot), so Rive is used here as the **animation tool**, and its frames are baked into PNG sprites for Godot. Nothing was published or pushed to a Rive account. The CLI is not signed in, so no `.riv` was written. Every check below used the local `--verify`, `inspect` and `--screenshot`. Because nothing is published, the Free plan's splash does not apply.
+
+**1. Parts.** Nano Banana Pro drew the cat as a cut-out puppet parts sheet on chroma green (`r6-catparts.jpg`, 2 credits). It came back as a 5×3 grid instead of 3×3, with two copies of some parts and some empty cells. A throwaway Godot script keyed out the green, cleaned the green fringe and trimmed each part: head, grinning head, shirt with badge, arm, glove, leg, tail, sunglasses, party horn. The arm's own sleeve was cut off so the arm comes out of the shirt's cuff.
+
+**2. Rig** (`r6-rive-rig/scene.rml`, written by hand in RML; the part PNGs sit beside it). A node per joint (hips, neck, shoulders, hands, legs, tail), each part an `Image` on its node, the arms behind the shirt.
+
+- Two animations: **Work** (48 frames: a slow breath and small typing twitches, hands at the hem) and **Party** (30 frames at 60 fps: two bounces with squash and stretch on the shirt, arms up and waving, alternate kicks, head tilting, sunglasses, horn and the grinning head on).
+- A state machine driven by one view-model boolean, `party`, switches between them **instantly**, the same way the game's switch works.
+- `rive . --verify` and `rive inspect . --summary` report 0 errors and an empty problems list.
+
+**3. Baked** with `--screenshot --advance=N` (with `--data=party=true` for the dance) on a green backdrop, then keyed to alpha with ffmpeg:
+
+| File | What |
+|---|---|
+| `r6-rive-poses.jpg` | work, then two party frames, as rendered by Rive |
+| `r6-rive-party.gif` | the party loop, 10 frames at 20 fps |
+| `r6-rive-switch.gif` | work → party → work, cut instantly as in the game |
+| `r6-rive-party-game-size.gif` | the cat about 72 px tall, ×3: **the sunglasses and the grin still read** (better than the video route in round 5, because the props are drawn big) |
+| `r6-rive-party-sheet.png` | 10 transparent frames in a row, ready for a Godot `SpriteFrames` |
+
+**Compared with the video route (round 5):** the rig gives a character that **cannot drift**, because it is the same drawings every frame. It also gives exact timing, a clean transparent background and an instant switch, and every new pose is a few keyframes rather than a new generation. It costs stiffness: rigid parts rotating at joints, with no bending noodle limbs yet (Rive can do that with image meshes and skinning, untested here), and no secondary motion. The feel was set by numbers, not judged in motion by a person.
+
+**What is not done:** the bulldog rig (his turn needs a back, a side and a front head, so it is image swaps plus rotation), bending limbs, the cat seated at a desk, and loading the sheet into the game.
+
+Round 6: Higgsfield **2 credits**. Probe 2 in total: **152.25 credits** of 300.
+
 ## Next
 
 Elena picks a direction (or a mix). For the winner: one real in-game frame with the interface, and a short plan for canvas, scene layout and pose list. The 13 December playtest runs on the grey prototype in any case.
