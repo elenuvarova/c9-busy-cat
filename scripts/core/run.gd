@@ -1,10 +1,13 @@
 class_name Run
 extends RefCounted
-## One workday with no nodes: step(dt, held) advances it. Holding the button
-## fills the pot; letting go banks it; being seen while holding loses it and
-## earns a warning. Tests, bots and the screens all drive this same class.
+## One workday of the duel, with no nodes: step(dt, cat_down, boss_down).
+## Each cat press is a tap that adds FUN; a pause banks it. A tap while the
+## boss sees loses the pot and is a catch. Three catches and the boss wins;
+## at 18:00 the cat wins if the score reaches the quota. Tests, bots and the
+## screens all drive this same class.
 
 signal play_started
+signal tapped(counted: bool)
 signal tier_up(tier: int)
 signal banked(amount: int, bonus: int, tell_left: float)
 signal caught(lost: int, strikes: int)
@@ -17,6 +20,8 @@ var elapsed := 0.0
 var score := 0
 var strikes := 0
 var is_over := false
+## &"cat", &"boss", or empty when the run ended idle.
+var winner: StringName = &""
 ## Seconds left of the catch freeze frame.
 var freeze_left := 0.0
 ## What the boss caught the cat doing (multiplier tier), for the line he says.
@@ -26,24 +31,27 @@ var fired_hour := 0
 ## Points the last spotless day added.
 var spotless := 0
 var pot: FunPot
-var boss: BossBrain
+var boss: Boss
 var stats := DayStats.new()
 
 var tuning: Tuning
-var _holding := false
+var _cat_was := false
 var _idle := 0.0
 var _hour := 9
+## The boss's turn progress and time-to-see at the cat's last tap.
+var _last_progress := 0.0
+var _last_tell := -1.0
 
 
-func _init(run_tuning: Tuning, seed: int) -> void:
+func _init(run_tuning: Tuning) -> void:
 	tuning = run_tuning
 	pot = FunPot.new(run_tuning)
-	boss = BossBrain.new(run_tuning, seed)
+	boss = Boss.new(run_tuning)
 
 
-## True while the cat is playing (button held and not being lectured).
+## True while the cat's streak is running.
 func is_playing() -> bool:
-	return _holding
+	return pot.live() and boss.phase != P.LECTURE
 
 
 ## Hour on the office clock, 9..18.
@@ -56,62 +64,76 @@ func clock_text() -> String:
 	return "%02d:%02d" % [9 + minutes / 60, minutes % 60]
 
 
-func step(dt: float, held: bool) -> void:
+func step(dt: float, cat_down: bool, boss_down: bool) -> void:
 	if is_over:
 		return
 	var delta := clampf(dt, 0.0, tuning.max_step)
 	# The clock stops at 18:00, but a lecture that started before it is still shown.
 	elapsed = minf(elapsed + delta, tuning.day_length)
 	freeze_left = maxf(freeze_left - delta, 0.0)
-	boss.step(delta, hour())
+	boss.step(delta, boss_down)
 	if hour() != _hour:
 		_hour = hour()
 		hour_changed.emit(_hour)
 
-	var lecturing := boss.phase == P.LECTURE
-	var wants := held and not lecturing
-	if wants:
+	var press := cat_down and not _cat_was
+	_cat_was = cat_down
+	if cat_down or boss_down:
 		_idle = 0.0
-		if not _holding:
-			_holding = true
-			play_started.emit()
+	else:
+		_idle += delta
+
+	var lecturing := boss.phase == P.LECTURE
+	if not lecturing:
+		if press:
+			if boss.sees():
+				_catch()
+				return
+			_tap()
 		var grew := pot.tick(delta)
-		stats.held_time += delta
-		stats.top_tier = maxi(stats.top_tier, pot.tier())
 		if grew >= 0:
 			tier_up.emit(grew)
-		if boss.sees():
-			_catch()
-			return
-	else:
-		if _holding:
-			_release()
-		if not held and not lecturing:
-			_idle += delta
+		stats.top_tier = maxi(stats.top_tier, pot.tier())
+		if pot.live():
+			stats.play_time += delta
+		elif pot.ended():
+			_bank()
+
 	if elapsed >= tuning.day_length - 0.00001 and not lecturing:
 		_end_day()
 	elif _idle + 0.00001 >= tuning.idle_limit:
 		_finish(&"idle")
 
 
-func _release() -> void:
-	_holding = false
-	var tell := boss.tell_left()
+func _tap() -> void:
+	if not pot.live():
+		play_started.emit()
+	var turning := boss.phase == P.TURN or boss.phase == P.LOOK
+	_last_progress = boss.tell_progress() if turning else 0.0
+	_last_tell = boss.tell_left()
+	stats.taps += 1
+	tapped.emit(pot.tap())
+
+
+func _bank() -> void:
 	var base := roundi(pot.pot)
-	var amount := pot.bank(boss.tell_progress())
+	var amount := pot.bank(_last_progress)
 	score += amount
 	stats.best_bank = maxi(stats.best_bank, amount)
-	if tell >= 0.0:
+	if _last_tell >= 0.0:
 		stats.close_calls += 1
-		if stats.best_tell_left < 0.0 or tell < stats.best_tell_left:
-			stats.best_tell_left = tell
-	banked.emit(amount, amount - base, tell)
+		if stats.best_tell_left < 0.0 or _last_tell < stats.best_tell_left:
+			stats.best_tell_left = _last_tell
+	banked.emit(amount, amount - base, _last_tell)
+	_last_progress = 0.0
+	_last_tell = -1.0
 
 
 func _catch() -> void:
-	_holding = false
 	caught_tier = pot.tier()
 	var lost := pot.bust()
+	_last_progress = 0.0
+	_last_tell = -1.0
 	strikes += 1
 	stats.catches += 1
 	caught.emit(lost, strikes)
@@ -124,16 +146,18 @@ func _catch() -> void:
 
 
 func _end_day() -> void:
-	if _holding:
-		_holding = false
-		var amount := pot.bank()
-		score += amount
-		stats.best_bank = maxi(stats.best_bank, amount)
+	if pot.live() or pot.ended():
+		_bank()
 	spotless = DayStats.spotless_bonus(score, strikes, tuning)
 	score += spotless
-	_finish(&"clocked_out")
+	_finish(&"clocked_out" if score >= tuning.quota else &"under_quota")
 
 
 func _finish(cause: StringName) -> void:
 	is_over = true
+	match cause:
+		&"fired", &"under_quota":
+			winner = &"boss"
+		&"clocked_out":
+			winner = &"cat"
 	finished.emit(score, cause)

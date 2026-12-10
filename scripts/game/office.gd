@@ -11,14 +11,11 @@ const CAT_AT := Vector2(259, 170)
 const BOSS_AT := Vector2(172, 175)
 ## The boss's head, relative to his anchor: speech bubbles and line of sight start here.
 const HEAD := Vector2(0, -100)
-## Where the boss stands when he looks in from the doorway.
-const DOOR_LOOK := Vector2(24, 175)
 const DESK_AT := Vector2(184, 108)
 ## The monitor's glass on the desk sprite, in room coordinates.
 const SCREEN := Rect2(227, 120, 12, 13)
-## Door, handle and whiteboard as painted in room.png.
+## Door and whiteboard as painted in room.png.
 const DOOR := Rect2(0, 28, 26, 132)
-const KNOB := Vector2(19, 105)
 const BOARD := Rect2(88, 66, 46, 33)
 const BALL := Vector2(232, 34)
 const FLOAT_TIME := 1.4
@@ -29,7 +26,7 @@ var run: Run
 var float_text := ""
 var stamp_text := ""
 var boss_line := ""
-## True after the first release during the boss's turn; until then "LET GO!" shows.
+## True after the first stop during the boss's turn; until then "STOP!" shows.
 var tutorial_done := false
 var work_pose := ""
 
@@ -92,7 +89,6 @@ func _draw() -> void:
 		draw_rect(DOOR, Color("#b98b5e"))
 		draw_rect(DOOR, Style.INK, false, 1.0)
 	_draw_board()
-	_draw_door()
 	_draw_boss()
 	_draw_cat()
 	_draw_desk()
@@ -103,14 +99,6 @@ func _draw() -> void:
 
 func _draw_board() -> void:
 	Style.text(self, Vector2(BOARD.position.x, BOARD.position.y + 21), Gags.board(run.hour()), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, BOARD.size.x)
-
-
-func _draw_door() -> void:
-	if run.boss.phase != P.HANDLE:
-		return
-	# The handle turns: a red lever and a big "!" above the door.
-	draw_line(KNOB, KNOB + Vector2(7, 0).rotated(0.9), Style.DANGER, 2.0)
-	Style.title(self, Vector2(DOOR.position.x + 6, DOOR.position.y - 4), "!", 16, Style.DANGER)
 
 
 func _draw_desk() -> void:
@@ -177,10 +165,7 @@ func _draw_boss() -> void:
 	var b := run.boss
 	var look := Poses.boss(run)
 	var pose: StringName = look.pose
-	if pose == &"":
-		Style.text(self, Vector2(BOSS_AT.x - 48, 110), "(out)", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 96)
-		return
-	var at := DOOR_LOOK if Poses.in_door(run) else BOSS_AT
+	var at := BOSS_AT
 	if not SpriteBook.draw(self, pose, at, _clock, look.progress):
 		_draw_boss_shape(at + Vector2(0, -70), pose)
 	var head := at + HEAD
@@ -192,8 +177,8 @@ func _draw_boss() -> void:
 			_bubble(head + Vector2(16, -24), "?")
 		P.TURN:
 			Style.title(self, head + Vector2(20, -16), "!", 16, Style.DANGER)
-		P.SNEEZE:
-			_bubble(head + Vector2(16, -24), "ACHOO!")
+		P.FAKE:
+			_bubble(head + Vector2(16, -24), "...")
 
 
 func _draw_boss_shape(at: Vector2, pose: StringName) -> void:
@@ -217,7 +202,7 @@ func _draw_labels() -> void:
 		var rise := (1.0 - _float_left / FLOAT_TIME) * 10.0 if run.freeze_left <= 0.0 else 0.0
 		_note(Vector2(4, 54 - rise), float_text, Style.DANGER if float_text.begins_with("CAUGHT") else Style.INK)
 	if not tutorial_done and playing and run.boss.tell_left() >= 0.0:
-		_note(CAT_AT + Vector2(-30, -98), "LET GO!", Style.DANGER, true)
+		_note(CAT_AT + Vector2(-30, -98), "STOP!", Style.DANGER, true)
 	if _line_left > 0.0 and boss_line != "":
 		_bubble(BOSS_AT + HEAD + Vector2(-70, -14), boss_line)
 	if run.freeze_left > 0.0 or (run.boss.phase == P.LECTURE and _line_left > 0.0):

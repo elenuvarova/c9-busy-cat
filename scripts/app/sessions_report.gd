@@ -14,4 +14,4 @@ static func summarise(csv: String) -> Dictionary:
 		lengths.append(cols[1].to_float())
 		scores.append(cols[2].to_float())
 		causes[cols[3]] = causes.get(cols[3], 0) + 1
-	return {runs = lengths.size(), median_length = CatBot._median(lengths), median_score = CatBot._median(scores), causes = causes}
+	return {runs = lengths.size(), median_length = DuelSim.median(lengths), median_score = DuelSim.median(scores), causes = causes}

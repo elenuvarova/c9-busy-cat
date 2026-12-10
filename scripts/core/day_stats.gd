@@ -11,9 +11,11 @@ const VERDICTS: Array[String] = [
 	"PROMOTED to Chief Fun Officer",
 ]
 
-## Seconds the button was held (the cat playing).
-var held_time := 0.0
-## Releases during the boss's turn or door handle.
+## Seconds the cat's streak was running (the cat playing).
+var play_time := 0.0
+## Cat presses, counted or not.
+var taps := 0
+## Banks whose last tap came during the boss's turn or the look's grace.
 var close_calls := 0
 ## Smallest time left before the boss would have seen the cat, at a release; -1 if none.
 var best_tell_left := -1.0
@@ -26,7 +28,7 @@ var top_tier := 0
 
 ## Workday minutes spent playing, out of 9 hours, for a run of this length.
 func played_minutes(run_length: float) -> int:
-	return roundi(clampf(held_time / maxf(run_length, 0.001), 0.0, 1.0) * DAY_MINUTES)
+	return roundi(clampf(play_time / maxf(run_length, 0.001), 0.0, 1.0) * DAY_MINUTES)
 
 
 func worked_minutes(run_length: float) -> int:
@@ -38,6 +40,8 @@ static func verdict(score: int, cause: StringName, fired_hour: int, tuning: Tuni
 		if fired_hour < tuning.lunch_hour:
 			return "FIRED BEFORE LUNCH. A record."
 		return 'FIRED. Reason: "cat."'
+	if cause == &"under_quota":
+		return VERDICTS[0]
 	var rank := 0
 	for threshold in tuning.verdict_scores:
 		if score >= threshold:

@@ -1,8 +1,10 @@
 class_name Main
 extends Node2D
-## The short loop: title → one workday → timesheet → again. Reads the one
-## button, steps the run, and logs every run to user://sessions.csv.
-## --demo lets the calm bot play forever; --seed=N fixes the first day.
+## The short loop: title → one workday → timesheet → again. Reads the two
+## buttons, steps the run, and logs every run to user://sessions.csv.
+## Whoever presses on the title plays that side; a bot takes the other until
+## its button is pressed. --demo lets two bots play forever; --seed=N fixes
+## the bots' first seed.
 
 enum Screen { TITLE, PLAY, SCORE }
 
@@ -13,15 +15,21 @@ var screen: Screen = Screen.TITLE
 var run: Run
 var demo := false
 var session_path := "user://sessions.csv"
+## Which sides a person plays this day; the others are bots.
+var human_cat := false
+var human_boss := false
 
 var _tuning: Tuning
 var _office: Office
 var _overlay: Node2D
-var _bot: CatBot
+var _cat_bot: CatBot
+var _boss_bot: BossBot
 var _cause := &""
 var _screen_time := 0.0
-var _was_held := false
-var _rest := 0.0
+var _was := {cat = false, boss = false}
+var _rest := {cat = 0.0, boss = 0.0}
+## Mouse and touch points held down, by id: true for the boss's (left) half.
+var _points := {}
 var _seed := 0
 
 
@@ -43,39 +51,81 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	tick(delta, Controls.held())
+	tick(delta, Controls.cat_held() or _point_held(false), Controls.boss_held() or _point_held(true))
 
 
-## One frame of the loop with the button state; tests call this directly.
-func tick(dt: float, held: bool) -> void:
+func _input(event: InputEvent) -> void:
+	var half := get_viewport().get_visible_rect().size.x / 2.0
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			_points[event.index] = event.position.x < half
+		else:
+			_points.erase(event.index)
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		if event.pressed:
+			_points[-1] = event.position.x < half
+		else:
+			_points.erase(-1)
+
+
+func _point_held(boss_side: bool) -> bool:
+	for id in _points:
+		if _points[id] == boss_side:
+			return true
+	return false
+
+
+## One frame of the loop with both buttons; tests call this directly.
+func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 	_screen_time += dt
-	if demo and screen == Screen.PLAY:
-		held = _bot.decide(run)
-	var press := held and not _was_held and _rest + 0.0001 >= _tuning.press_rest
-	_rest = 0.0 if held else _rest + dt
-	if screen == Screen.TITLE and held and not _was_held:
-		press = true
-	_was_held = held
+	var cat_press := _pressed(&"cat", cat_held, dt)
+	var boss_press := _pressed(&"boss", boss_held, dt)
 	match screen:
 		Screen.TITLE:
-			if press:
+			if cat_press.edge or boss_press.edge:
+				human_cat = cat_press.edge
+				human_boss = boss_press.edge
 				_start()
 		Screen.PLAY:
-			run.step(dt, held)
+			# Pressing the bot's button takes that side over.
+			if cat_press.edge and not human_cat and not demo:
+				human_cat = true
+			if boss_press.edge and not human_boss and not demo:
+				human_boss = true
+			var cat_down := cat_held if human_cat else _cat_bot.decide(run, dt)
+			var boss_down := boss_held if human_boss else _boss_bot.decide(run, dt)
+			run.step(dt, cat_down, boss_down)
 		Screen.SCORE:
 			var ready := _screen_time + 0.0001 >= _tuning.result_lock
-			if (press and ready) or (demo and _screen_time >= DEMO_SCORE_TIME):
+			if ready and (cat_press.rested or boss_press.rested):
+				human_cat = human_cat or cat_press.rested
+				human_boss = human_boss or boss_press.rested
+				_start()
+			elif demo and _screen_time >= DEMO_SCORE_TIME:
 				_start()
 	_overlay.queue_redraw()
+
+
+## edge: pressed this frame; rested: pressed after the button was up for press_rest.
+func _pressed(side: StringName, held: bool, dt: float) -> Dictionary:
+	var edge: bool = held and not _was[side]
+	var rested: bool = edge and _rest[side] + 0.0001 >= _tuning.press_rest
+	_rest[side] = 0.0 if held else _rest[side] + dt
+	_was[side] = held
+	return {edge = edge, rested = rested}
 
 
 func _start() -> void:
 	if _office != null:
 		_office.queue_free()
 	_seed += 1
-	run = Run.new(_tuning, _seed)
+	if demo:
+		human_cat = false
+		human_boss = false
+	run = Run.new(_tuning)
 	run.finished.connect(_on_finished)
-	_bot = CatBot.new(_seed, &"calm") if demo else null
+	_cat_bot = CatBot.new(_seed, &"calm")
+	_boss_bot = BossBot.new(_seed, &"average")
 	_office = Office.new()
 	add_child(_office)
 	move_child(_office, 0)
@@ -86,6 +136,9 @@ func _start() -> void:
 func _on_finished(_score: int, cause: StringName) -> void:
 	_cause = cause
 	SessionLog.append(session_path, SessionLog.format_row(int(Time.get_unix_time_from_system()), run, cause))
+	if cause == &"idle":
+		human_cat = false
+		human_boss = false
 	_show(Screen.SCORE)
 
 
@@ -98,9 +151,10 @@ func _draw_overlay() -> void:
 	match screen:
 		Screen.TITLE:
 			_overlay.draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
-			Style.title(_overlay, Vector2(0, 70), "BUSY CAT", 16, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
-			Style.text(_overlay, Vector2(0, 96), "HOLD to play  -  LET GO when the boss turns", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+			Style.title(_overlay, Vector2(0, 62), "BUSY CAT", 16, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
+			Style.text(_overlay, Vector2(0, 88), "BOSS: HOLD to look        CAT: TAP to party", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 			if int(_screen_time * 2.0) % 2 == 0:
-				Style.text(_overlay, Vector2(0, 130), "PRESS TO START", Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
+				Style.text(_overlay, Vector2(16, 130), "< BOSS", Style.INK, HORIZONTAL_ALIGNMENT_LEFT, 140)
+				Style.text(_overlay, Vector2(164, 130), "CAT >", Style.INK, HORIZONTAL_ALIGNMENT_RIGHT, 140)
 		Screen.SCORE:
 			ResultTimesheet.paint(_overlay, run, _cause, _screen_time >= _tuning.result_lock and not demo)

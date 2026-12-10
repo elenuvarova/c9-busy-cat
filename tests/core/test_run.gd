@@ -1,5 +1,6 @@
 extends GdUnitTestSuite
-## One workday: holding fills the pot, letting go banks it, being seen loses it.
+## One workday of the duel: the cat taps for FUN, the boss holds to look.
+## A pause banks the cat's pot; a tap while the boss sees loses it.
 
 const P = BossMove.Phase
 const DT := 1.0 / 60.0
@@ -11,207 +12,233 @@ func before_test() -> void:
 	tuning = Tuning.new()
 
 
-## A run whose boss never moves, for pot and clock checks.
-func _quiet_run() -> Run:
-	tuning.first_hint_at = 1000.0
-	return Run.new(tuning, 1)
-
-
-func _hold(run: Run, seconds: float, held := true) -> void:
+## Taps every `gap` seconds for `seconds`, with the boss button as given.
+func _tap(run: Run, seconds: float, gap := 0.2, boss := false) -> void:
 	var t := 0.0
-	while t < seconds - 0.0001:
-		run.step(DT, held)
+	var next := 0.0
+	while t < seconds - 0.0001 and not run.is_over:
+		var down := t + 0.0001 >= next and t + 0.0001 < next + DT
+		if down:
+			next += gap
+		run.step(DT, down, boss)
 		t += DT
 
 
-## Steps with the button up until the boss reaches this phase.
-func _wait_for(run: Run, phase: int) -> void:
+func _wait(run: Run, seconds: float, cat := false, boss := false) -> void:
+	var t := 0.0
+	while t < seconds - 0.0001 and not run.is_over:
+		run.step(DT, cat, boss)
+		t += DT
+
+
+## Holds the boss button (cat idle) until the boss reaches this phase.
+func _boss_to(run: Run, phase: int) -> void:
 	var guard := 0
-	while run.boss.phase != phase and guard < 60 * 120:
-		run.step(DT, false)
+	while run.boss.phase != phase and guard < 600:
+		run.step(DT, false, true)
 		guard += 1
 
 
-func test_holding_fills_the_pot_not_the_score() -> void:
-	var run := _quiet_run()
-	_hold(run, 1.0)
-	assert_float(run.pot.pot).is_equal_approx(10.0, 0.2)
+func test_taps_fill_the_pot_not_the_score() -> void:
+	var run := Run.new(tuning)
+	_tap(run, 1.0)
+	assert_float(run.pot.pot).is_equal(5 * tuning.tap_fun)
 	assert_int(run.score).is_equal(0)
+	assert_bool(run.is_playing()).is_true()
 
 
-func test_letting_go_banks_the_pot() -> void:
-	var run := _quiet_run()
+func test_a_pause_banks_the_pot() -> void:
+	var run := Run.new(tuning)
 	var banks: Array = []
 	run.banked.connect(func(amount, bonus, tell_left): banks.append([amount, bonus, tell_left]))
-	_hold(run, 1.0)
-	run.step(DT, false)
-	assert_int(run.score).is_equal(10)
-	assert_array(banks).is_equal([[10, 0, -1.0]])
+	_tap(run, 1.0)
+	_wait(run, 0.6)
+	assert_int(run.score).is_equal(20)
+	assert_array(banks).is_equal([[20, 0, -1.0]])
+	assert_bool(run.is_playing()).is_false()
 
 
-func test_being_seen_while_holding_is_a_warning() -> void:
-	var run := Run.new(tuning, 1)
+func test_holding_the_cat_button_is_one_tap_and_never_caught() -> void:
+	var run := Run.new(tuning)
+	_wait(run, 0.1, true)
+	var t := 0.0
+	while t < 4.0:
+		run.step(DT, true, true)
+		t += DT
+	assert_int(run.strikes).is_equal(0)
+	assert_int(run.score).is_equal(roundi(tuning.tap_fun))
+
+
+func test_a_tap_inside_the_grace_is_safe() -> void:
+	var run := Run.new(tuning)
+	_boss_to(run, P.LOOK)
+	while run.boss.phase_time < tuning.look_grace - 0.006:
+		run.step(0.005, false, true)
+	run.step(0.0, true, true)
+	assert_int(run.strikes).is_equal(0)
+
+
+func test_a_tap_just_after_the_grace_is_caught() -> void:
+	var run := Run.new(tuning)
 	var caught: Array = []
 	run.caught.connect(func(lost, strikes): caught.append([lost, strikes]))
-	_wait_for(run, P.LOOK)
-	_hold(run, 0.05, false)
-	run.step(DT, true)
-	run.step(DT, true)
+	_tap(run, 1.0)
+	_boss_to(run, P.LOOK)
+	while run.boss.phase_time < tuning.look_grace + 0.01:
+		run.step(0.005, false, true)
+	run.step(0.0, true, true)
 	assert_int(run.strikes).is_equal(1)
-	assert_int(caught.size()).is_equal(1)
-	assert_float(run.pot.pot).is_equal(0.0)
-	assert_int(run.score).is_equal(0)
+	assert_array(caught).has_size(1)
 	assert_float(run.freeze_left).is_greater(0.0)
+	assert_int(run.boss.phase).is_equal(P.LECTURE)
 
 
-func test_a_warning_ignores_the_button_during_the_freeze_and_lecture() -> void:
-	var run := Run.new(tuning, 1)
-	_wait_for(run, P.LOOK)
-	while run.strikes == 0:
-		run.step(DT, true)
-	_hold(run, tuning.catch_freeze + tuning.lecture_time - 0.1)
+func test_a_catch_loses_the_live_pot() -> void:
+	var run := Run.new(tuning)
+	var caught: Array = []
+	run.caught.connect(func(lost, strikes): caught.append([lost, strikes]))
+	# The boss turns while the cat keeps tapping straight through the look.
+	var t := 0.0
+	var next := 0.0
+	while run.strikes == 0 and t < 5.0:
+		var down := t + 0.0001 >= next and t + 0.0001 < next + DT
+		if down:
+			next += 0.2
+		run.step(DT, down, true)
+		t += DT
+	assert_int(run.strikes).is_equal(1)
+	assert_int(caught[0][0]).is_greater(0)
+	assert_int(run.score).is_equal(0)
+	assert_float(run.pot.pot).is_equal(0.0)
+
+
+func test_taps_do_nothing_during_the_lecture() -> void:
+	var run := Run.new(tuning)
+	_boss_to(run, P.LOOK)
+	_wait(run, 0.2, false, true)
+	run.step(DT, true, true)
+	assert_int(run.strikes).is_equal(1)
+	_tap(run, tuning.catch_freeze + tuning.lecture_time - 0.2)
 	assert_float(run.pot.pot).is_equal(0.0)
 	assert_int(run.strikes).is_equal(1)
 
 
-func test_letting_go_halfway_through_the_turn_adds_a_quarter() -> void:
-	var run := Run.new(tuning, 1)
-	_wait_for(run, P.TURN)
-	var turn := run.boss.phase_left + run.boss.phase_time
-	_hold(run, turn * 0.5 - run.boss.phase_time, true)
-	run.pot.pot = 100.0
-	run.step(0.0, false)
-	assert_int(run.score).is_between(124, 126)
+func test_stopping_halfway_through_the_turn_adds_a_quarter() -> void:
+	var run := Run.new(tuning)
+	var banks: Array = []
+	run.banked.connect(func(amount, bonus, tell_left): banks.append([amount, bonus, tell_left]))
+	# The boss presses; the cat taps once halfway through the turn, then stops.
+	while run.boss.phase != P.TURN:
+		run.step(DT, false, true)
+	while run.boss.tell_progress() < 0.5:
+		run.step(DT, false, true)
+	run.step(DT, true, true)
+	var pot := run.pot.pot
+	_boss_to(run, P.LOOK)
+	_wait(run, 0.3, false, true)
+	assert_array(banks).has_size(1)
+	assert_int(banks[0][0]).is_equal(roundi(pot * 1.25))
+	assert_float(banks[0][2]).is_between(0.3, 0.45)
 	assert_int(run.stats.close_calls).is_equal(1)
 
 
-func test_letting_go_inside_the_grace_is_safe() -> void:
-	var run := Run.new(tuning, 1)
-	_wait_for(run, P.TURN)
-	_hold(run, run.boss.phase_left + tuning.look_grace * 0.5, true)
-	assert_int(run.boss.phase).is_equal(P.LOOK)
-	run.step(DT * 0.1, false)
-	_hold(run, 1.5, false)
-	assert_int(run.strikes).is_equal(0)
-	assert_float(run.stats.best_tell_left).is_between(0.0, tuning.look_grace)
-
-
-func test_pressing_during_the_look_is_caught_at_once() -> void:
-	var run := Run.new(tuning, 1)
-	_wait_for(run, P.LOOK)
-	_hold(run, tuning.look_grace + DT, false)
-	run.step(DT, true)
-	assert_int(run.strikes).is_equal(1)
-
-
-func test_holding_through_a_fake_is_safe() -> void:
-	tuning.move_weights = PackedInt32Array([0, 1, 0, 0, 0])
-	tuning.fake_from = 9
-	var run := Run.new(tuning, 1)
-	_wait_for(run, P.RETURN) # get past the first glance
-	_wait_for(run, P.HINT)
-	assert_int(run.boss.move).is_equal(BossMove.Kind.FAKE)
-	_hold(run, tuning.hint_time + tuning.sneeze_time + 0.1)
-	assert_int(run.strikes).is_equal(0)
-	assert_float(run.pot.pot).is_greater(0.0)
-
-
-func test_three_warnings_and_the_cat_is_fired() -> void:
-	var run := Run.new(tuning, 1)
+func test_three_catches_fire_the_cat_and_the_boss_wins() -> void:
+	var run := Run.new(tuning)
 	var finished: Array = []
 	run.finished.connect(func(score, cause): finished.append(cause))
-	_hold(run, 81.0)
-	assert_int(run.strikes).is_equal(3)
+	var guard := 0
+	while not run.is_over and guard < 60 * 60:
+		# The cat taps every frame it can; the boss holds and lets go in turn.
+		run.step(DT, guard % 6 == 0, (guard / 120) % 2 == 0)
+		guard += 1
 	assert_array(finished).is_equal([&"fired"])
-	assert_bool(run.is_over).is_true()
-	var t := run.elapsed
-	run.step(DT, true)
-	assert_float(run.elapsed).is_equal(t)
+	assert_str(String(run.winner)).is_equal("boss")
+	assert_int(run.fired_hour).is_between(9, 17)
 
 
-func test_the_day_ends_at_six_and_the_pot_counts() -> void:
-	var run := _quiet_run()
+func test_the_day_ends_at_six_and_the_cat_wins_with_the_quota() -> void:
+	tuning.quota = 100
+	var run := Run.new(tuning)
 	var finished: Array = []
 	run.finished.connect(func(score, cause): finished.append([score, cause]))
-	_hold(run, tuning.day_length + 0.1)
+	_tap(run, tuning.day_length + 0.1)
 	assert_array(finished).has_size(1)
 	assert_str(String(finished[0][1])).is_equal("clocked_out")
-	var day_pot := run.stats.best_bank
-	assert_int(day_pot).is_greater(3000)
-	assert_int(finished[0][0]).is_equal(day_pot + DayStats.spotless_bonus(day_pot, 0, tuning))
+	assert_str(String(run.winner)).is_equal("cat")
+	assert_int(finished[0][0]).is_greater(tuning.quota)
 
 
-func test_twenty_seconds_without_a_press_ends_the_run() -> void:
-	var run := _quiet_run()
+func test_under_the_quota_at_six_the_boss_wins() -> void:
+	tuning.quota = 100000
+	var run := Run.new(tuning)
 	var finished: Array = []
 	run.finished.connect(func(score, cause): finished.append(cause))
-	_hold(run, 19.9, false)
+	_tap(run, tuning.day_length + 0.1)
+	assert_array(finished).is_equal([&"under_quota"])
+	assert_str(String(run.winner)).is_equal("boss")
+
+
+func test_twenty_seconds_without_either_button_ends_the_run() -> void:
+	var run := Run.new(tuning)
+	var finished: Array = []
+	run.finished.connect(func(score, cause): finished.append(cause))
+	_wait(run, 19.9)
 	assert_array(finished).is_empty()
-	_hold(run, 0.2, false)
+	_wait(run, 0.2)
 	assert_array(finished).is_equal([&"idle"])
+	assert_str(String(run.winner)).is_equal("")
+
+
+func test_a_boss_holding_on_is_not_idle() -> void:
+	var run := Run.new(tuning)
+	_wait(run, 25.0, false, true)
+	assert_bool(run.is_over).is_false()
 
 
 func test_clock_runs_from_nine_to_six() -> void:
-	var run := _quiet_run()
+	var run := Run.new(tuning)
 	assert_str(run.clock_text()).is_equal("09:00")
-	_hold(run, 40.5)
+	_tap(run, 30.0)
 	assert_str(run.clock_text()).is_equal("13:30")
 	assert_int(run.hour()).is_equal(13)
-	_hold(run, 40.5)
+	_tap(run, 30.5)
 	assert_str(run.clock_text()).is_equal("18:00")
 
 
-func test_a_frame_hitch_does_not_skip_the_warning() -> void:
-	var run := Run.new(tuning, 1)
-	_wait_for(run, P.HINT)
-	run.step(5.0, true)
-	assert_int(run.strikes).is_equal(0)
-	assert_float(run.elapsed).is_less_equal(3.0 + 0.2)
-
-
-func test_same_seed_and_input_give_the_same_score() -> void:
-	assert_int(_scripted(7)).is_equal(_scripted(7))
-
-
-func _scripted(seed: int) -> int:
-	var run := Run.new(tuning, seed)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 99
-	var held := false
-	while not run.is_over:
-		if rng.randf() < 0.03:
-			held = not held
-		run.step(DT, held)
-	return run.score
+func test_a_frame_hitch_does_not_skip_the_turn() -> void:
+	var run := Run.new(tuning)
+	_boss_to(run, P.TURN)
+	run.step(5.0, false, true)
+	assert_int(run.boss.phase).is_equal(P.TURN)
+	assert_float(run.elapsed).is_less(1.0)
 
 
 func test_random_play_never_lowers_the_score() -> void:
-	var run := Run.new(tuning, 3)
+	var run := Run.new(tuning)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var last := 0
-	for i in 10000:
+	for i in 20000:
 		if run.is_over:
-			run = Run.new(tuning, i)
+			run = Run.new(tuning)
 			last = 0
-		run.step(rng.randf_range(0.0, 0.2), rng.randf() < 0.5)
+		run.step(rng.randf_range(0.0, 0.06), rng.randf() < 0.5, rng.randf() < 0.5)
 		assert_int(run.score).is_greater_equal(last)
 		last = run.score
 
 
 func test_a_catch_at_the_end_of_the_day_is_shown_before_clocking_out() -> void:
-	tuning.first_hint_at = 79.0
-	var run := Run.new(tuning, 1)
+	var run := Run.new(tuning)
 	var clock := {frame = 0}
 	var events: Array = []
 	run.caught.connect(func(_l, _s): events.append(["caught", clock.frame]))
 	run.finished.connect(func(_s, cause): events.append([String(cause), clock.frame]))
-	while not run.is_over and clock.frame < 60 * 120:
-		run.step(DT, true)
+	_tap(run, tuning.day_length - 1.3)
+	while not run.is_over and clock.frame < 60 * 10:
+		run.step(DT, clock.frame % 6 == 0, true)
 		clock.frame += 1
 	assert_int(events.size()).is_equal(2)
 	assert_str(events[0][0]).is_equal("caught")
-	assert_str(events[1][0]).is_equal("clocked_out")
 	var shown: float = (events[1][1] - events[0][1]) * DT
 	assert_float(shown).is_greater_equal(tuning.catch_freeze + tuning.lecture_time - DT)
 	assert_str(run.clock_text()).is_equal("18:00")

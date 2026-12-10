@@ -8,7 +8,7 @@ var tuning: Tuning
 
 func before_test() -> void:
 	tuning = Tuning.new()
-	run = Run.new(tuning, 1)
+	run = Run.new(tuning)
 	office = auto_free(Office.new())
 	add_child(office)
 	office.setup(run)
@@ -46,8 +46,9 @@ func test_let_go_hint_shows_until_the_first_safe_release() -> void:
 
 
 func test_drawing_a_whole_day_does_not_fail() -> void:
-	var bot := CatBot.new(1, &"calm")
+	var cat := CatBot.new(1, &"calm")
+	var boss := BossBot.new(1, &"average")
 	while not run.is_over:
-		run.step(0.1, bot.decide(run))
+		run.step(0.1, cat.decide(run, 0.1), boss.decide(run, 0.1))
 		office.queue_redraw()
 		await get_tree().process_frame

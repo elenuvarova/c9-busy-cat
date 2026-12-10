@@ -13,7 +13,7 @@ func after_test() -> void:
 
 
 func test_row_lists_the_run() -> void:
-	var run := Run.new(Tuning.new(), 1)
+	var run := Run.new(Tuning.new())
 	run.elapsed = 63.456
 	run.score = 840
 	run.strikes = 2

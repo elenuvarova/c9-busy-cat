@@ -1,36 +1,49 @@
 extends GdUnitTestSuite
-## One button: space, enter, Z, gamepad A/B and the left mouse button (touch arrives as the mouse).
+## Two buttons, each under its character: the boss on the left, the cat on the right.
 
 
 func before_test() -> void:
 	Controls.ensure()
 
 
-func _has_key(key: Key) -> bool:
-	for e in InputMap.action_get_events(&"hold"):
-		if e is InputEventKey and e.physical_keycode == key:
-			return true
-	return false
+func _keys(action: StringName) -> Array:
+	var out: Array = []
+	for e in InputMap.action_get_events(action):
+		if e is InputEventKey:
+			out.append(e.physical_keycode)
+	return out
 
 
-func test_hold_keys() -> void:
-	for key in [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z]:
-		assert_bool(_has_key(key)).override_failure_message(str(key)).is_true()
-
-
-func test_gamepad_a_and_b_and_the_mouse_hold() -> void:
-	var pad: Array = []
-	var mouse := false
-	for e in InputMap.action_get_events(&"hold"):
+func _pads(action: StringName) -> Array:
+	var out: Array = []
+	for e in InputMap.action_get_events(action):
 		if e is InputEventJoypadButton:
-			pad.append(e.button_index)
-		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-			mouse = true
-	assert_array(pad).contains([JOY_BUTTON_A, JOY_BUTTON_B])
-	assert_bool(mouse).is_true()
+			out.append(e.device)
+	return out
+
+
+func test_boss_keys_are_on_the_left() -> void:
+	assert_array(_keys(&"boss")).contains([KEY_Z, KEY_A, KEY_LEFT])
+
+
+func test_cat_keys_are_on_the_right() -> void:
+	assert_array(_keys(&"cat")).contains([KEY_M, KEY_L, KEY_RIGHT])
+
+
+func test_no_key_belongs_to_both() -> void:
+	for key in _keys(&"boss"):
+		assert_array(_keys(&"cat")).not_contains([key])
+
+
+func test_the_first_gamepad_is_the_boss_and_the_second_the_cat() -> void:
+	for device in _pads(&"boss"):
+		assert_int(device).is_equal(Controls.BOSS_PAD)
+	for device in _pads(&"cat"):
+		assert_int(device).is_equal(Controls.CAT_PAD)
+	assert_array(_pads(&"cat")).is_not_empty()
 
 
 func test_ensure_twice_does_not_duplicate_events() -> void:
-	var before := InputMap.action_get_events(&"hold").size()
+	var before := InputMap.action_get_events(&"cat").size()
 	Controls.ensure()
-	assert_int(InputMap.action_get_events(&"hold").size()).is_equal(before)
+	assert_int(InputMap.action_get_events(&"cat").size()).is_equal(before)

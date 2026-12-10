@@ -1,76 +1,110 @@
 extends GdUnitTestSuite
-## The pot: FUN piles up while the button is held, faster the longer the hold.
+## The pot: every tap adds FUN, an unbroken streak of taps raises the multiplier,
+## a pause ends the streak.
 
+var tuning: Tuning
 var pot: FunPot
 
 
 func before_test() -> void:
-	pot = FunPot.new(Tuning.new())
+	tuning = Tuning.new()
+	pot = FunPot.new(tuning)
 
 
-func test_one_second_fills_ten_at_x1() -> void:
-	pot.tick(1.0)
-	assert_float(pot.pot).is_equal_approx(10.0, 0.001)
+## Taps every `gap` seconds for `seconds`, ticking between taps.
+func _tap_for(seconds: float, gap := 0.2) -> void:
+	var t := 0.0
+	pot.tap()
+	while t + gap <= seconds + 0.0001:
+		pot.tick(gap)
+		pot.tap()
+		t += gap
+
+
+func test_the_first_tap_adds_fun_at_x1_and_starts_a_streak() -> void:
+	assert_bool(pot.live()).is_false()
+	pot.tap()
+	assert_float(pot.pot).is_equal_approx(4.0, 0.001)
 	assert_int(pot.mult()).is_equal(1)
-	assert_int(pot.tier()).is_equal(0)
+	assert_bool(pot.live()).is_true()
 
 
-func test_one_and_a_half_seconds_reaches_x2() -> void:
-	pot.tick(1.5)
+func test_taps_faster_than_the_rhythm_add_nothing() -> void:
+	pot.tap()
+	pot.tick(0.05)
+	pot.tap()
+	pot.tick(0.05)
+	pot.tap()
+	assert_float(pot.pot).is_equal_approx(4.0, 0.001)
+	pot.tick(0.05) # 0.15 s since the counted tap
+	pot.tap()
+	assert_float(pot.pot).is_equal_approx(8.0, 0.001)
+
+
+func test_a_pause_ends_the_streak() -> void:
+	pot.tap()
+	pot.tick(0.49)
+	assert_bool(pot.live()).is_true()
+	assert_bool(pot.ended()).is_false()
+	pot.tick(0.02)
+	assert_bool(pot.live()).is_false()
+	assert_bool(pot.ended()).is_true()
+
+
+func test_an_unbroken_streak_climbs_the_multipliers() -> void:
+	_tap_for(1.4)
+	assert_int(pot.mult()).is_equal(1)
+	_tap_for(0.2)
 	assert_int(pot.mult()).is_equal(2)
-	assert_int(pot.tier()).is_equal(1)
-
-
-func test_three_and_a_half_seconds_gives_55_at_x3() -> void:
-	pot.tick(3.5)
-	assert_float(pot.pot).is_equal_approx(55.0, 0.001)
+	_tap_for(2.0)
 	assert_int(pot.mult()).is_equal(3)
-
-
-func test_six_seconds_gives_130_at_x5() -> void:
-	pot.tick(6.0)
-	assert_float(pot.pot).is_equal_approx(130.0, 0.001)
+	_tap_for(2.6)
 	assert_int(pot.mult()).is_equal(5)
 
 
-func test_one_long_step_splits_at_tier_boundaries() -> void:
-	pot.tick(7.0)
-	assert_float(pot.pot).is_equal_approx(180.0, 0.001)
-
-
-func test_small_steps_add_up_to_the_same_pot() -> void:
-	for i in 700:
-		pot.tick(0.01)
-	assert_float(pot.pot).is_equal_approx(180.0, 0.05)
-
-
 func test_tick_reports_the_new_tier_once() -> void:
-	assert_int(pot.tick(1.4)).is_equal(-1)
-	assert_int(pot.tick(0.2)).is_equal(1)
+	_tap_for(1.2)
+	assert_int(pot.tick(0.2)).is_equal(-1) # 1.4 s
+	pot.tap()
+	assert_int(pot.tick(0.2)).is_equal(1) # 1.6 s
+	pot.tap()
 	assert_int(pot.tick(0.2)).is_equal(-1)
-	assert_int(pot.tick(5.0)).is_equal(3)
 
 
-func test_bank_returns_the_pot_and_resets() -> void:
-	pot.tick(7.0)
-	assert_int(pot.bank()).is_equal(180)
+func test_a_tap_at_x5_is_worth_five_times_as_much() -> void:
+	_tap_for(6.0)
+	var before := pot.pot
+	pot.tick(0.2)
+	pot.tap()
+	assert_float(pot.pot - before).is_equal_approx(20.0, 0.001)
+
+
+func test_bank_pays_and_resets() -> void:
+	_tap_for(1.0)
+	var expected := roundi(pot.pot)
+	assert_int(pot.bank()).is_equal(expected)
 	assert_float(pot.pot).is_equal(0.0)
-	assert_float(pot.hold_time).is_equal(0.0)
-	assert_int(pot.mult()).is_equal(1)
+	assert_float(pot.streak_time).is_equal(0.0)
+	assert_bool(pot.live()).is_false()
+	assert_bool(pot.ended()).is_false()
 
 
-func test_bank_at_the_last_moment_adds_half() -> void:
+func test_bank_late_in_the_turn_adds_up_to_half() -> void:
 	pot.pot = 100.0
 	assert_int(pot.bank(1.0)).is_equal(150)
-
-
-func test_bank_halfway_through_the_turn_adds_a_quarter() -> void:
 	pot.pot = 100.0
 	assert_int(pot.bank(0.5)).is_equal(125)
 
 
-func test_bust_returns_what_was_lost_and_empties_the_pot() -> void:
-	pot.tick(3.5)
-	assert_int(pot.bust()).is_equal(55)
+func test_bust_loses_the_pot() -> void:
+	_tap_for(1.0)
+	var had := roundi(pot.pot)
+	assert_int(pot.bust()).is_equal(had)
 	assert_float(pot.pot).is_equal(0.0)
-	assert_float(pot.hold_time).is_equal(0.0)
+	assert_bool(pot.live()).is_false()
+
+
+func test_ticking_without_a_streak_does_nothing() -> void:
+	pot.tick(10.0)
+	assert_float(pot.streak_time).is_equal(0.0)
+	assert_bool(pot.ended()).is_false()

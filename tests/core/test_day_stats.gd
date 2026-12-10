@@ -10,7 +10,7 @@ func before_test() -> void:
 
 func test_half_a_day_held_is_four_and_a_half_hours_each() -> void:
 	var stats := DayStats.new()
-	stats.held_time = 40.5
+	stats.play_time = 40.5
 	assert_int(stats.played_minutes(81.0)).is_equal(270)
 	assert_int(stats.worked_minutes(81.0)).is_equal(270)
 
