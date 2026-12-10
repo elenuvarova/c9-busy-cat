@@ -201,10 +201,17 @@ Elena asked to try Rive. Rive has **no Godot runtime** (its docs and CLI never m
 | `r6-rive-poses.jpg` | work, then two party frames, as rendered by Rive |
 | `r6-rive-party.gif` | the party loop, 10 frames at 20 fps |
 | `r6-rive-switch.gif` | work → party → work, cut instantly as in the game |
-| `r6-rive-party-game-size.gif` | the cat about 72 px tall, ×3: **the sunglasses and the grin still read** (better than the video route in round 5, because the props are drawn big) |
+| `r6-rive-party-game-size.gif` | the cat about 72 px tall, ×3: the face (grin, sunglasses, black head) **merges into one dark blob**. An earlier version of this README said the sunglasses still read; that was wrong |
 | `r6-rive-party-sheet.png` | 10 transparent frames in a row, ready for a Godot `SpriteFrames` |
 
-**Compared with the video route (round 5):** the rig gives a character that **cannot drift**, because it is the same drawings every frame. It also gives exact timing, a clean transparent background and an instant switch, and every new pose is a few keyframes rather than a new generation. It costs stiffness: rigid parts rotating at joints, with no bending noodle limbs yet (Rive can do that with image meshes and skinning, untested here), and no secondary motion. The feel was set by numbers, not judged in motion by a person.
+**Elena's verdict: bad.** Looking again, she is right:
+- It reads as a paper puppet, not a cartoon cat. The limbs are straight sticks turning at a joint, with no knees or elbows. The shirt hangs as if on a hanger and never moves, there is no neck, and the head sits on top.
+- The AI-drawn parts were never meant to join: there is no overlap at the joints.
+- The loop is choppy: 10 frames, and the first two are the same.
+
+A cut-out rig from AI-generated parts is a dead end. A Rive rig only looks alive with parts drawn **for** rigging by a person, with overlapping joints and bending limbs, and that is an animator's weeks, not an evening. The round 5 video route looked far more alive.
+
+**Compared with the video route (round 5), in principle:** the rig gives a character that **cannot drift**, because it is the same drawings every frame. It also gives exact timing, a clean transparent background and an instant switch, and every new pose is a few keyframes rather than a new generation. It costs stiffness: rigid parts rotating at joints, with no bending noodle limbs yet (Rive can do that with image meshes and skinning, untested here), and no secondary motion. The feel was set by numbers, not judged in motion by a person.
 
 **What is not done:** the bulldog rig (his turn needs a back, a side and a front head, so it is image swaps plus rotation), bending limbs, the cat seated at a desk, and loading the sheet into the game.
 
