@@ -76,6 +76,49 @@ The art list in `docs/plan.md` (Phase 3) needs about **22 cat frames** (four fun
 
 **My reading for Elena:** A is the "wow" frame. D is the most practical for a booth (it reads from 3 m, and the cut-out animation is cheap). C′ is the only one that ships on the current canvas without changes. A mix worth trying is **A's light and soft shapes with D's side view and big characters**. Elena decides.
 
+## Round 2 — same day: Elena's references and more styles
+
+Elena asked for three looks by name (Ruiner, Disco Elysium, Into the Spider-Verse, then Arcane), then said: look for more styles and experiment, up to 300 credits, and can it be 2.5D pixel?
+
+The prompts never name a game or a studio. Each describes the *traits* of a look (palette, line, light, camera), so the result is a style in that spirit, not a copy of anyone's characters, interface or art. The cat and boss stay ours.
+
+![Elena's references](sheet-2.jpg)
+
+![More styles](sheet-3.jpg)
+
+Same test as round 1: the same scene text (`scene.txt` above), and the "boss looking" frame edited from the party frame. Where the boss came out with his tie on his back (the model's habit when someone faces away; it showed up in F, G, H, I, L and R), later prompts used a scene line saying the tie hangs in front of his chest. In F, G and J the party effects were adapted to the look (cyan and magenta laser dots, painted graffiti).
+
+| | Look | Tries (party + look) | What came out |
+|---|---|---|---|
+| F | Dystopian neon, high camera (after Ruiner) | 2 + 1 | Black and blood-red smoke, hazard stripes, rain on the window. In the look frame the boss's gaze is a **red scan beam** onto the cat, which is a gameplay idea in itself: the player sees what the boss sees. From the steep camera the boss's face is small. v1 had the camera too low and the tie on the back. |
+| G | Dystopian neon, close camera | 1 + 1 | The same world with big characters. The scan beam reads best here. Some confetti is left on the floor in the look frame. |
+| H | Expressionist oil painting (after Disco Elysium) | 1 + 1 | Loose brushwork, a muted teal and ochre palette, edges fading into bare canvas. A grown-up, melancholy take on the joke. The boss's angry face is very good. The tie flies over his shoulder in the party frame. |
+| I | Living comic book (after Into the Spider-Verse) | 2 + 2 | Hot pink and cyan, halftone, a starburst behind the dancing cat. The look frame adds a **close-up inset of the boss's face**, a real comic device, but the boss is then in the frame twice. The first look try added a caption box with text and was dropped. Little of the CMYK colour offset came through. |
+| J | Painterly 3D (after Arcane) | 1 + 1 | The most cinematic cat of the whole probe: brush-textured fur, amber lamp light against teal haze. The party frame has graffiti with letter-like marks and a stray red tie floating; the look frame removed both. |
+| K | **HD-2D (2.5D pixel)** | 2 + 1 | v2 is the real thing: outlined pixel sprites standing in a softly lit 3D room, with bloom, a window light shaft and tilt-shift. v1 had no pixels at all. |
+| L | **3D pixel** | 1 + 1 | Low-poly 3D at low resolution with toon light and a 1-px outline. Clean and very readable. |
+| M | 1930s rubber hose | 1 + 1 | Pie-cut eyes, white gloves, film grain and a vignette. The cat is the funniest in this style. |
+| N | 1960s title graphics | 1 + 1 | Mustard, olive and teal cut-paper shapes. Stylish; close to D but warmer. |
+| O | Symmetrical pastel diorama | 1 + 1 | A dead-centre frontal camera, boss and cat in two pastel rooms side by side. The deadpan fits the "boss looking" beat well. |
+| P | Red-black graphic RPG | 1 + 1 | Red slashes and halftone frame the scene; loud and cool. The slashes would compete with the game's interface. |
+| Q | Papercraft | 1 + 1 | Came out closer to soft 3D toys than to paper; the paper look is weak. |
+| R | Inked mythic-comic | 1 + 1 | Thick ink and chunky shadows, isometric from above. Solid, but less distinctive than A or J. |
+| S | Minimal pastel 3D | 2 + 1 | The plainest look, and funny because of it. v1 came back as a 2×2 comic strip instead of one frame. |
+| T | Retro-futurist corporate | 1 + 1 | A green carpet, ceiling light panels, a beige terminal, cold light. The most "office" of all and eerie, but the characters are small and the frame is dark. |
+
+### Can it be 2.5D pixel? Yes, three ways in Godot
+
+1. **HD-2D (K).** 2D pixel sprites on billboards in a 3D room with real lights, shadows, bloom and depth of field. The characters stay drawn by hand (or by PixelLab); the room is 3D. It needs the Forward+ or Mobile renderer for good bloom and depth of field. **The project uses Compatibility for the web build**, which supports only a little glow and no depth of field, so the web build would lose most of the look.
+2. **3D pixel (L).** The whole scene in low-poly 3D, rendered into a 320×180 viewport and scaled up by whole numbers. Poses become animation of one rigged model, so the ~46 hand-drawn frames turn into one cat model and one boss model with clips. It keeps the current canvas, and it works in Compatibility (toon shading and outline are simple shaders).
+3. **Lit 2D pixel.** Ordinary pixel sprites plus normal maps (PixelLab `create_normal_map`) and `Light2D`. The desk lamp, the disco ball and the window then really light the cat and the boss. This is the cheapest step from C′, and it works in Compatibility and on the web.
+
+None of these was tested in the engine in this probe; they are concept frames. The next step for a 2.5D winner is a small scene in Godot, checked in the web build.
+
+### Cost of round 2
+
+Higgsfield Nano Banana Pro, 2 credits an image: **72 credits** (5216.5 → 5144.5), 36 images including retries. Probe 2 in total: **94 credits** of the 300 allowed. One request (I, first try) waited about 15 minutes in Higgsfield's queue and then arrived; it is the party frame used.
+
+
 ## Next
 
 Elena picks a direction (or a mix). For the winner: one real in-game frame with the interface, and a short plan for canvas, scene layout and pose list. The 13 December playtest runs on the grey prototype in any case.
