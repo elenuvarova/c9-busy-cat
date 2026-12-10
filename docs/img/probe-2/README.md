@@ -147,6 +147,24 @@ Six cat interns and six bosses, each set drawn in painterly 3D (J), 1930s rubber
 
 All five pairs again kept the same room and characters from the party frame to the look frame, with no retries. Round 3: Higgsfield **32 credits**, 16 images (5144.5 → 5112.5). Probe 2 in total: **126 credits** of 300.
 
+## Round 4 — same day: Elena's pick
+
+Elena picked two characters from the rubber-hose lineup: **the lanky black cat** and **the bulldog boss**, and asked for **a smaller cat**. Both were cropped from `r3-cats-M` / `r3-boss-M` and given to every request as image references (`evidence/probe-2/r4-*-ref.png`).
+
+![Elena's pick](sheet-6.jpg)
+
+| File | What | What came out |
+|---|---|---|
+| `r4-scale.jpg` | size comparison | The cat is now short with a bigger head, reaching the middle of the bulldog's chest. Big square boss, small skinny intern: the silhouettes cannot be confused. |
+| `r4-catposes.jpg` | six cat poses | Phone, joystick, headphones and chips, full party, working, caught (fur on end). The same cat in every pose. The model added an extra bulldog at the left and split "working" into two drawings. |
+| `r4-dogposes.jpg` | six boss poses | From behind, ear twitch with a "?" puff, mid-turn, the stare, red-faced fury with steam, the sneeze. All six match the game's boss moves. The "?" is punctuation, not a word. |
+| `r4-scene-party.jpg`, `r4-scene-look.jpg` | the scene pair | Warm watercolour office, a typewriter and an old monitor. The bulldog turns, the cat sits bolt upright with a bead of sweat. |
+| `r4-at-320x180.png` | **the scene pair shrunk to the game's 320×180 canvas** and shown ×3 | **It reads.** Both characters, the turn, the sunglasses and the sweat survive, thanks to the thick ink line. Edges are softer than true pixel art. To keep the line crisp, a 640×360 canvas would be the safe choice. |
+
+The originals were drawn as one-off pictures. For the game, each pose would still need to be redrawn as clean frames on a transparent background, and loops of 2–4 frames are still untested.
+
+Round 4: Higgsfield **12 credits**, 6 images, one of them a wasted try. The first size comparison only received the cat reference because the script sent one reference image; it was fixed to send several. Probe 2 in total: **138 credits** of 300.
+
 ## Next
 
 Elena picks a direction (or a mix). For the winner: one real in-game frame with the interface, and a short plan for canvas, scene layout and pose list. The 13 December playtest runs on the grey prototype in any case.
