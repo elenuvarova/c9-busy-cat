@@ -1,0 +1,646 @@
+<Rive version="1" kind="fragment">
+    <!-- Busy Cat, round 7. Rubber-hose rig: arms, legs, tail and neck are vector strokes skinned to bones
+         and driven by IK targets; head, shirt and gloves are the round-6 PNGs.
+         Design coordinates: everything sits under Stage (70,30). Skinned paths ignore their shape's
+         transform, so each Skin carries tx=70 ty=30 and every Tendon is the bone's artboard-space bind pose.
+         Draw order: the first declared draws on top. -->
+    <Artboard defaultStateMachineId="0:7" viewModelId="0:40" viewModelInstanceId="0:46"
+              width="600" height="580" styleId="0:5" name="Cat" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Fill name="Backdrop" id="0:3"><SolidColor colorValue="FFE9E4DA" name="C"/></Fill>
+
+        <Node x="70" y="30" name="Stage" id="0:90">
+
+            <!-- FEET: IK targets for the legs, planted on the floor (y=520). -->
+            <Node x="212" y="520" name="FootL" id="0:170">
+                <Shape x="-12" y="7" name="PawL">
+                    <Ellipse width="46" height="20" originX="0.5" originY="0.5" name="P"/>
+                    <Fill name="F"><SolidColor colorValue="FF413933" name="C"/></Fill>
+                    <Stroke thickness="2.5" name="O"><SolidColor colorValue="FF161010" name="C"/></Stroke>
+                </Shape>
+            </Node>
+            <Node x="290" y="520" name="FootR" id="0:171">
+                <Shape x="12" y="7" name="PawR">
+                    <Ellipse width="46" height="20" originX="0.5" originY="0.5" name="P"/>
+                    <Fill name="F"><SolidColor colorValue="FF413933" name="C"/></Fill>
+                    <Stroke thickness="2.5" name="O"><SolidColor colorValue="FF161010" name="C"/></Stroke>
+                </Shape>
+            </Node>
+
+            <Node x="250" y="375" name="Pelvis" id="0:100">
+                <Node y="-20" name="Chest" id="0:101">
+
+                    <!-- HANDS: IK targets for the arms, in chest space. Glove fingers point up at rotation 0. -->
+                    <Node x="-50" y="-25" rotation="3.1415927" name="HandL" id="0:110">
+                        <Image originX="0.5" originY="0.9" scaleX="0.46" scaleY="0.46" assetId="0:64" name="GloveL"/>
+                    </Node>
+                    <Node x="50" y="-25" rotation="3.1415927" name="HandR" id="0:111">
+                        <Image originX="0.5" originY="0.9" scaleX="-0.46" scaleY="0.46" assetId="0:64" name="GloveR"/>
+                    </Node>
+
+                    <!-- ARMS: hose (outline, fill) with a shirt sleeve and rolled cuff trimmed from the same path. -->
+                    <Shape name="ArmL" id="0:130">
+                        <PointsPath isClosed="false" name="Path" id="0:131">
+                            <CubicDetachedVertex x="208" y="227" inRotation="-1.5707964" inDistance="0" outRotation="1.5707964" outDistance="46" name="Shoulder">
+                                <CubicWeight values="255" indices="1" inValues="255" inIndices="1" outValues="255" outIndices="1"/>
+                            </CubicDetachedVertex>
+                            <CubicDetachedVertex x="208" y="367" inRotation="-1.5707964" inDistance="46" outRotation="1.5707964" outDistance="0" name="Wrist">
+                                <CubicWeight values="255" indices="2" inValues="255" inIndices="2" outValues="255" outIndices="2"/>
+                            </CubicDetachedVertex>
+                            <Skin tx="70" ty="30" name="Skin">
+                                <Tendon boneId="0:120" xx="0" xy="1" yx="-1" yy="0" tx="278" ty="257" name="Upper"/>
+                                <Tendon boneId="0:121" xx="0" xy="1" yx="-1" yy="0" tx="278" ty="327" name="Fore"/>
+                            </Skin>
+                        </PointsPath>
+                        <Stroke thickness="24" cap="round" name="HoseOutline"><SolidColor colorValue="FF161010" name="C"/><TrimPath start="0.2" end="1" modeValue="1" name="T"/></Stroke>
+                        <Stroke thickness="19.5" cap="round" name="HoseFill"><SolidColor colorValue="FF413933" name="C"/><TrimPath start="0.2" end="1" modeValue="1" name="T"/></Stroke>
+                        <Stroke thickness="46" cap="butt" name="CuffOutline"><SolidColor colorValue="FF3C2D1E" name="C"/><TrimPath start="0.4" end="0.52" modeValue="1" name="T"/></Stroke>
+                        <Stroke thickness="40" cap="butt" name="SleeveOutline"><SolidColor colorValue="FF3C2D1E" name="C"/><TrimPath start="0" end="0.46" modeValue="1" name="T"/></Stroke>
+                        <Stroke thickness="35" cap="butt" name="SleeveFill"><SolidColor colorValue="FFF6ECE0" name="C"/><TrimPath start="0" end="0.46" modeValue="1" name="T"/></Stroke>
+                        <Stroke thickness="41" cap="butt" name="CuffFill"><SolidColor colorValue="FFEEE2D4" name="C"/><TrimPath start="0.405" end="0.515" modeValue="1" name="T"/></Stroke>
+                    </Shape>
+                    <Shape name="ArmR" id="0:135">
+                        <PointsPath isClosed="false" name="Path" id="0:136">
+                            <CubicDetachedVertex x="292" y="227" inRotation="-1.5707964" inDistance="0" outRotation="1.5707964" outDistance="46" name="Shoulder">
+                                <CubicWeight values="255" indices="1" inValues="255" inIndices="1" outValues="255" outIndices="1"/>
+                            </CubicDetachedVertex>
+                            <CubicDetachedVertex x="292" y="367" inRotation="-1.5707964" inDistance="46" outRotation="1.5707964" outDistance="0" name="Wrist">
+                                <CubicWeight values="255" indices="2" inValues="255" inIndices="2" outValues="255" outIndices="2"/>
+                            </CubicDetachedVertex>
+                            <Skin tx="70" ty="30" name="Skin">
+                                <Tendon boneId="0:125" xx="0" xy="1" yx="-1" yy="0" tx="362" ty="257" name="Upper"/>
+                                <Tendon boneId="0:126" xx="0" xy="1" yx="-1" yy="0" tx="362" ty="327" name="Fore"/>
+                            </Skin>
+                        </PointsPath>
+                        <Stroke thickness="24" cap="round" name="HoseOutline"><SolidColor colorValue="FF161010" name="C"/><TrimPath start="0.2" end="1" modeValue="1" name="T"/></Stroke>
+                        <Stroke thickness="19.5" cap="round" name="HoseFill"><SolidColor colorValue="FF413933" name="C"/><TrimPath start="0.2" end="1" modeValue="1" name="T"/></Stroke>
+                        <Stroke thickness="46" cap="butt" name="CuffOutline"><SolidColor colorValue="FF3C2D1E" name="C"/><TrimPath start="0.4" end="0.52" modeValue="1" name="T"/></Stroke>
+                        <Stroke thickness="40" cap="butt" name="SleeveOutline"><SolidColor colorValue="FF3C2D1E" name="C"/><TrimPath start="0" end="0.46" modeValue="1" name="T"/></Stroke>
+                        <Stroke thickness="35" cap="butt" name="SleeveFill"><SolidColor colorValue="FFF6ECE0" name="C"/><TrimPath start="0" end="0.46" modeValue="1" name="T"/></Stroke>
+                        <Stroke thickness="41" cap="butt" name="CuffFill"><SolidColor colorValue="FFEEE2D4" name="C"/><TrimPath start="0.405" end="0.515" modeValue="1" name="T"/></Stroke>
+                    </Shape>
+                    <!-- Round shoulders under the sleeves (a circle reads the same at any arm angle). -->
+                    <Shape x="-42" y="-128" name="ShoulderL">
+                        <Ellipse width="37.5" height="37.5" originX="0.5" originY="0.5" name="P"/>
+                        <Fill name="F"><SolidColor colorValue="FFF6ECE0" name="C"/></Fill>
+                        <Stroke thickness="2.5" name="O"><SolidColor colorValue="FF3C2D1E" name="C"/></Stroke>
+                    </Shape>
+                    <Shape x="42" y="-128" name="ShoulderR">
+                        <Ellipse width="37.5" height="37.5" originX="0.5" originY="0.5" name="P"/>
+                        <Fill name="F"><SolidColor colorValue="FFF6ECE0" name="C"/></Fill>
+                        <Stroke thickness="2.5" name="O"><SolidColor colorValue="FF3C2D1E" name="C"/></Stroke>
+                    </Shape>
+
+                    <!-- HEAD: pivots at the neck stub. Solo picks the face. -->
+                    <Node y="-158" scaleX="1.06" scaleY="1.06" name="Head" id="0:102">
+                        <Solo activeComponentId="0:104" name="Face" id="0:103">
+                            <Node name="FaceWork" id="0:104">
+                                <Shape y="-76" opacity="0" name="ClosedEyes" id="0:108">
+                                    <PointsPath isClosed="false" name="L">
+                                        <CubicDetachedVertex x="-57" y="0" outRotation="1.0" outDistance="14"/>
+                                        <CubicDetachedVertex x="-9" y="0" inRotation="2.14" inDistance="14"/>
+                                    </PointsPath>
+                                    <PointsPath isClosed="false" name="R">
+                                        <CubicDetachedVertex x="31" y="0" outRotation="1.0" outDistance="14"/>
+                                        <CubicDetachedVertex x="79" y="0" inRotation="2.14" inDistance="14"/>
+                                    </PointsPath>
+                                    <Stroke thickness="3.5" cap="round" name="O"><SolidColor colorValue="FF161010" name="C"/></Stroke>
+                                </Shape>
+                                <Shape x="-33" y="-114" scaleY="0" name="LidL" id="0:106">
+                                    <Ellipse width="69" height="73" originX="0.5" originY="0" name="P"/>
+                                    <Fill name="F"><SolidColor colorValue="FF413933" name="C"/></Fill>
+                                </Shape>
+                                <Shape x="55" y="-114" scaleY="0" name="LidR" id="0:107">
+                                    <Ellipse width="70" height="73" originX="0.5" originY="0" name="P"/>
+                                    <Fill name="F"><SolidColor colorValue="FF413933" name="C"/></Fill>
+                                </Shape>
+                                <Image originX="0.5" originY="0.95" assetId="0:60" name="HeadImg"/>
+                            </Node>
+                            <Node y="-10" name="FaceParty" id="0:105">
+                                <Image x="0" y="-87" scaleX="0.85" scaleY="0.85" assetId="0:66" name="Shades"/>
+                                <Image x="8" y="-35" originX="0.03" originY="0.55" scaleX="0.45" scaleY="0.45" assetId="0:67" name="Horn"/>
+                                <Image y="14" originX="0.5" originY="0.95" assetId="0:68" name="HeadGrin"/>
+                            </Node>
+                        </Solo>
+                    </Node>
+
+                    <!-- SHIRT: the PNG with its hanging sleeves clipped off along the armholes. -->
+                    <Shape name="Armholes" id="0:143">
+                        <PointsPath isClosed="false" name="L">
+                            <StraightVertex x="-31" y="-130"/>
+                            <StraightVertex x="-33" y="-90"/>
+                            <StraightVertex x="-41" y="-25"/>
+                        </PointsPath>
+                        <PointsPath isClosed="false" name="R">
+                            <StraightVertex x="37" y="-135"/>
+                            <StraightVertex x="41" y="-75"/>
+                            <StraightVertex x="49" y="-25"/>
+                        </PointsPath>
+                        <Stroke thickness="2.5" cap="round" join="round" name="O"><SolidColor colorValue="FF3C2D1E" name="C"/></Stroke>
+                    </Shape>
+                    <Node name="Shirt" id="0:140">
+                        <ClippingShape sourceId="0:142" name="Clip"/>
+                        <Image y="28" originX="0.5" originY="0.93" assetId="0:61" name="TorsoImg" id="0:141"/>
+                    </Node>
+                    <Shape name="ShirtMask" id="0:142">
+                        <PointsPath isClosed="true" name="P">
+                            <StraightVertex x="-26" y="-177"/>
+                            <StraightVertex x="39" y="-177"/>
+                            <StraightVertex x="37" y="-135"/>
+                            <StraightVertex x="41" y="-75"/>
+                            <StraightVertex x="49" y="-25"/>
+                            <StraightVertex x="57" y="46"/>
+                            <StraightVertex x="-47" y="46"/>
+                            <StraightVertex x="-41" y="-25"/>
+                            <StraightVertex x="-33" y="-90"/>
+                            <StraightVertex x="-31" y="-130"/>
+                        </PointsPath>
+                    </Shape>
+
+                    <!-- NECK: short hose from under the collar into the head's neck stub. -->
+                    <Shape name="Neck" id="0:145">
+                        <PointsPath isClosed="false" name="P">
+                            <StraightVertex x="0" y="-140"/>
+                            <StraightVertex x="0" y="-160"/>
+                        </PointsPath>
+                        <Stroke thickness="24" cap="round" name="O"><SolidColor colorValue="FF161010" name="C"/></Stroke>
+                        <Stroke thickness="19" cap="round" name="F"><SolidColor colorValue="FF413933" name="C"/></Stroke>
+                    </Shape>
+
+                    <RootBone x="-42" y="-128" length="70" rotation="1.5707964" name="UpperArmL" id="0:120">
+                        <Bone length="70" name="ForeArmL" id="0:121">
+                            <IKConstraint targetId="0:110" parentBoneCount="1" name="ReachL" id="0:122"/>
+                        </Bone>
+                    </RootBone>
+                    <RootBone x="42" y="-128" length="70" rotation="1.5707964" name="UpperArmR" id="0:125">
+                        <Bone length="70" name="ForeArmR" id="0:126">
+                            <IKConstraint targetId="0:111" parentBoneCount="1" invertDirection="true" name="ReachR" id="0:127"/>
+                        </Bone>
+                    </RootBone>
+                </Node>
+
+                <!-- LEGS -->
+                <Shape name="LegL" id="0:160">
+                    <PointsPath isClosed="false" name="Path">
+                        <CubicDetachedVertex x="226" y="375" inRotation="-1.5707964" inDistance="0" outRotation="1.5707964" outDistance="53" name="Hip">
+                            <CubicWeight values="255" indices="1" inValues="255" inIndices="1" outValues="255" outIndices="1"/>
+                        </CubicDetachedVertex>
+                        <CubicDetachedVertex x="226" y="535" inRotation="-1.5707964" inDistance="53" outRotation="1.5707964" outDistance="0" name="Ankle">
+                            <CubicWeight values="255" indices="2" inValues="255" inIndices="2" outValues="255" outIndices="2"/>
+                        </CubicDetachedVertex>
+                        <Skin tx="70" ty="30" name="Skin">
+                            <Tendon boneId="0:150" xx="0" xy="1" yx="-1" yy="0" tx="296" ty="405" name="Thigh"/>
+                            <Tendon boneId="0:151" xx="0" xy="1" yx="-1" yy="0" tx="296" ty="485" name="Shin"/>
+                        </Skin>
+                    </PointsPath>
+                    <Stroke thickness="27" cap="round" name="O"><SolidColor colorValue="FF161010" name="C"/></Stroke>
+                    <Stroke thickness="22" cap="round" name="F"><SolidColor colorValue="FF413933" name="C"/></Stroke>
+                </Shape>
+                <Shape name="LegR" id="0:165">
+                    <PointsPath isClosed="false" name="Path">
+                        <CubicDetachedVertex x="274" y="375" inRotation="-1.5707964" inDistance="0" outRotation="1.5707964" outDistance="53" name="Hip">
+                            <CubicWeight values="255" indices="1" inValues="255" inIndices="1" outValues="255" outIndices="1"/>
+                        </CubicDetachedVertex>
+                        <CubicDetachedVertex x="274" y="535" inRotation="-1.5707964" inDistance="53" outRotation="1.5707964" outDistance="0" name="Ankle">
+                            <CubicWeight values="255" indices="2" inValues="255" inIndices="2" outValues="255" outIndices="2"/>
+                        </CubicDetachedVertex>
+                        <Skin tx="70" ty="30" name="Skin">
+                            <Tendon boneId="0:155" xx="0" xy="1" yx="-1" yy="0" tx="344" ty="405" name="Thigh"/>
+                            <Tendon boneId="0:156" xx="0" xy="1" yx="-1" yy="0" tx="344" ty="485" name="Shin"/>
+                        </Skin>
+                    </PointsPath>
+                    <Stroke thickness="27" cap="round" name="O"><SolidColor colorValue="FF161010" name="C"/></Stroke>
+                    <Stroke thickness="22" cap="round" name="F"><SolidColor colorValue="FF413933" name="C"/></Stroke>
+                </Shape>
+                <RootBone x="-24" length="80" rotation="1.5707964" name="ThighL" id="0:150">
+                    <Bone length="80" name="ShinL" id="0:151">
+                        <IKConstraint targetId="0:170" parentBoneCount="1" name="StepL" id="0:152"/>
+                    </Bone>
+                </RootBone>
+                <RootBone x="24" length="80" rotation="1.5707964" name="ThighR" id="0:155">
+                    <Bone length="80" name="ShinR" id="0:156">
+                        <IKConstraint targetId="0:171" parentBoneCount="1" invertDirection="true" name="StepR" id="0:157"/>
+                    </Bone>
+                </RootBone>
+
+                <!-- TAIL: five bones; each joint vertex carries its handles on the bones either side. -->
+                <Shape name="Tail" id="0:185">
+                    <PointsPath isClosed="false" name="Path">
+                        <CubicDetachedVertex x="230" y="380" inRotation="5.3416" inDistance="0" outRotation="2.2" outDistance="9" name="J0">
+                            <CubicWeight values="255" indices="1" inValues="255" inIndices="1" outValues="255" outIndices="1"/>
+                        </CubicDetachedVertex>
+                        <CubicDetachedVertex x="214.70" y="401.02" inRotation="5.3416" inDistance="9" outRotation="2.7" outDistance="9" name="J1">
+                            <CubicWeight values="255" indices="2" inValues="255" inIndices="1" outValues="255" outIndices="2"/>
+                        </CubicDetachedVertex>
+                        <CubicDetachedVertex x="191.19" y="412.13" inRotation="5.8416" inDistance="9" outRotation="3.2" outDistance="9" name="J2">
+                            <CubicWeight values="255" indices="3" inValues="255" inIndices="2" outValues="255" outIndices="3"/>
+                        </CubicDetachedVertex>
+                        <CubicDetachedVertex x="165.23" y="410.61" inRotation="6.3416" inDistance="9" outRotation="3.7" outDistance="9" name="J3">
+                            <CubicWeight values="255" indices="4" inValues="255" inIndices="3" outValues="255" outIndices="4"/>
+                        </CubicDetachedVertex>
+                        <CubicDetachedVertex x="143.18" y="396.84" inRotation="6.8416" inDistance="9" outRotation="4.2" outDistance="9" name="J4">
+                            <CubicWeight values="255" indices="5" inValues="255" inIndices="4" outValues="255" outIndices="5"/>
+                        </CubicDetachedVertex>
+                        <CubicDetachedVertex x="130.43" y="374.18" inRotation="7.3416" inDistance="9" outRotation="4.2" outDistance="0" name="Tip">
+                            <CubicWeight values="255" indices="5" inValues="255" inIndices="5" outValues="255" outIndices="5"/>
+                        </CubicDetachedVertex>
+                        <Skin tx="70" ty="30" name="Skin">
+                            <Tendon boneId="0:180" xx="-0.5885" xy="0.8085" yx="-0.8085" yy="-0.5885" tx="300" ty="410" name="T0"/>
+                            <Tendon boneId="0:181" xx="-0.9041" xy="0.4274" yx="-0.4274" yy="-0.9041" tx="284.7" ty="431.02" name="T1"/>
+                            <Tendon boneId="0:182" xx="-0.9983" xy="-0.0584" yx="0.0584" yy="-0.9983" tx="261.19" ty="442.13" name="T2"/>
+                            <Tendon boneId="0:183" xx="-0.8481" xy="-0.5298" yx="0.5298" yy="-0.8481" tx="235.23" ty="440.61" name="T3"/>
+                            <Tendon boneId="0:184" xx="-0.4903" xy="-0.8716" yx="0.8716" yy="-0.4903" tx="213.18" ty="426.84" name="T4"/>
+                        </Skin>
+                    </PointsPath>
+                    <Stroke thickness="19" cap="round" join="round" name="O"><SolidColor colorValue="FF161010" name="C"/></Stroke>
+                    <Stroke thickness="14.5" cap="round" join="round" name="F"><SolidColor colorValue="FF413933" name="C"/></Stroke>
+                </Shape>
+                <RootBone x="-20" y="5" length="26" rotation="2.2" name="Tail0" id="0:180">
+                    <Bone length="26" rotation="0.5" name="Tail1" id="0:181">
+                        <Bone length="26" rotation="0.5" name="Tail2" id="0:182">
+                            <Bone length="26" rotation="0.5" name="Tail3" id="0:183">
+                                <Bone length="26" rotation="0.5" name="Tail4" id="0:184"/>
+                            </Bone>
+                        </Bone>
+                    </Bone>
+                </RootBone>
+            </Node>
+        </Node>
+
+        <StateMachine name="Cat" id="0:7">
+            <StateMachineLayer name="Body" id="0:8">
+                <EntryState x="0" y="-100"><StateTransition stateToId="0:12"/></EntryState>
+                <AnimationState x="0" y="100" animationId="0:10" id="0:12">
+                    <StateTransition stateToId="0:13">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:40-0:41" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="true"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+                <AnimationState x="250" y="100" animationId="0:11" id="0:13">
+                    <StateTransition stateToId="0:12">
+                        <TransitionViewModelCondition>
+                            <TransitionPropertyViewModelComparator>
+                                <BindablePropertyBoolean><DataBindContext sourcePathIds="0:40-0:41" propertyKey="634"/></BindablePropertyBoolean>
+                            </TransitionPropertyViewModelComparator>
+                            <TransitionValueBooleanComparator value="false"/>
+                        </TransitionViewModelCondition>
+                    </StateTransition>
+                </AnimationState>
+            </StateMachineLayer>
+        </StateMachine>
+        <!-- WORK, 2 s at 60 fps: typing, hands alternate every 10 frames; breath; small nods;
+             one blink at frame 90; slow tail sway travelling base to tip (6 frames per joint). -->
+        <LinearAnimation loopValue="loop" duration="120" name="Work" id="0:10">
+            <KeyedObject objectId="0:100">
+                <KeyedProperty property="x"><KeyFrameDouble frame="0" value="250"/></KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="375" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="373" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="120" value="375"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble frame="0" value="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:101">
+                <KeyedProperty property="rotation"><KeyFrameDouble frame="0" value="0"/></KeyedProperty>
+                <KeyedProperty property="scaleX"><KeyFrameDouble frame="0" value="1"/></KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="1.015" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="120" value="1"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:102">
+                <KeyedProperty property="y"><KeyFrameDouble frame="0" value="-158"/></KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="0.02" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="0.05" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="0.02" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="90" value="0.05" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="120" value="0.02"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:103">
+                <KeyedProperty propertyKey="296"><KeyFrameId frame="0" value="0:104"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:106">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="85" value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="88" value="1"/>
+                    <KeyFrameDouble frame="92" value="1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="96" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:108">
+                <KeyedProperty property="opacity">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="88" value="1"/>
+                    <KeyFrameDouble frame="93" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:107">
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="0"/>
+                    <KeyFrameDouble frame="85" value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="88" value="1"/>
+                    <KeyFrameDouble frame="92" value="1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="96" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:110">
+                <KeyedProperty property="x"><KeyFrameDouble frame="0" value="-54"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble frame="0" value="2.95"/></KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="10" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="20" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="40" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="50" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="70" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="80" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="90" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="100" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="110" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="120" value="-40"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:111">
+                <KeyedProperty property="x"><KeyFrameDouble frame="0" value="56"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble frame="0" value="-2.95"/></KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="10" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="20" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="40" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="50" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="70" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="80" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="90" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="100" value="-50" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="110" value="-40" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="120" value="-50"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:122"><KeyedProperty property="invertDirection"><KeyFrameBool frame="0" value="false"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:127"><KeyedProperty property="invertDirection"><KeyFrameBool frame="0" value="true"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:170">
+                <KeyedProperty property="x"><KeyFrameDouble frame="0" value="212"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble frame="0" value="520"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble frame="0" value="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:171">
+                <KeyedProperty property="x"><KeyFrameDouble frame="0" value="290"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble frame="0" value="520"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble frame="0" value="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:180"><KeyedProperty property="rotation">
+                <KeyFrameDouble frame="0" value="2.26" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="60" value="2.14" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="120" value="2.26"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:181"><KeyedProperty property="rotation">
+                <KeyFrameDouble frame="0" value="0.5666" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="6" value="0.57" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="66" value="0.43" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="120" value="0.5666"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:182"><KeyedProperty property="rotation">
+                <KeyFrameDouble frame="0" value="0.5647" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="12" value="0.58" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="72" value="0.42" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="120" value="0.5647"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:183"><KeyedProperty property="rotation">
+                <KeyFrameDouble frame="0" value="0.5529" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="18" value="0.59" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="78" value="0.41" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="120" value="0.5529"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:184"><KeyedProperty property="rotation">
+                <KeyFrameDouble frame="0" value="0.5309" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="24" value="0.6" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="84" value="0.4" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="120" value="0.5309"/>
+            </KeyedProperty></KeyedObject>
+        </LinearAnimation>
+
+        <!-- PARTY, 1 s at 60 fps, posed from the round-5 Kling clip: crouch (0) - push (14) -
+             top with a side kick of the right leg (26-30) - landing (46) - squash (56).
+             The pelvis leads; chest follows 2 frames later, hands 3-4, head 4, tail 3 per joint. -->
+        <LinearAnimation loopValue="loop" duration="60" name="Party" id="0:11">
+            <KeyedObject objectId="0:100">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble frame="0" value="250" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="24" value="228" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="48" value="250" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="250"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="420" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="14" value="382" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0" x2="0.7" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="26" value="354" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="38" value="366" interpolationType="cubic"><CubicEaseInterpolator x1="0.5" y1="0" x2="0.9" y2="0.6"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="48" value="402" interpolationType="cubic"><CubicEaseInterpolator x1="0.1" y1="0.4" x2="0.4" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="54" value="422" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="420"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="0.06" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="26" value="-0.18" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="50" value="0.06" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="0.06"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:101">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="0.1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="28" value="-0.2" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="52" value="0.1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="0.1"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleY">
+                    <KeyFrameDouble frame="0" value="0.92" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="16" value="1.07" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="28" value="1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="46" value="1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="56" value="0.91" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="0.92"/>
+                </KeyedProperty>
+                <KeyedProperty property="scaleX">
+                    <KeyFrameDouble frame="0" value="1.05" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="16" value="0.96" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="28" value="1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="46" value="1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="56" value="1.06" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="1.05"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:102">
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="-0.1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="4" value="-0.12" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="0.22" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="54" value="-0.12" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="-0.1"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="-154" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="6" value="-152" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="20" value="-164" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="32" value="-160" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="56" value="-151" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="-154"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:103">
+                <KeyedProperty propertyKey="296"><KeyFrameId frame="0" value="0:105"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:106"><KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:107"><KeyedProperty property="scaleY"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:108"><KeyedProperty property="opacity"><KeyFrameDouble frame="0" value="0"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:110">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble frame="0" value="-134" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="3" value="-128" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="29" value="-148" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="53" value="-128" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="-134"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="-226" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="6" value="-234" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="24" value="-200" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="32" value="-204" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="56" value="-234" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="-226"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="-0.35" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="8" value="-0.15" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="20" value="-0.55" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="32" value="-0.25" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="44" value="-0.5" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="-0.35"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:111">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble frame="0" value="134" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="4" value="128" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="146" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="54" value="128" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="134"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="-222" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="8" value="-232" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="26" value="-196" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="34" value="-200" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="58" value="-232" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="-222"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="0.35" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="10" value="0.6" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="22" value="0.2" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="34" value="0.55" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="46" value="0.25" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="0.35"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:122"><KeyedProperty property="invertDirection"><KeyFrameBool frame="0" value="true"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:127"><KeyedProperty property="invertDirection"><KeyFrameBool frame="0" value="false"/></KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:170">
+                <KeyedProperty property="x"><KeyFrameDouble frame="0" value="212"/></KeyedProperty>
+                <KeyedProperty property="y"><KeyFrameDouble frame="0" value="520"/></KeyedProperty>
+                <KeyedProperty property="rotation"><KeyFrameDouble frame="0" value="0"/></KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:171">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble frame="0" value="292" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="12" value="296" interpolationType="cubic"><CubicEaseInterpolator x1="0.4" y1="0" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="22" value="392" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="398" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="40" value="330" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="46" value="292" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="60" value="292"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="520" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="12" value="516" interpolationType="cubic"><CubicEaseInterpolator x1="0.2" y1="0" x2="0.5" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="22" value="372" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="30" value="360" interpolationType="cubic"><CubicEaseInterpolator x1="0.5" y1="0" x2="0.8" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="40" value="480" interpolationType="cubic"><CubicEaseInterpolator x1="0.3" y1="0.5" x2="0.6" y2="1"/></KeyFrameDouble>
+                    <KeyFrameDouble frame="46" value="520"/>
+                </KeyedProperty>
+                <KeyedProperty property="rotation">
+                    <KeyFrameDouble frame="0" value="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="14" value="0.3" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="24" value="-0.9" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="32" value="-0.9" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="42" value="0.1" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                    <KeyFrameDouble frame="46" value="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:180"><KeyedProperty property="rotation">
+                <KeyFrameDouble frame="0" value="2.36" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="15" value="2.04" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="30" value="2.36" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="45" value="2.04" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="60" value="2.36"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:181"><KeyedProperty property="rotation">
+                <KeyFrameDouble frame="0" value="0.6618" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="3" value="0.7" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="18" value="0.3" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="33" value="0.7" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="48" value="0.3" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="60" value="0.6618"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:182"><KeyedProperty property="rotation">
+                <KeyFrameDouble frame="0" value="0.5742" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="6" value="0.74" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="21" value="0.26" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="36" value="0.74" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="51" value="0.26" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="60" value="0.5742"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:183"><KeyedProperty property="rotation">
+                <KeyFrameDouble frame="0" value="0.4135" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="9" value="0.78" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="24" value="0.22" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="39" value="0.78" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="54" value="0.22" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="60" value="0.4135"/>
+            </KeyedProperty></KeyedObject>
+            <KeyedObject objectId="0:184"><KeyedProperty property="rotation">
+                <KeyFrameDouble frame="0" value="0.2573" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="12" value="0.8" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="27" value="0.2" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="42" value="0.8" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="57" value="0.2" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+                <KeyFrameDouble frame="60" value="0.2573"/>
+            </KeyedProperty></KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+    <ViewModel defaultInstanceId="0:46" name="Cat" id="0:40">
+        <ViewModelPropertyBoolean name="party" id="0:41"/>
+        <ViewModelInstance exports="true" name="Default" id="0:46">
+            <ViewModelInstanceBoolean propertyValue="false" viewModelPropertyId="0:41"/>
+        </ViewModelInstance>
+    </ViewModel>
+    <ImageAsset file="head.png" name="head" id="0:60"/>
+    <ImageAsset file="torso.png" name="torso" id="0:61"/>
+    <ImageAsset file="glove.png" name="glove" id="0:64"/>
+    <ImageAsset file="shades.png" name="shades" id="0:66"/>
+    <ImageAsset file="horn.png" name="horn" id="0:67"/>
+    <ImageAsset file="head_grin.png" name="head_grin" id="0:68"/>
+</Rive>

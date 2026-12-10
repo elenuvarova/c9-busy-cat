@@ -1,0 +1,73 @@
+<Rive version="1" kind="fragment">
+    <!-- Step 0: one rubber-hose arm. Two bones, IK to a target, a two-point stroked path whose
+         bezier handles are skinned to the two bones, so a bent joint draws as an arc, not an elbow. -->
+    <Artboard defaultStateMachineId="0:7" width="400" height="320" styleId="0:5" name="Arm" id="0:2">
+        <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+        <Fill name="Backdrop"><SolidColor colorValue="FFE9E4DA" name="C"/></Fill>
+
+        <Node x="200" y="235" name="Target" id="0:30">
+            <Shape name="TargetDot"><Ellipse width="8" height="8" originX="0.5" originY="0.5" name="P"/>
+                <Fill name="F"><SolidColor colorValue="FFE0405A" name="C"/></Fill></Shape>
+        </Node>
+
+        <RootBone x="200" y="90" length="75" rotation="1.5707964" name="Upper" id="0:20">
+            <Bone length="75" name="Fore" id="0:21">
+                <IKConstraint targetId="0:30" parentBoneCount="1" name="Reach" id="0:23"/>
+                <Node x="75" name="Wrist" id="0:22">
+                    <Image rotation="1.5707964" originX="0.5" originY="0.9" scaleX="0.4" scaleY="0.4" assetId="0:60" name="Glove"/>
+                </Node>
+            </Bone>
+        </RootBone>
+
+        <Shape name="Hose" id="0:40">
+            <PointsPath isClosed="false" name="Path" id="0:41">
+                <CubicDetachedVertex x="200" y="90" inRotation="-1.5707964" inDistance="0" outRotation="1.5707964" outDistance="48" name="Shoulder">
+                    <CubicWeight values="255" indices="1" inValues="255" inIndices="1" outValues="255" outIndices="1"/>
+                </CubicDetachedVertex>
+                <CubicDetachedVertex x="200" y="240" inRotation="-1.5707964" inDistance="48" outRotation="1.5707964" outDistance="0" name="Wrist">
+                    <CubicWeight values="255" indices="2" inValues="255" inIndices="2" outValues="255" outIndices="2"/>
+                </CubicDetachedVertex>
+                <Skin name="Skin">
+                    <Tendon boneId="0:20" xx="0" xy="1" yx="-1" yy="0" tx="200" ty="90" name="Upper"/>
+                    <Tendon boneId="0:21" xx="0" xy="1" yx="-1" yy="0" tx="200" ty="165" name="Fore"/>
+                </Skin>
+            </PointsPath>
+            <Stroke thickness="26" cap="round" join="round" name="Outline"><SolidColor colorValue="FF161010" name="C"/></Stroke>
+            <Stroke thickness="21" cap="round" join="round" name="Fill"><SolidColor colorValue="FF413933" name="C"/></Stroke>
+        </Shape>
+
+        <StateMachine name="SM" id="0:7">
+            <StateMachineLayer name="L" id="0:8">
+                <EntryState><StateTransition stateToId="0:12"/></EntryState>
+                <AnimationState x="200" animationId="0:6" id="0:12"/>
+            </StateMachineLayer>
+        </StateMachine>
+        <!-- Five target positions, one per 10 frames, held. -->
+        <LinearAnimation loopValue="0" duration="50" name="Poses" id="0:6">
+            <KeyedObject objectId="0:30">
+                <KeyedProperty property="x">
+                    <KeyFrameDouble frame="0" value="200" interpolationType="0"/>
+                    <KeyFrameDouble frame="10" value="262" interpolationType="0"/>
+                    <KeyFrameDouble frame="20" value="315" interpolationType="0"/>
+                    <KeyFrameDouble frame="30" value="125" interpolationType="0"/>
+                    <KeyFrameDouble frame="40" value="235" interpolationType="0"/>
+                </KeyedProperty>
+                <KeyedProperty property="y">
+                    <KeyFrameDouble frame="0" value="235" interpolationType="0"/>
+                    <KeyFrameDouble frame="10" value="185" interpolationType="0"/>
+                    <KeyFrameDouble frame="20" value="35" interpolationType="0"/>
+                    <KeyFrameDouble frame="30" value="175" interpolationType="0"/>
+                    <KeyFrameDouble frame="40" value="130" interpolationType="0"/>
+                </KeyedProperty>
+            </KeyedObject>
+            <KeyedObject objectId="0:23">
+                <KeyedProperty property="invertDirection">
+                    <KeyFrameBool frame="0" value="false"/>
+                    <KeyFrameBool frame="20" value="true"/>
+                    <KeyFrameBool frame="40" value="false"/>
+                </KeyedProperty>
+            </KeyedObject>
+        </LinearAnimation>
+    </Artboard>
+    <ImageAsset file="glove.png" name="glove" id="0:60"/>
+</Rive>

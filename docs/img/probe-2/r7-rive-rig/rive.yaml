@@ -1,0 +1,6 @@
+name: busycat-rig-r7
+logs:
+  file: build/rive.log
+  problems: build/problems.log
+exclude:
+  - step0-arm/**

@@ -217,6 +217,61 @@ A cut-out rig from AI-generated parts is a dead end. A Rive rig only looks alive
 
 Round 6: Higgsfield **2 credits**. Probe 2 in total: **152.25 credits** of 300.
 
+## Round 7 — 10 December: the cat as a Rive rubber-hose rig, rebuilt
+
+Round 6 failed because of how it was built, not because of Rive: rigid PNG limbs turning at one joint, legs hanging under the hips with no IK, every part keyed on the same frames with the same curve, a shirt that only squashed, poses set from numbers, and a 10-frame loop whose first and last frames were the same. Round 7 rebuilds the rig with those six faults in mind. Rive is still only the animation tool (it has no Godot runtime), and everything stayed local: no login, no push, no `.riv` on disk, no Higgsfield credits.
+
+**Step 0, one arm** (`r7-arm-probe.png`, project in `r7-rive-rig/step0-arm/`). Two bones, an `IKConstraint`, and a vector path with only two points, shoulder and wrist. Each point's bezier handle is skinned to its own bone, so when the joint bends, the handles turn with the bones and the line draws an **arc, not an elbow**. Five target positions all gave a smooth hose. The side the arm bends to is `invertDirection`, which can be keyed per animation.
+
+**Step 1, the rig** (`r7-rive-rig/scene.rml`, written by hand, about 700 objects):
+
+| Part | How |
+|---|---|
+| Arms, legs | skinned two-point hoses (outline stroke + fill stroke), two bones each, IK to a hand or foot target |
+| Feet | vector paws on the leg targets, planted on the floor while the hips move |
+| Tail | one path over a chain of five bones; each joint vertex has its handles on the bones either side |
+| Sleeves | the arm's own path again, trimmed (`TrimPath` 0–0.46) and stroked in shirt colours, with a rolled cuff, so the sleeve bends with the arm |
+| Shirt | the round-6 PNG with its hanging sleeves clipped off along the armholes (`ClippingShape`), on a chest node that leans and squashes |
+| Head | round-6 PNGs in a `Solo`: the plain face (with vector eyelids for a blink) or the grin with sunglasses and horn |
+
+A skinned path ignores its shape's transform, so the hose shapes sit wherever the draw order needs them (arms over the shirt, legs and tail under it), with bind poses in artboard space. `rive . --verify` and `rive inspect . --summary`: 0 errors, empty problems list. All 152 `cubic` keys carry an ease curve.
+
+**Step 2, two animations, keyed by hand:**
+- **Party**, 1 s, posed against the round-5 Kling clip: crouch, push, top with a side kick of one leg, landing with squash. The hips lead; the chest follows 2 frames later, hands 3–4, the head 4 and leans against the body, each tail joint 3 more frames than the one before. After a first pass looked too upright next to the clip, the crouch, lean, head tilt and kick height were exaggerated.
+- **Work**, 2 s: hands bobbing alternately, a breath, small nods, one blink, a slow tail sway.
+- The `party` boolean switches them instantly, as before.
+
+Baked at 12 fps (every 5th frame of 60 fps keys): 12 Party frames, 24 Work frames.
+
+| File | What |
+|---|---|
+| `r7-arm-probe.png` | step 0: one hose arm at five IK targets |
+| `r7-rive-party.gif`, `r7-rive-work.gif` | the two loops at real tempo |
+| `r7-rive-vs-kling.gif` | the Kling clip and the rig side by side at 12 fps |
+| `r7-rive-party-game-size.gif` | the cat 432 px tall: 72 game units at ×6 on a 1080p screen, *if* the game draws the larger texture at that scale (not yet checked in a web build) |
+| `r7-rive-sheet.jpg` | all 36 frames |
+
+**Measured:** loop seams match (frame 0 against the frame one loop later: PSNR about 60 dB, the same picture up to anti-aliasing); no two consecutive frames are identical; the standing paw's pixels do not change across the Party loop; no frame touches the artboard edge.
+
+**Still weaker than the video:** flat front view only (no three-quarter head turn), legs bend in one arc rather than the clip's zigzag, the shirt does not flap, no smears, dust puffs or motion lines. Typing reads as bobbing hands without a desk in front. Timing and liveliness were set without anyone watching them move.
+
+**Elena's verdict:** not given on its own; the same evening she picked the round 8 pixel cast instead, so this rig is not carried forward.
+
+## Round 8 — 10 December: Elena's cast as pixel art
+
+Elena asked to see the black cat and the bulldog in pixel art. PixelLab `create_image_pro`, with the round 4 references (`r4-cat-ref`, `r4-dog-ref`, `r4-scale`, `r4-scene-party`) passed as labelled reference images. Every preview here is ×4 nearest-neighbour. The native-size originals are in `evidence/probe-2/r8-pixel/` (not in git).
+
+| File | Canvas | What came out |
+|---|---|---|
+| `r8-pixel-cat.png` | 96×96, 4 candidates | All four are clearly the same cat: big head, yellow eyes, shirt, badge, gloves, curled tail. The model added poses on its own: a wave, a clipboard, a raised finger. |
+| `r8-pixel-dog.png` | 128×128, 4 candidates | On model in all four: jowls, braces, red tie, gloves, brown shoes. Three of the four already work as game poses: standing, shaking a fist, pointing and shouting. |
+| `r8-pixel-duo.png` | 128×128, 4 candidates | The two side by side at roughly game size. The size difference holds, with the cat's head at the bulldog's chest. The bulldog crossing his arms (4th) is a ready-made "boss looking" pose. |
+| `r8-pixel-scene.png` | **320×180, the game's canvas**, 1 image | The whole party frame on the real canvas. It reads: the bulldog's back with gloves clasped behind him, the cat in sunglasses with the horn and both arms up, a disco ball, confetti, a lamp, a window. The pixels are clean and even, unlike concept C. |
+
+Cost: 40 PixelLab generations (4 calls × 10), no Higgsfield credits. These are single images, not frames yet: the next test is whether `animate_*` or a cut from these keeps the cat on model across a 4-frame loop.
+
+**Elena's verdict (10 December):** "we take them". The pixel cat and bulldog are the game's cast, on the current 320×180 canvas.
+
 ## Next
 
-Elena picks a direction (or a mix). For the winner: one real in-game frame with the interface, and a short plan for canvas, scene layout and pose list. The 13 December playtest runs on the grey prototype in any case.
+The art plan (stage 3 of `docs/plan.md`) is rewritten around this cast. First comes a cheap animation test, because so far these are single images: a 4-frame party loop of the cat and the bulldog's turn from back to front. After that, one real in-game frame in the web build: room, desk, cat and boss as sprites, with the interface. The 13 December playtest still runs on the grey prototype (tag `playtest-13dec`).
