@@ -165,6 +165,23 @@ The originals were drawn as one-off pictures. For the game, each pose would stil
 
 Round 4: Higgsfield **12 credits**, 6 images, one of them a wasted try. The first size comparison only received the cat reference because the script sent one reference image; it was fixed to send several. Probe 2 in total: **138 credits** of 300.
 
+## Round 5 — same day: does the cat hold up as an animation loop?
+
+The question: AI keeps one character across single poses, but does it hold across the frames of a loop? Test pose: "full party", 4 frames, the small black cat from round 4.
+
+| File | Method | What came out |
+|---|---|---|
+| `r5-sheet.jpg` | Nano Banana Pro draws the 4 frames as one sprite sheet, cat reference attached | **Failed.** The poses are fine, but the cat lost his shirt, badge and gloves, and his height changes from frame to frame. |
+| `r5-sheet-v2.jpg`, `r5-sheet-4frames.gif` | same, plus the clean pose as a second reference and a line that the shirt, badge and gloves must stay | The outfit holds now. The height still jumps (frame 1 short, frames 2–4 long-legged, no longer "small"), and the horn disappears in frame 4. It works as key poses, but not as a loop. |
+| `r5-pose.jpg` | one clean party pose on a plain background | On model: shirt, badge, gloves, sunglasses, horn. Used as the video's first frame. |
+| `r5-dance-video.gif` (from `evidence/probe-2/r5-dance.mp4`) | **Kling 3.0** image-to-video, 5 s, from `r5-pose`, static camera | **Holds.** The same cat in every frame, with a bouncy rubber-hose dance (kicks, waving gloves, dust puffs). The very last frame of the clip is smeared and was dropped. |
+| `r5-dance-4frames.gif` | 4 frames picked from the video (0.50, 1.00, 1.25, 1.75 s), played at 4 fps | A usable party loop: kick, kick, down, kick. All four frames are the same character. |
+| `r5-dance-4frames-game-size.gif` | the same loop with the cat about 72 px tall (his size on a 320×180 canvas), shown ×3 | The silhouette and the kick read. **The sunglasses and the badge turn to mush**, and sunglasses are the main sign of "party". At 320×180 the props need to be drawn larger than life, or the canvas raised to 640×360. |
+
+**Conclusion:** for this style, **video first, then pick frames** is the route that keeps the character consistent. Drawing a sheet in one go does not. To use the frames in the game they still need the grey background removed and a clean-up pass (lines, size, ground line). That clean-up is untested.
+
+Round 5: Higgsfield **12.25 credits** (3 images at 2, one Kling 3.0 clip at 6.25). Probe 2 in total: **150.25 credits** of 300.
+
 ## Next
 
 Elena picks a direction (or a mix). For the winner: one real in-game frame with the interface, and a short plan for canvas, scene layout and pose list. The 13 December playtest runs on the grey prototype in any case.
