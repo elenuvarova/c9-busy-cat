@@ -43,9 +43,24 @@ const PROPS := {
 	&"hud_cup": "hud_cup.png",
 	# A white glow (24×24), tinted per light spot round the disco ball.
 	&"light_spot": "light_spot.png",
+	# Top strip: a warning card (10×10) per strike, and a flag (10×12) at the FUN quota.
+	&"hud_warning": "hud_warning.png",
+	&"hud_quota": "hud_quota.png",
+}
+
+## Stretchable frames (nine-slice): the corners keep their size, the edges and
+## middle stretch round any text. margin = left, top, right, bottom in pixels.
+const FRAMES := {
+	# Speech bubble, tail at the bottom left (26×26).
+	&"bubble": {file = "bubble.png", margin = Vector4i(12, 4, 4, 7)},
+	# Paper strip under short labels (31×14).
+	&"note": {file = "note.png", margin = Vector4i(3, 3, 3, 3)},
+	# Red rubber stamp for warnings (27×18).
+	&"stamp": {file = "stamp.png", margin = Vector4i(6, 6, 6, 6)},
 }
 
 static var _cache := {}
+static var _boxes := {}
 ## True draws no sprites at all (the --grey flag): callers fall back to shapes.
 static var grey := false
 
@@ -120,4 +135,29 @@ static func draw_prop(canvas: CanvasItem, prop: StringName, at: Vector2, tint :=
 	if tex == null:
 		return false
 	canvas.draw_texture(tex, at, tint)
+	return true
+
+
+## Draws a stretchable frame filling `rect`. False if there is no art for it.
+static func draw_frame(canvas: CanvasItem, frame: StringName, rect: Rect2, tint := Color.WHITE) -> bool:
+	if grey or not FRAMES.has(frame):
+		return false
+	if not _boxes.has(frame):
+		var row: Dictionary = FRAMES[frame]
+		var tex := texture(row.file)
+		var box: StyleBoxTexture = null
+		if tex != null:
+			box = StyleBoxTexture.new()
+			box.texture = tex
+			var m: Vector4i = row.margin
+			box.texture_margin_left = m.x
+			box.texture_margin_top = m.y
+			box.texture_margin_right = m.z
+			box.texture_margin_bottom = m.w
+		_boxes[frame] = box
+	var style: StyleBoxTexture = _boxes[frame]
+	if style == null:
+		return false
+	style.modulate_color = tint
+	canvas.draw_style_box(style, rect)
 	return true

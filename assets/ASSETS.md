@@ -24,5 +24,7 @@ Some sprites start as sketches generated with PixelLab and are redrawn by hand. 
 | `assets/sprites/light_spot.png` | PixelLab `create_image_pro` (24×24, 1 of 64 candidates, style from `room.png`), turned into a white glow (brightness → alpha) so the game can tint it | same |
 | `assets/sprites/confetti.png` | PixelLab `create_image_pro` (16×16), 4 of 64 candidates of one paper piece at different tilts, used as tumble frames and tinted per piece | same |
 | `assets/sprites/poof.png` | PixelLab `create_image_pro` (64×64, 1 of 16 candidates); the second frame is the same puff with a pixel dissolve | same |
+| `assets/sprites/hud_warning.png`, `hud_quota.png` | PixelLab `create_image_pro` (16×16, 1 of 64 candidates each, style from `room.png`), cropped to 10×10 and 10×12 | same |
+| `assets/sprites/bubble.png`, `note.png`, `stamp.png` | PixelLab `create_image_pro` (32×32 or 32×16, 1 of 64 candidates each), cropped; drawn as nine-slice frames that stretch round the text | same |
 | `assets/sprites/desk.png` | PixelLab `create_image_pro`, 1 of 4 candidates | same |
 | `assets/sprites/room.png` | PixelLab `create_image_pro`, 320×180, the round 8 scene as reference | same |

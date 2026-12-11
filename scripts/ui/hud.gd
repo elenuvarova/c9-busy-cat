@@ -6,6 +6,8 @@ extends Object
 
 const HEIGHT := 12
 const CUPS_X := 36.0
+## Room per warning card: the sprite is 10 wide.
+const WARN_STEP := 11.0
 ## Room per cup: the sprite is 11 wide.
 const CUP_STEP := 12.0
 const BAR := Rect2(214, 4, 48, 4)
@@ -14,7 +16,10 @@ const BAR := Rect2(214, 4, 48, 4)
 static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
 	canvas.draw_rect(Rect2(0, 0, 320, HEIGHT), Style.INK)
 	for i in tuning.strikes_to_fire:
-		var r := Rect2(3 + i * 10, 2, 8, 8)
+		var r := Rect2(3 + i * WARN_STEP, 2, 8, 8)
+		# A given warning is a red card; one still to come is the same card, faded.
+		if SpriteBook.draw_prop(canvas, &"hud_warning", Vector2(2 + i * WARN_STEP, 1), Color.WHITE if i < run.strikes else Color(1, 1, 1, 0.25)):
+			continue
 		if i < run.strikes:
 			canvas.draw_rect(r, Style.DANGER)
 			Style.text(canvas, Vector2(r.position.x + 2, 10), "!", Style.PAPER)
@@ -26,7 +31,9 @@ static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
 	var share := clampf(float(run.score) / maxf(tuning.quota, 1.0), 0.0, 1.0)
 	canvas.draw_rect(BAR, Style.SUIT)
 	canvas.draw_rect(Rect2(BAR.position, Vector2(BAR.size.x * share, BAR.size.y)), Style.ACCENT)
-	canvas.draw_line(Vector2(BAR.end.x, 1), Vector2(BAR.end.x, HEIGHT - 1), Style.PAPER) # the quota
+	# The quota: a finish flag at the end of the bar.
+	if not SpriteBook.draw_prop(canvas, &"hud_quota", Vector2(BAR.end.x - 1, 0)):
+		canvas.draw_line(Vector2(BAR.end.x, 1), Vector2(BAR.end.x, HEIGHT - 1), Style.PAPER)
 	Style.text(canvas, Vector2(0, 10), "FUN %d " % run.score, Style.ACCENT if share >= 1.0 else Style.PAPER, HORIZONTAL_ALIGNMENT_RIGHT, 320)
 
 

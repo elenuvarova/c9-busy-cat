@@ -301,8 +301,9 @@ func _draw_labels() -> void:
 	if run.freeze_left > 0.0 or (run.boss.phase == P.LECTURE and _line_left > 0.0):
 		draw_set_transform(Vector2(160, 92), -0.12)
 		var w := Style.big().get_string_size(stamp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
-		draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.PAPER)
-		draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.DANGER, false, 2.0)
+		if not SpriteBook.draw_frame(self, &"stamp", Rect2(-w / 2 - 7, -15, w + 14, 21)):
+			draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.PAPER)
+			draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.DANGER, false, 2.0)
 		Style.title(self, Vector2(-w / 2, 0), stamp_text, 8, Style.DANGER)
 		draw_set_transform(Vector2.ZERO)
 
@@ -312,7 +313,8 @@ func _note(at: Vector2, s: String, color: Color, big := false) -> void:
 	if s == "":
 		return
 	var w := Style.big().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x if big else Style.small().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	draw_rect(Rect2(at - Vector2(2, 10), Vector2(w + 4, 13)), Style.PAPER)
+	if not SpriteBook.draw_frame(self, &"note", Rect2(at - Vector2(3, 11), Vector2(w + 6, 15))):
+		draw_rect(Rect2(at - Vector2(2, 10), Vector2(w + 4, 13)), Style.PAPER)
 	if big:
 		Style.title(self, at, s, 8, color)
 	else:
@@ -321,7 +323,9 @@ func _note(at: Vector2, s: String, color: Color, big := false) -> void:
 
 func _bubble(at: Vector2, s: String) -> void:
 	var w := Style.small().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
-	var r := Rect2(at - Vector2(4, 11), Vector2(w + 8, 14))
-	draw_rect(r, Style.PAPER)
-	draw_rect(r, Style.INK, false, 1.0)
+	# The bubble art carries its tail below the box, at the bottom left.
+	if not SpriteBook.draw_frame(self, &"bubble", Rect2(at - Vector2(5, 12), Vector2(maxf(w + 10, 18), 21))):
+		var r := Rect2(at - Vector2(4, 11), Vector2(w + 8, 14))
+		draw_rect(r, Style.PAPER)
+		draw_rect(r, Style.INK, false, 1.0)
 	Style.text(self, at, s)
