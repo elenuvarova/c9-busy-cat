@@ -4,7 +4,7 @@ extends Node2D
 ## attract (BoothFlow). Reads the two buttons, steps the run, logs every run to
 ## user://sessions.csv and keeps two boards: the cats of the day by FUN and the
 ## boss of the day for the fastest firing. --demo lets two bots play forever;
-## --seed=N fixes the bots' first seed; hold Esc 2 s for the operator menu; --grey draws grey shapes; --peek=board|name|menu
+## --board-window opens the second-monitor board on one screen; --seed=N fixes the bots' first seed; hold Esc 2 s for the operator menu; --grey draws grey shapes; --peek=board|name|menu
 ## opens that screen (boards with sample rows).
 
 const TUNING_PATH := "res://data/tuning.tres"
@@ -21,6 +21,8 @@ var cats_path := "user://cats.json"
 var bosses_path := "user://bosses.json"
 var booth_path := BoothConfig.PATH
 var booth: BoothConfig
+## Today's boards on a second monitor, when there is one.
+var board: Booth
 var cats: Scores
 var bosses: Scores
 var screen: BoothFlow.Screen:
@@ -92,6 +94,16 @@ func _ready() -> void:
 	flow = BoothFlow.new(_tuning, cats.table, bosses.table)
 	flow.screen_changed.connect(_on_screen)
 	flow.name_confirmed.connect(_on_name)
+	board = Booth.new()
+	board.flow = flow
+	board.cats = cats
+	board.bosses = bosses
+	board.force_window = "--board-window" in args
+	# Only exported desktop builds (or --board-window) open a window, so work in
+	# the editor, the tests and the soak never puts one on screen.
+	board.window_allowed = (OS.has_feature("template") or board.force_window) \
+		and not OS.has_feature("web") and DisplayServer.get_name() != "headless"
+	add_child(board)
 	_overlay = Node2D.new()
 	_overlay.z_index = 10
 	_overlay.draw.connect(_draw_overlay)
@@ -178,6 +190,7 @@ func operator_input(dt: float, esc: bool, arrows: Vector2, select: bool) -> bool
 		&"reset":
 			cats.reset()
 			bosses.reset()
+			board.redraw()
 		&"close":
 			close_operator_menu()
 	if esc_pressed and _menu != null:
@@ -262,6 +275,8 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 		_step_run(dt, cat_held, boss_down)
 	elif screen == S.ATTRACT:
 		_tick_attract(dt)
+	board.live_score = run.score if screen == S.PLAY and run != null else -1
+	board.mark_name = _mark_name if screen == S.BOARD else ""
 	_overlay.queue_redraw()
 
 

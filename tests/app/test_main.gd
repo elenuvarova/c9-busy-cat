@@ -242,3 +242,17 @@ func test_the_menu_turns_on_press_to_hold_for_the_boss() -> void:
 	main.operator_input(DT, false, Vector2.RIGHT, false)
 	main.close_operator_menu()
 	assert_bool(main.boss_toggle.enabled).is_true()
+
+
+func test_tests_never_open_a_board_window() -> void:
+	main.board.refresh()
+	assert_object(main.board.window).is_null()
+	assert_bool(main.flow.inline_board).is_true()
+
+
+func test_the_board_hears_the_fun_of_the_day_being_played() -> void:
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	main.run.score = 321
+	main.tick(DT, false, false)
+	assert_int(main.board.live_score).is_equal(321)
