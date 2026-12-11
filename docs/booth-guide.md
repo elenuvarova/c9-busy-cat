@@ -1,0 +1,51 @@
+# Busy Cat booth guide
+
+One page for whoever runs the booth.
+
+## Start
+
+1. Plug in the keyboard or the two gamepads, then start Busy Cat (macOS: `Busy Cat.app` from `BusyCat.zip`; Windows: `BusyCat.exe`). It opens full screen on the attract screen. To get a window instead, turn off Fullscreen in the operator menu.
+2. Two buttons, each under its character. **Left = the boss** (Z, A, Left arrow, Shift, or the first gamepad). **Right = the cat** (M, L, Right arrow, Enter, Space, or the second gamepad). On a touch screen or with a mouse, the left half of the screen is the boss and the right half the cat.
+3. Press your side to play it. The other side has 3 seconds to join; after that a bot plays it. Pressing the bot's button during the day takes that side over.
+4. A workday lasts 1:00 (the operator can change it). After it: the timesheet, then the winner signs today's board (a person only, never a bot), then the board, then back to attract. Nothing needs resetting between players.
+
+**Signing the board.** Only the winner's button works. Hold it and the letter spins; let go and after 1.2 seconds the letter is set and the next one starts. Three letters. If nobody touches the button for 15 seconds, the letters shown are saved.
+
+**Two boards.** *Cats of the day*: the five best FUN scores of cats who clocked out over the quota. *Boss of the day*: one line, the fastest firing (three warnings), shown as the time of day the cat was fired. A boss who wins because the cat missed the quota does not go on the board.
+
+If nobody touches the game for 20 seconds during a day, the day ends and the booth returns to attract by itself.
+
+The attract screen repeats: the title for 7 seconds, a demo day for 8 (the cat parties, gets caught once, and parties again, with a caption of what is happening), and today's boards for 5 (only with one monitor and once someone has signed today).
+
+**Second monitor.** Connect one and today's boards open on it full screen by itself, with the FUN of the day being played. They sit on the monitor after the game's (Display in the operator menu picks the game's). Unplug it and the boards move back into the attract cycle; plug it back in and the window returns within a second.
+
+## Operator menu
+
+Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and right change, Enter or Space selects, Esc closes. Changes are saved at once to `booth.cfg` and survive restarts.
+
+| Setting | What it does |
+|---|---|
+| Boss button | "hold" (default), or "press = hold": one press holds the boss's button, the next lets go, for players who cannot hold a button. Works on the name screen too. |
+| Workday | 0:45, 1:00 (default), 1:15 or 1:30, from the next day on. Shorter days move a long queue faster. |
+| Display | Which monitor the game uses, when more than one is connected. |
+| Fullscreen | On by default. Off gives a window, e.g. to reach the desktop. |
+| Reset boards | Clears both boards. Press twice to confirm. |
+
+The game has no sound yet, so there is no volume setting.
+
+## Where files live
+
+| File | macOS | Windows |
+|---|---|---|
+| Cats of the day | `~/Library/Application Support/Godot/app_userdata/Busy Cat/cats.json` | `%APPDATA%\Godot\app_userdata\Busy Cat\cats.json` |
+| Boss of the day | same folder, `bosses.json` | same folder, `bosses.json` |
+| Booth settings | same folder, `booth.cfg` | same folder, `booth.cfg` |
+| Day log (CSV) | same folder, `sessions.csv` | same folder, `sessions.csv` |
+
+Deleting `booth.cfg` restores the default settings. A damaged board file gives an empty board; the game keeps running.
+
+## If something goes wrong
+
+- **A button does nothing on a screen:** let go of it for half a second. Screens ignore a button that is still held from the screen before.
+- **Wrong monitor:** operator menu → Display.
+- **Game frozen or closed:** start it again. The boards are saved after every name.
