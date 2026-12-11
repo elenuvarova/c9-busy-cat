@@ -5,24 +5,26 @@ const DT := 1.0 / 60.0
 const LOG := "user://test_main_sessions.csv"
 const CATS := "user://test_main_cats.json"
 const BOSSES := "user://test_main_bosses.json"
+const BOOTH := "user://test_main_booth.cfg"
 
 var main: Main
 
 
 func before_test() -> void:
-	for path in [LOG, CATS, BOSSES]:
+	for path in [LOG, CATS, BOSSES, BOOTH]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	main = auto_free(load("res://scenes/main.tscn").instantiate())
 	main.session_path = LOG
 	main.cats_path = CATS
 	main.bosses_path = BOSSES
+	main.booth_path = BOOTH
 	main.demo = false
 	add_child(main)
 	main.tick(DT, false, false)
 
 
 func after_test() -> void:
-	for path in [LOG, CATS, BOSSES]:
+	for path in [LOG, CATS, BOSSES, BOOTH]:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
@@ -183,3 +185,60 @@ func test_a_press_during_the_demo_starts_a_fresh_real_day() -> void:
 	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
 	assert_int(main.run.strikes).is_equal(0)
 	assert_float(main.run.elapsed).is_less(0.1)
+
+
+func _esc(seconds: float) -> void:
+	var t := 0.0
+	while t < seconds:
+		main.operator_input(DT, true, Vector2.ZERO, false)
+		t += DT
+	main.operator_input(DT, false, Vector2.ZERO, false)
+
+
+func test_holding_esc_two_seconds_opens_the_menu_and_pauses_the_day() -> void:
+	main.tick(DT, true, true)
+	_esc(1.0)
+	assert_bool(main.is_operator_menu_open()).is_false()
+	_esc(2.1)
+	assert_bool(main.is_operator_menu_open()).is_true()
+	var at := main.run.elapsed
+	main.operator_input(DT, false, Vector2.ZERO, false)
+	main.tick(DT, true, true)
+	assert_float(main.run.elapsed).is_equal(at)
+	main.operator_input(DT, true, Vector2.ZERO, false) # a fresh Esc closes it
+	assert_bool(main.is_operator_menu_open()).is_false()
+	main.get_tree().paused = false
+
+
+func test_the_menu_sets_the_workday_and_saves_it() -> void:
+	_esc(2.1)
+	main.operator_input(DT, false, Vector2.DOWN, false)
+	main.operator_input(DT, false, Vector2.RIGHT, false)
+	main.operator_input(DT, true, Vector2.ZERO, false)
+	main.get_tree().paused = false
+	assert_float(BoothConfig.load_from(BOOTH).day_length).is_equal(75.0)
+	main.tick(DT, false, false)
+	main.tick(DT, true, true)
+	assert_float(main.run.tuning.day_length).is_equal(75.0)
+	assert_float((load("res://data/tuning.tres") as Tuning).day_length).is_equal(60.0)
+
+
+func test_reset_in_the_menu_clears_both_boards() -> void:
+	main.cats.submit("MIA", 2000)
+	main.bosses.submit("REX", 300)
+	_esc(2.1)
+	main.menu_select(OperatorMenu.Item.RESET)
+	main.operator_input(DT, false, Vector2.ZERO, true)
+	main.operator_input(DT, false, Vector2.ZERO, false)
+	main.operator_input(DT, false, Vector2.ZERO, true)
+	main.close_operator_menu()
+	assert_array(main.cats.table.top(5)).is_empty()
+	assert_array(main.bosses.table.top(1)).is_empty()
+
+
+func test_the_menu_turns_on_press_to_hold_for_the_boss() -> void:
+	_esc(2.1)
+	assert_bool(main.boss_toggle.enabled).is_false() # opening the menu changes nothing
+	main.operator_input(DT, false, Vector2.RIGHT, false)
+	main.close_operator_menu()
+	assert_bool(main.boss_toggle.enabled).is_true()

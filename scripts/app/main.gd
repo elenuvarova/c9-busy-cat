@@ -4,11 +4,13 @@ extends Node2D
 ## attract (BoothFlow). Reads the two buttons, steps the run, logs every run to
 ## user://sessions.csv and keeps two boards: the cats of the day by FUN and the
 ## boss of the day for the fastest firing. --demo lets two bots play forever;
-## --seed=N fixes the bots' first seed; --grey draws grey shapes; --peek=board|name
-## opens that screen with sample rows.
+## --seed=N fixes the bots' first seed; hold Esc 2 s for the operator menu; --grey draws grey shapes; --peek=board|name|menu
+## opens that screen (boards with sample rows).
 
 const TUNING_PATH := "res://data/tuning.tres"
 const DEMO_SCORE_TIME := 3.0
+## Seconds Esc must be held to open the operator menu.
+const OPERATOR_HOLD := 2.0
 const S = BoothFlow.Screen
 
 var flow: BoothFlow
@@ -17,6 +19,8 @@ var demo := false
 var session_path := "user://sessions.csv"
 var cats_path := "user://cats.json"
 var bosses_path := "user://bosses.json"
+var booth_path := BoothConfig.PATH
+var booth: BoothConfig
 var cats: Scores
 var bosses: Scores
 var screen: BoothFlow.Screen:
@@ -36,6 +40,11 @@ var boss_toggle := HoldToggle.new()
 var _tuning: Tuning
 ## The boss's button as read, before the toggle.
 var _boss_raw := false
+var _toggle_flag := false
+var _menu: OperatorMenu
+var _menu_view: OperatorMenuView
+var _esc_held := 0.0
+var _esc_was := false
 var _office: Office
 var _overlay: Node2D
 var _cat_bot: CatBot
@@ -55,10 +64,14 @@ var _boss_skill := &"average"
 
 func _ready() -> void:
 	Controls.ensure()
-	_tuning = load(TUNING_PATH)
+	# A copy: the operator menu changes the workday without touching the
+	# shared resource the tests and bots load.
+	_tuning = (load(TUNING_PATH) as Tuning).duplicate()
+	# Main runs while the tree is paused for the operator menu; the office does not.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
 	demo = demo or "--demo" in args
-	boss_toggle.enabled = "--toggle-boss" in args
+	_toggle_flag = "--toggle-boss" in args
 	SpriteBook.grey = "--grey" in args
 	_seed = int(Time.get_unix_time_from_system())
 	for a in args:
@@ -68,6 +81,8 @@ func _ready() -> void:
 			_cat_skill = StringName(a.trim_prefix("--cat="))
 		if a.begins_with("--boss=") and StringName(a.trim_prefix("--boss=")) in BossBot.SKILLS:
 			_boss_skill = StringName(a.trim_prefix("--boss="))
+	booth = BoothConfig.load_from(booth_path)
+	_apply_booth()
 	cats = Scores.new()
 	cats.path = cats_path
 	cats.load_table()
@@ -88,9 +103,12 @@ func _ready() -> void:
 			_peek(a.trim_prefix("--peek="))
 
 
-## --peek=board|name: sample rows (in memory only, never saved) and that screen
+## --peek=menu opens the operator menu. --peek=board|name: sample rows (in memory only, never saved) and that screen
 ## held open, for screenshots of screens the frame tool cannot reach by buttons.
 func _peek(what: String) -> void:
+	if what == "menu":
+		open_operator_menu()
+		return
 	var now := int(Time.get_unix_time_from_system())
 	for row in [["MIA", 2410], ["TOM", 1980], ["ZED", 1720]]:
 		cats.table.submit(row[0], row[1], now)
@@ -111,6 +129,12 @@ func _peek(what: String) -> void:
 
 
 func _process(delta: float) -> void:
+	var arrows := Vector2(
+		float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
+		float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
+	var select := Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_SPACE)
+	if operator_input(delta, Input.is_physical_key_pressed(KEY_ESCAPE), arrows, select):
+		return
 	tick(delta, Controls.cat_held() or _point_held(false), Controls.boss_held() or _point_held(true))
 
 
@@ -135,8 +159,93 @@ func _point_held(boss_side: bool) -> bool:
 	return false
 
 
+## Hold Esc for two seconds to open the operator menu; while it is open the
+## game is paused and the arrows, Enter or Space and Esc go to the menu.
+## Returns true while open.
+func operator_input(dt: float, esc: bool, arrows: Vector2, select: bool) -> bool:
+	var esc_pressed := esc and not _esc_was
+	_esc_was = esc
+	_esc_held = _esc_held + dt if esc else 0.0
+	if _menu == null:
+		if _esc_held >= OPERATOR_HOLD:
+			open_operator_menu()
+			_esc_held = -INF # do not reopen until Esc is released
+		return _menu != null
+	match _menu.tick(arrows, select):
+		&"changed":
+			_apply_booth()
+			booth.save(booth_path)
+		&"reset":
+			cats.reset()
+			bosses.reset()
+		&"close":
+			close_operator_menu()
+	if esc_pressed and _menu != null:
+		close_operator_menu()
+	if is_instance_valid(_menu_view):
+		_menu_view.queue_redraw()
+	return true
+
+
+func open_operator_menu() -> void:
+	var web := OS.has_feature("web")
+	_menu = OperatorMenu.new(booth, 1 if web else DisplayServer.get_screen_count())
+	if web:
+		_menu.hidden = [OperatorMenu.Item.SCREEN, OperatorMenu.Item.FULLSCREEN]
+	_menu.swallow_press()
+	_menu_view = OperatorMenuView.new()
+	_menu_view.menu = _menu
+	_menu_view.z_index = 20
+	add_child(_menu_view)
+	get_tree().paused = true
+
+
+func close_operator_menu() -> void:
+	booth.save(booth_path)
+	if is_instance_valid(_menu_view):
+		_menu_view.queue_free()
+	_menu = null
+	_menu_view = null
+	get_tree().paused = false
+	# The press that closed the menu must not reach the game as well.
+	flow.swallow_press()
+
+
+func is_operator_menu_open() -> bool:
+	return _menu != null
+
+
+## Selects a menu item directly (tests).
+func menu_select(item: OperatorMenu.Item) -> void:
+	_menu.selected = item
+
+
+## Puts the booth settings into effect; the workday length from the next day on.
+func _apply_booth() -> void:
+	boss_toggle.enabled = booth.toggle_boss or _toggle_flag
+	_tuning.day_length = booth.day_length
+	_apply_window()
+
+
+## Monitor and full screen. Moving a full-screen window to another monitor
+## is unreliable, so drop to a window, move it, then go full screen again.
+func _apply_window() -> void:
+	if OS.has_feature("web") or DisplayServer.get_name() == "headless":
+		return
+	var mode := BoothConfig.window_mode(booth.fullscreen, OS.has_feature("template"), false)
+	var move := booth.screen < DisplayServer.get_screen_count() and DisplayServer.window_get_current_screen() != booth.screen
+	if move and OS.has_feature("template"):
+		if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		DisplayServer.window_set_current_screen(booth.screen)
+	if mode >= 0 and DisplayServer.window_get_mode() != mode:
+		DisplayServer.window_set_mode(mode)
+
+
 ## One frame of the booth with both buttons; tests call this directly.
 func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
+	if _menu != null:
+		return
 	if demo:
 		if screen == S.PLAY:
 			_step_run(dt, false, false)
@@ -210,6 +319,7 @@ func _start(attract_demo := false) -> void:
 	_cat_bot = CatBot.new(_seed, _cat_skill)
 	_boss_bot = BossBot.new(_seed, _boss_skill)
 	_office = Office.new()
+	_office.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_office)
 	move_child(_office, 0)
 	_office.setup(run, _seed)

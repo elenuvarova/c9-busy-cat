@@ -1,0 +1,76 @@
+class_name BoothConfig
+extends RefCounted
+## Booth operator settings, saved to user://booth.cfg. Plain data: no nodes,
+## so it is easy to test. A missing or broken file gives the defaults.
+## Adapted from Quack; volume, music and shake wait until the game has sound
+## and shake.
+
+const PATH := "user://booth.cfg"
+## Workday lengths the operator can pick (s, 09:00 to 18:00).
+const DAY_LENGTHS: Array[float] = [45.0, 60.0, 75.0, 90.0]
+const DEFAULT_DAY := 60.0
+
+## "Press to hold" on the boss's button, for players who cannot hold one.
+var toggle_boss := false
+var day_length := DEFAULT_DAY
+## Which monitor the game window uses (desktop only).
+var screen := 0
+## Full screen in exported desktop builds, so the booth shows no window frame.
+var fullscreen := true
+
+
+func step_day_length(direction: int) -> void:
+	var i := DAY_LENGTHS.find(day_length)
+	if i < 0:
+		i = DAY_LENGTHS.find(DEFAULT_DAY)
+	day_length = DAY_LENGTHS[clampi(i + signi(direction), 0, DAY_LENGTHS.size() - 1)]
+
+
+func step_screen(direction: int, screen_count: int) -> void:
+	screen = clampi(screen + signi(direction), 0, maxi(screen_count - 1, 0))
+
+
+func save(path := PATH) -> Error:
+	var f := ConfigFile.new()
+	f.set_value("booth", "toggle_boss", toggle_boss)
+	f.set_value("booth", "day_length", day_length)
+	f.set_value("booth", "screen", screen)
+	f.set_value("booth", "fullscreen", fullscreen)
+	return f.save(path)
+
+
+## Reads the file; any value that is missing or of the wrong kind keeps its
+## default, and out-of-range values are pulled back into range.
+static func load_from(path := PATH) -> BoothConfig:
+	var c := BoothConfig.new()
+	var f := ConfigFile.new()
+	if f.load(path) != OK:
+		return c
+	c.toggle_boss = _flag(f.get_value("booth", "toggle_boss", c.toggle_boss), c.toggle_boss)
+	var day := _num(f.get_value("booth", "day_length", c.day_length), c.day_length)
+	c.day_length = day if DAY_LENGTHS.has(day) else DEFAULT_DAY
+	c.screen = maxi(int(_num(f.get_value("booth", "screen", c.screen), c.screen)), 0)
+	c.fullscreen = _flag(f.get_value("booth", "fullscreen", c.fullscreen), c.fullscreen)
+	return c
+
+
+static func _num(v: Variant, fallback: float) -> float:
+	return float(v) if v is float or v is int else fallback
+
+
+static func _flag(v: Variant, fallback: bool) -> bool:
+	return v if v is bool else fallback
+
+
+## The window mode to set, or -1 to leave the window alone: only exported
+## desktop builds go full screen, never the editor, the tests or the web.
+static func window_mode(full: bool, is_exported: bool, is_web: bool) -> int:
+	if not is_exported or is_web:
+		return -1
+	return DisplayServer.WINDOW_MODE_FULLSCREEN if full else DisplayServer.WINDOW_MODE_WINDOWED
+
+
+## "1:30" for 90 s.
+static func length_text(seconds: float) -> String:
+	var s := int(seconds)
+	return "%d:%02d" % [s / 60, s % 60]

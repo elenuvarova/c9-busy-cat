@@ -1,0 +1,32 @@
+class_name OperatorMenuView
+extends Node2D
+## Draws the operator menu over whatever is on screen. Adapted from Quack.
+
+
+var menu: OperatorMenu
+
+
+func _draw() -> void:
+	draw_rect(Rect2(0, 0, 320, 180), Color(0, 0, 0, 0.8))
+	var box := Rect2(50, 22, 220, 136)
+	if not SpriteBook.draw_frame(self, &"note", box):
+		draw_rect(box, Style.PAPER)
+	Style.title(self, Vector2(0, 40), "OPERATOR", 8, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	if menu == null:
+		return
+	var rows := menu.rows()
+	var items := menu.shown()
+	var top := 60.0 + (OperatorMenu.Item.size() - items.size()) * 6.0
+	for row in items.size():
+		var i: int = items[row]
+		var y := top + row * 13.0
+		var active := i == menu.selected
+		if active:
+			draw_rect(Rect2(box.position.x + 6, y - 9, box.size.x - 12, 12), Color(Style.ACCENT, 0.25))
+		Style.text(self, Vector2(62, y), rows[i][0], Style.INK if active else Style.CALM)
+		var value: String = rows[i][1]
+		if value != "":
+			var danger := i == OperatorMenu.Item.RESET and menu.reset_armed
+			var shown := "< %s >" % value if active and i < OperatorMenu.Item.RESET else value
+			Style.text(self, Vector2(140, y), shown, Style.DANGER if danger else Style.INK, HORIZONTAL_ALIGNMENT_RIGHT, 118)
+	Style.text(self, Vector2(0, 152), "enter: pick   esc: close", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
