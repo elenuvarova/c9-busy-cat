@@ -23,6 +23,12 @@ const LINE_TIME := 2.2
 ## The first-seconds hints ("TAP!", "HOLD = LOOK") go after this long, or once
 ## that side has acted.
 const HINT_TIME := 10.0
+## Confetti at ×5: how long a burst falls, and how many pieces.
+const CONFETTI_TIME := 1.6
+const CONFETTI_COUNT := 24
+const CONFETTI_COLORS: Array[Color] = [Style.ACCENT, Style.SCREEN_GAME, Style.PAPER, Color("#ffd23f")]
+## The party vanishes in two frames when the cat stops: one poof frame each.
+const VANISH_FRAME := 0.08
 
 var run: Run
 ## Short-lived labels, kept here so tests can read them.
@@ -38,12 +44,16 @@ var bot_boss := false
 ## Whether each side has acted yet; the hint over it shows until then.
 var cat_started := false
 var boss_turned := false
+## Falling confetti pieces: {at, speed, sway, color, spin}.
+var confetti: Array[Dictionary] = []
 
 var _float_left := 0.0
 var _line_left := 0.0
 var _clock := 0.0
 ## The cat animation clock; it stops while a catch freezes the cat.
 var _cat_clock := 0.0
+var _confetti_left := 0.0
+var _vanish_left := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -55,6 +65,7 @@ func setup(the_run: Run, gag_seed := 0) -> void:
 	run.caught.connect(_on_caught)
 	run.boss.phase_changed.connect(_on_boss_phase)
 	run.play_started.connect(func(): cat_started = true)
+	run.tier_up.connect(_on_tier_up)
 	queue_redraw()
 
 
@@ -62,10 +73,46 @@ func _process(delta: float) -> void:
 	_clock += delta
 	_float_left = maxf(_float_left - delta, 0.0)
 	_line_left = maxf(_line_left - delta, 0.0)
+	_vanish_left = maxf(_vanish_left - delta, 0.0)
+	_confetti_left = maxf(_confetti_left - delta, 0.0)
+	if _confetti_left <= 0.0:
+		confetti.clear()
+	for c in confetti:
+		c.at += Vector2(sin(_clock * 4.0 + c.sway) * 12.0, c.speed) * delta
+		c.spin += delta * 8.0
 	queue_redraw()
 
 
+## Which poof frame shows while the party vanishes: 0, 1, or -1 when it is over.
+func vanish_frame() -> int:
+	if _vanish_left <= 0.0:
+		return -1
+	return 0 if _vanish_left > VANISH_FRAME else 1
+
+
+func _on_tier_up(tier: int) -> void:
+	if tier < 3:
+		return
+	confetti.clear()
+	for i in CONFETTI_COUNT:
+		confetti.append({
+			at = Vector2(_rng.randf_range(196, 316), _rng.randf_range(Hud.HEIGHT - 30, Hud.HEIGHT)),
+			speed = _rng.randf_range(40, 80),
+			sway = _rng.randf() * TAU,
+			color = CONFETTI_COLORS[i % CONFETTI_COLORS.size()],
+			spin = _rng.randf() * 4.0,
+		})
+	_confetti_left = CONFETTI_TIME
+
+
+func _end_party() -> void:
+	confetti.clear()
+	_confetti_left = 0.0
+
+
 func _on_banked(amount: int, _bonus: int, tell_left: float) -> void:
+	_end_party()
+	_vanish_left = VANISH_FRAME * 2.0
 	float_text = "+%d" % amount
 	if tell_left >= 0.0:
 		tutorial_done = true
@@ -76,6 +123,8 @@ func _on_banked(amount: int, _bonus: int, tell_left: float) -> void:
 
 
 func _on_caught(lost: int, strikes: int) -> void:
+	_end_party()
+	_vanish_left = 0.0
 	float_text = "CAUGHT! -%d FUN" % lost
 	stamp_text = Gags.warning(strikes)
 	boss_line = Gags.caught_line(run.caught_tier)
@@ -164,17 +213,35 @@ func _draw_cat_shape(c: Vector2) -> void:
 			draw_rect(Rect2(e - Vector2(1, 1), Vector2(2, 2)), Style.INK)
 
 
-## Party props that are not in the cat's sprite: the disco ball at ×5.
+## Party props that are not in the cat's sprite: at ×5 the disco ball, its light
+## spots and a burst of confetti; when the cat stops, a two-frame poof.
 func _draw_party() -> void:
-	if not run.is_playing() or run.pot.tier() < 3:
-		return
-	if not SpriteBook.draw(self, &"disco_ball", Vector2(BALL.x, Hud.HEIGHT + 28), _clock):
-		draw_line(Vector2(BALL.x, Hud.HEIGHT), BALL, Style.INK)
-		draw_circle(BALL, 7, Color("#c9d3e0"))
-	# At most 2.5 flashes a second (accessibility: no more than 3).
-	if int(_clock * 5.0) % 2 == 0:
-		for k in 4:
-			draw_rect(Rect2(BALL + Vector2(cos(k * 1.6) * 16, sin(k * 1.6) * 10), Vector2(3, 3)), Style.ACCENT)
+	if run.is_playing() and run.pot.tier() >= 3:
+		_draw_spots()
+		if not SpriteBook.draw(self, &"disco_ball", Vector2(BALL.x, Hud.HEIGHT + 28), _clock):
+			draw_line(Vector2(BALL.x, Hud.HEIGHT), BALL, Style.INK)
+			draw_circle(BALL, 7, Color("#c9d3e0"))
+	for c in confetti:
+		var at: Vector2 = c.at.round()
+		# The frame follows the spin: the piece tumbles, it does not flash.
+		if not SpriteBook.draw(self, &"confetti", at, 0.0, fmod(c.spin, 1.0), false, c.color):
+			draw_rect(Rect2(at, Vector2(2, 1 + int(c.spin) % 2)), c.color)
+	var poof := vanish_frame()
+	if poof >= 0 and not SpriteBook.draw(self, &"poof", CAT_AT + Vector2(0, -34), 0.0, float(poof)):
+		draw_circle(CAT_AT + Vector2(0, -44), 18.0 - poof * 6.0, Color(Style.PAPER, 0.8 - poof * 0.4))
+
+
+## Light spots sweep slowly over the wall round the ball. They glide and change
+## colour twice a second; nothing flashes (accessibility: under 3 flashes a second).
+func _draw_spots() -> void:
+	var shade := int(_clock * 2.0)
+	for k in 4:
+		var a := _clock * 0.9 + k * TAU / 4.0
+		var at := BALL + Vector2(cos(a) * 46.0, 34.0 + sin(a) * 18.0)
+		var tint: Color = CONFETTI_COLORS[(k + shade) % CONFETTI_COLORS.size()]
+		tint.a = 0.55
+		if not SpriteBook.draw_prop(self, &"light_spot", (at - Vector2(12, 12)).round(), tint):
+			draw_circle(at, 5, tint)
 
 
 func _draw_boss() -> void:

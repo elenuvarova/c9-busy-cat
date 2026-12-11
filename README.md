@@ -13,7 +13,7 @@ Two buttons, each under its character:
 - **Boss (left):** Z, A, ←, the first gamepad, or the left half of the screen. Hold to turn and look; a short press is a fake.
 - **Cat (right):** M, L, →, Enter, Space, the second gamepad, or the right half of the screen. Tap to party; stop before he looks.
 
-Flags: `--demo` (bot against bot), `--grey` (shapes instead of sprites), `--seed=N`.
+Flags: `--demo` (bot against bot), `--grey` (shapes instead of sprites), `--seed=N`, `--cat=novice|calm|expert` and `--boss=weak|average|strong` (bot levels).
 
 ## Stack
 

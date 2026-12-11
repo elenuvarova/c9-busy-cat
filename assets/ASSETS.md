@@ -21,5 +21,8 @@ Some sprites start as sketches generated with PixelLab and are redrawn by hand. 
 | `assets/sprites/disco_ball.png` | PixelLab `create_image_pro` (32×32, 1 of 64 candidates, style from `room.png`), `animate_image` 4 frames, cropped to 19×28 | same |
 | `assets/sprites/screen_work.png`, `screen_game.png` | PixelLab `create_image_pro` (16×16, 1 of 64 candidates each), cropped to the monitor glass, 12×13 | same |
 | `assets/sprites/hud_cup.png` | PixelLab `create_image_pro` (16×16, 1 of 64 candidates), steam cropped off, 11×10 | same |
+| `assets/sprites/light_spot.png` | PixelLab `create_image_pro` (24×24, 1 of 64 candidates, style from `room.png`), turned into a white glow (brightness → alpha) so the game can tint it | same |
+| `assets/sprites/confetti.png` | PixelLab `create_image_pro` (16×16), 4 of 64 candidates of one paper piece at different tilts, used as tumble frames and tinted per piece | same |
+| `assets/sprites/poof.png` | PixelLab `create_image_pro` (64×64, 1 of 16 candidates); the second frame is the same puff with a pixel dissolve | same |
 | `assets/sprites/desk.png` | PixelLab `create_image_pro`, 1 of 4 candidates | same |
 | `assets/sprites/room.png` | PixelLab `create_image_pro`, 320×180, the round 8 scene as reference | same |

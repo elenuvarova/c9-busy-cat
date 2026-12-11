@@ -62,3 +62,34 @@ func test_the_hints_go_once_each_side_has_acted() -> void:
 	for i in 20:
 		run.step(0.02, false, true)
 	assert_bool(office.boss_turned).is_true()
+
+
+func test_reaching_x5_throws_confetti() -> void:
+	run.tier_up.emit(2)
+	assert_int(office.confetti.size()).is_equal(0)
+	run.tier_up.emit(3)
+	assert_int(office.confetti.size()).is_greater(0)
+
+
+func test_confetti_falls_and_is_gone_after_its_time() -> void:
+	run.tier_up.emit(3)
+	office._process(Office.CONFETTI_TIME + 0.1)
+	assert_int(office.confetti.size()).is_equal(0)
+
+
+func test_a_bank_ends_the_party_in_two_frames() -> void:
+	run.tier_up.emit(3)
+	run.banked.emit(500, 0, -1.0)
+	assert_int(office.confetti.size()).is_equal(0)
+	assert_int(office.vanish_frame()).is_equal(0)
+	office._process(Office.VANISH_FRAME)
+	assert_int(office.vanish_frame()).is_equal(1)
+	office._process(Office.VANISH_FRAME)
+	assert_int(office.vanish_frame()).is_equal(-1)
+
+
+func test_a_catch_sweeps_the_confetti_away_without_a_poof() -> void:
+	run.tier_up.emit(3)
+	run.caught.emit(100, 1)
+	assert_int(office.confetti.size()).is_equal(0)
+	assert_int(office.vanish_frame()).is_equal(-1)

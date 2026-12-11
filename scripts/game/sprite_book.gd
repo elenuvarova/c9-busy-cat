@@ -26,6 +26,10 @@ const POSES := {
 	# Hangs from the top strip at ×5.
 	&"disco_ball": {file = "disco_ball.png", frames = 4, fps = 3.0},
 	&"boss_angry": {file = "boss_angry.png", frames = 1, fps = 0.0},
+	# Party at ×5: a confetti piece tumbling (the frame follows its spin, tinted per piece),
+	# and the two-frame poof when the cat stops playing.
+	&"confetti": {file = "confetti.png", frames = 4, fps = 0.0},
+	&"poof": {file = "poof.png", frames = 2, fps = 0.0},
 }
 
 ## Single images (backdrops and props), drawn from their top-left corner.
@@ -37,6 +41,8 @@ const PROPS := {
 	&"screen_game": "screen_game.png",
 	# One of the boss's coffee cups in the top strip (11×10).
 	&"hud_cup": "hud_cup.png",
+	# A white glow (24×24), tinted per light spot round the disco ball.
+	&"light_spot": "light_spot.png",
 }
 
 static var _cache := {}
@@ -90,7 +96,7 @@ static func texture(file: String) -> Texture2D:
 
 
 ## Draws the pose with its feet on `feet`. False if there is no art for it.
-static func draw(canvas: CanvasItem, pose: StringName, feet: Vector2, time: float, progress := -1.0, flip := false) -> bool:
+static func draw(canvas: CanvasItem, pose: StringName, feet: Vector2, time: float, progress := -1.0, flip := false, tint := Color.WHITE) -> bool:
 	var real := resolve(pose)
 	if real == &"" or grey:
 		return false
@@ -104,13 +110,13 @@ static func draw(canvas: CanvasItem, pose: StringName, feet: Vector2, time: floa
 	var dest := Rect2(Vector2(roundf(feet.x - w / 2.0), feet.y - h), Vector2(w, h))
 	if flip:
 		dest = Rect2(dest.position + Vector2(w, 0), Vector2(-w, h))
-	canvas.draw_texture_rect_region(tex, dest, Rect2(i * w, 0, w, h))
+	canvas.draw_texture_rect_region(tex, dest, Rect2(i * w, 0, w, h), tint)
 	return true
 
 
 ## Draws a prop from its top-left corner. False if its file is missing.
 static func draw_prop(canvas: CanvasItem, prop: StringName, at: Vector2, tint := Color.WHITE) -> bool:
-	var tex := null if grey else texture(PROPS[prop])
+	var tex := null if grey or not PROPS.has(prop) else texture(PROPS[prop])
 	if tex == null:
 		return false
 	canvas.draw_texture(tex, at, tint)

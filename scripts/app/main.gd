@@ -32,6 +32,10 @@ var _rest := {cat = 0.0, boss = 0.0}
 ## Mouse and touch points held down, by id: true for the boss's (left) half.
 var _points := {}
 var _seed := 0
+## Bot levels; --cat=novice|calm|expert and --boss=weak|average|strong set them
+## (handy for checking a moment, such as the ×5 party, in the demo).
+var _cat_skill := &"calm"
+var _boss_skill := &"average"
 
 
 func _ready() -> void:
@@ -44,6 +48,10 @@ func _ready() -> void:
 	for a in args:
 		if a.begins_with("--seed="):
 			_seed = a.trim_prefix("--seed=").to_int()
+		if a.begins_with("--cat=") and StringName(a.trim_prefix("--cat=")) in CatBot.SKILLS:
+			_cat_skill = StringName(a.trim_prefix("--cat="))
+		if a.begins_with("--boss=") and StringName(a.trim_prefix("--boss=")) in BossBot.SKILLS:
+			_boss_skill = StringName(a.trim_prefix("--boss="))
 	_overlay = Node2D.new()
 	_overlay.z_index = 10
 	_overlay.draw.connect(_draw_overlay)
@@ -136,8 +144,8 @@ func _start() -> void:
 		human_boss = false
 	run = Run.new(_tuning)
 	run.finished.connect(_on_finished)
-	_cat_bot = CatBot.new(_seed, &"calm")
-	_boss_bot = BossBot.new(_seed, &"average")
+	_cat_bot = CatBot.new(_seed, _cat_skill)
+	_boss_bot = BossBot.new(_seed, _boss_skill)
 	_office = Office.new()
 	add_child(_office)
 	move_child(_office, 0)
