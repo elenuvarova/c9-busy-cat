@@ -24,3 +24,4 @@ export_credentials.cfg
 
 # Screenshots waiting for review before they go into docs/
 /evidence/
+tools/publish.env

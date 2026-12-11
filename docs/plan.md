@@ -235,7 +235,7 @@ Shapes and labels instead of sprites. Goal: is it funny, do people want another 
 - [x] **T10 `NameSpin` and "press to hold".** `NameSpin.new(tuning)`; `tick(dt, held) -> bool`; `slot`, `name()`, `lock_progress()`. Tests: held 0.42 s → `D`; release and wait 1.2 s → next letter; `Z` wraps to `A`; press before 1.2 s resets the countdown; a button held from the previous screen does not spin until released; no press, no lock; with `HoldToggle` the same steps work by presses.
 - [x] **T11 Attract.** Title 7 s → calm bot 8 s with captions → board 5 s. The demo bot gets caught once. The first press on the web enables sound.
 - [x] **T12 Second monitor, operator menu, soak.** From Quack (`now playing: N FUN`; screen options hidden on the web); `docs/booth-guide.md`. `tools/soak.sh`: 1000 bot cycles through the real `Main`, same node and object counts after cycle 1 and 1000.
-- [ ] **T13 Web address** *(after Elena's yes)*. `busycat.ontwrpn.com` as for Quack.
+- [x] **T13 Web address**. `busycat.ontwrpn.com` as for Quack: built files in the private `busycat-web` repo, published with `tools/publish_web.sh`.
 
 ## 10. Stage 3. Art and sound (14–21 December, alongside stage 2)
 
