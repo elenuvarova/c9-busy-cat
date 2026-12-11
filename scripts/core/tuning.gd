@@ -71,3 +71,14 @@ extends Resource
 @export var phew_margin: float = 0.25
 ## After one player joins, the other has this long to join before a bot takes the role (s).
 @export var join_wait: float = 3.0
+## Seconds before a quiet name screen saves the letters shown.
+@export var screen_idle_limit: float = 15.0
+## Longest the timesheet is shown.
+@export var result_time: float = 6.0
+## Longest the board is shown.
+@export var board_time: float = 6.0
+## Attract: seconds of the title, of the bots' day on its own, and of the board
+## (skipped when nothing was scored today).
+@export var attract_title_time: float = 7.0
+@export var attract_demo_time: float = 8.0
+@export var attract_board_time: float = 5.0
