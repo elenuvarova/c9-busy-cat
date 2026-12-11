@@ -1,65 +1,68 @@
-# Grey-box playtest — 13 December 2026
+# Duel playtest — 13 December 2026
 
 ## Purpose
 
-Check whether Busy Cat is clear, funny and replayable before Stage 2 begins. This is a listening session, not a usability exam: do not explain the rules or correct a player while they play.
+Check whether the duel is clear, funny and makes people ask for a rematch before Stage 2 begins. This is a listening session, not a usability exam: do not explain the rules or correct a player while they play.
 
 ## Build and controls
 
-- Builds: `tools/export.sh web` and `tools/export.sh macos` (output in `build/`). For a local run, `godot --path .` from the project root.
-- One button: hold Space, Enter, Z, a gamepad A/B button, or the left mouse button (a touch on a phone). Holding = the cat plays; letting go = the cat pretends to work.
-- The title shows the one rule. Let each person start from the title and play without coaching.
-- Elena plays five runs first. Then one or two people who do not usually play games.
+- Builds: `tools/export.sh web` and `tools/export.sh macos` (output in `build/`). For a local run, `godot --path .` from the project root. `--grey` draws grey shapes instead of sprites.
+- **Boss, left button:** Z, A, ←, the first gamepad, or the left half of the screen. Hold to turn round and look; a short press is a fake.
+- **Cat, right button:** M, L, →, Enter, Space, the second gamepad, or the right half of the screen. Tap to party; stop before he looks.
+- On the title each person presses their own side. Alone: after 3 s a bot takes the other side; pressing the bot's button takes it over.
+
+## Who plays
+
+1. Elena and one other person, a full day on each side (two days), then swap.
+2. Each of them alone against the bot, once as the cat and once as the boss.
+3. One or two people who do not usually play games, in pairs if possible.
 
 ## What to watch for
 
-- **Does the hand let go by itself when the boss turns?** That is the reflex the game is built on.
-- Do people read the "?" as "maybe" and the turning shoulders / door handle as "for sure"?
-- Do people laugh when the party vanishes, or at the boss's lines?
-- Does anyone push their luck for ×5 PARTY!, or do they let go early every time?
+- **Does the cat's hand stop by itself when the shoulders turn?**
+- Does the boss player use fakes, or only long presses? Does anyone call a turn off on purpose?
+- Do people read the "?" as "maybe" and the turning shoulders as "for sure"?
+- Do people laugh, at the party, at the catch, at the boss's lines?
+- **Do they ask for a rematch, and do they swap sides without being told?**
+- Is the boss side boring? Watch the boss player's face during long waits.
 
-## Elena's five runs
+## The log
 
-Note the first and last `unix_time` before starting: the report covers every row in the log, so use only these five if older runs are present. Do not delete the log.
+The log is `user://sessions.csv`; on macOS it is `~/Library/Application Support/Godot/app_userdata/Busy Cat/sessions.csv`. Each row has the mode (`duel`, `cat_vs_bot`, `boss_vs_bot`, `demo`) and the winner. Note the first and last `unix_time` of the session. Summary: `godot --headless --path . -s res://tools/sessions_report.gd` (median length and FUN, how days ended, wins per mode).
 
-The log is `user://sessions.csv`; on macOS it is `~/Library/Application Support/Godot/app_userdata/Busy Cat/sessions.csv`. Summary: `godot --headless --path . -s res://tools/sessions_report.gd` (median length and FUN, how runs ended).
+## Days
 
-| Run | Length | FUN | Ended (clock out / fired / idle) | Warnings | Played again unasked? | Funny, confusing or hard to see? |
-|---|---:|---:|---|---:|---|---|
+| Day | Cat | Boss | Winner and how | Rematch asked? | Swapped sides? | Funny, confusing or hard to see? |
+|---|---|---|---|---|---|---|
 | 1 |  |  |  |  |  |  |
 | 2 |  |  |  |  |  |  |
 | 3 |  |  |  |  |  |  |
 | 4 |  |  |  |  |  |  |
 | 5 |  |  |  |  |  |  |
+| 6 |  |  |  |  |  |  |
 
 ## New-to-games participants
 
-First show a five-second clip of the game without explaining it (the web build with `--demo`). Ask: **"What do you think this game is about, and what would you do?"** Write the answer down before they play. Then let them play without hints and ask:
+First show five seconds of `--demo` without explaining it. Ask: **"What is going on, and which button would you want?"** Write the answer down before they play. Afterwards ask:
 
-- Did you want to play again? What made you decide?
-- What was funny?
-- How did you know the boss was about to look?
+- Who won, and why?
+- Which side was more fun?
+- How did you know the boss was about to look? (cat) / How did you try to catch the cat? (boss)
 - Was anything confusing, frustrating or hard to see?
 
-| Participant | After 5 seconds | Played again unasked? | Funny moment | How they knew the boss would look | Confusing or hard to see |
+| Participant | After 5 seconds | Side preferred | Rematch asked? | How they read / used the turn | Confusing or hard to see |
 |---|---|---|---|---|---|
 | P1 |  |  |  |  |  |
 | P2 |  |  |  |  |  |
 
 ## Decision at the gate
 
-Discuss all five checks with Elena; no single number passes or fails the game:
+Discuss with Elena; no single number passes or fails the game:
 
 - Is it funny?
-- Did anyone play again without being asked?
-- Could a new viewer explain the game after five seconds, without words?
-- Does the hand let go by itself when the boss turns?
-- Is the median run 60–90 s? (A full day is 81 s; a fired run is shorter.)
+- Did people ask for a rematch, and swap sides?
+- Could a new viewer tell, without words, who presses what?
+- Is the boss side fun, not just waiting?
+- Does one side win almost every day? (wins per mode in the report; the bots aim for about half)
 
 **Elena's decision:** `proceed / revise / stop`
-
-**What to change, if anything:**
-
-**Approved by / date:**
-
-Balance changes go in `data/tuning.tres`; rerun `tools/balance.sh` and `tools/test.sh` after any change.

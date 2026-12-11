@@ -1,12 +1,13 @@
 class_name Main
 extends Node2D
-## The short loop: title → one workday → timesheet → again. Reads the two
-## buttons, steps the run, and logs every run to user://sessions.csv.
-## Whoever presses on the title plays that side; a bot takes the other until
-## its button is pressed. --demo lets two bots play forever; --seed=N fixes
-## the bots' first seed.
+## The short loop: title → join → one workday → timesheet → again. Reads the
+## two buttons, steps the run, and logs every run to user://sessions.csv.
+## Whoever presses on the title plays that side; the other side has join_wait
+## seconds to press, then a bot takes it (and any press later takes it back).
+## --demo lets two bots play forever; --seed=N fixes the bots' first seed;
+## --grey draws grey shapes instead of sprites.
 
-enum Screen { TITLE, PLAY, SCORE }
+enum Screen { TITLE, JOIN, PLAY, SCORE }
 
 const TUNING_PATH := "res://data/tuning.tres"
 const DEMO_SCORE_TIME := 3.0
@@ -38,6 +39,7 @@ func _ready() -> void:
 	_tuning = load(TUNING_PATH)
 	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
 	demo = demo or "--demo" in args
+	SpriteBook.grey = "--grey" in args
 	_seed = int(Time.get_unix_time_from_system())
 	for a in args:
 		if a.begins_with("--seed="):
@@ -85,6 +87,14 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 			if cat_press.edge or boss_press.edge:
 				human_cat = cat_press.edge
 				human_boss = boss_press.edge
+				if human_cat and human_boss:
+					_start()
+				else:
+					_show(Screen.JOIN)
+		Screen.JOIN:
+			human_cat = human_cat or cat_press.edge
+			human_boss = human_boss or boss_press.edge
+			if (human_cat and human_boss) or _screen_time + 0.0001 >= _tuning.join_wait:
 				_start()
 		Screen.PLAY:
 			# Pressing the bot's button takes that side over.
@@ -92,6 +102,8 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 				human_cat = true
 			if boss_press.edge and not human_boss and not demo:
 				human_boss = true
+			_office.bot_cat = not human_cat
+			_office.bot_boss = not human_boss
 			var cat_down := cat_held if human_cat else _cat_bot.decide(run, dt)
 			var boss_down := boss_held if human_boss else _boss_bot.decide(run, dt)
 			run.step(dt, cat_down, boss_down)
@@ -130,16 +142,27 @@ func _start() -> void:
 	add_child(_office)
 	move_child(_office, 0)
 	_office.setup(run, _seed)
+	_office.bot_cat = not human_cat
+	_office.bot_boss = not human_boss
 	_show(Screen.PLAY)
 
 
 func _on_finished(_score: int, cause: StringName) -> void:
 	_cause = cause
-	SessionLog.append(session_path, SessionLog.format_row(int(Time.get_unix_time_from_system()), run, cause))
+	SessionLog.append(session_path, SessionLog.format_row(int(Time.get_unix_time_from_system()), run, cause, mode()))
 	if cause == &"idle":
 		human_cat = false
 		human_boss = false
 	_show(Screen.SCORE)
+
+
+## Who plays this day, for the log and the timesheet.
+func mode() -> StringName:
+	if demo:
+		return &"demo"
+	if human_cat and human_boss:
+		return &"duel"
+	return &"cat_vs_bot" if human_cat else &"boss_vs_bot"
 
 
 func _show(next: Screen) -> void:
@@ -149,12 +172,32 @@ func _show(next: Screen) -> void:
 
 func _draw_overlay() -> void:
 	match screen:
-		Screen.TITLE:
-			_overlay.draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
-			Style.title(_overlay, Vector2(0, 62), "BUSY CAT", 16, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
-			Style.text(_overlay, Vector2(0, 88), "BOSS: HOLD to look        CAT: TAP to party", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
-			if int(_screen_time * 2.0) % 2 == 0:
-				Style.text(_overlay, Vector2(16, 130), "< BOSS", Style.INK, HORIZONTAL_ALIGNMENT_LEFT, 140)
-				Style.text(_overlay, Vector2(164, 130), "CAT >", Style.INK, HORIZONTAL_ALIGNMENT_RIGHT, 140)
+		Screen.TITLE, Screen.JOIN:
+			_draw_title()
 		Screen.SCORE:
-			ResultTimesheet.paint(_overlay, run, _cause, _screen_time >= _tuning.result_lock and not demo)
+			ResultTimesheet.paint(_overlay, run, _cause, _screen_time >= _tuning.result_lock and not demo, mode())
+
+
+## The two sides, each above its own button: press yours to play it.
+func _draw_title() -> void:
+	_overlay.draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
+	_overlay.draw_rect(Rect2(160, 0, 160, 180), Style.FLOOR)
+	Style.title(_overlay, Vector2(0, 40), "BUSY CAT", 16, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	Style.text(_overlay, Vector2(0, 56), "a duel at the office", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	var blink := int(_screen_time * 2.0) % 2 == 0
+	_draw_side(Vector2(0, 92), "< BOSS", "HOLD to turn and look", "catch the cat 3 times", human_boss, blink)
+	_draw_side(Vector2(160, 92), "CAT >", "TAP to party", "stop before he looks", human_cat, blink)
+	if screen == Screen.JOIN:
+		var left := maxf(_tuning.join_wait - _screen_time, 0.0)
+		Style.text(_overlay, Vector2(0, 166), "second player? press now  %d" % ceili(left), Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	else:
+		Style.text(_overlay, Vector2(0, 166), "press your side. alone? a bot plays the other", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+
+
+func _draw_side(at: Vector2, name: String, verb: String, goal: String, joined: bool, blink: bool) -> void:
+	Style.title(_overlay, at, name, 8, Style.ACCENT if joined else Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 160)
+	Style.text(_overlay, at + Vector2(0, 18), verb, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 160)
+	Style.text(_overlay, at + Vector2(0, 32), goal, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 160)
+	if screen == Screen.JOIN:
+		var tag := "READY" if joined else ("press to join" if blink else "")
+		Style.text(_overlay, at + Vector2(0, 50), tag, Style.ACCENT if joined else Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 160)

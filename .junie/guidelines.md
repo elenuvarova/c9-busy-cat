@@ -7,16 +7,16 @@ Read `docs/plan.md` first (tasks and where the work stands), then `docs/design.m
 - Godot 4.7.2, GDScript only (C# does not export to the web), Compatibility renderer.
 - 320×180 canvas, integer scaling, Nearest filter.
 - Booth mini-game for the Cloud9 × JetBrains hackathon, Category 3. Deadline 12 Jan 2027, 20:00 CET; we submit on 11 Jan.
-- One button: hold = the cat plays, release = the cat pretends to work. Input action `hold`.
+- A two-player duel: the cat taps (input action `cat`, right side), the boss holds to look (input action `boss`, left side). A bot takes an empty side.
 - The booth shell (screens, leaderboard, second monitor, operator menu, soak, web) comes from the sibling game Quack (`c9-quack`). Keep both copies behaving the same unless the plan says otherwise.
 
 ## Architecture
 
-- `scripts/core/` holds the game logic. These are plain `RefCounted` classes with no nodes: `Run.step(dt, held)` advances the game. Tests, the attract-mode bot, the balance simulation and the soak test all drive this same class.
+- `scripts/core/` holds the game logic. These are plain `RefCounted` classes with no nodes: `Run.step(dt, cat_down, boss_down)` advances the game. Tests, the bots (`CatBot`, `BossBot`), the balance simulation (`DuelSim`) and the screens all drive this same class.
 - `scripts/game/` and `scripts/ui/` only draw what they find in a `Run`. Keep logic out of them.
 - `scripts/app/` holds screens and plumbing.
 - Every balance number lives in `Tuning` (`scripts/core/tuning.gd`, values in `data/tuning.tres`). Never hard-code a balance number in logic.
-- Fairness rule: from a clear tell (the boss's shoulders turning, the door handle) to the boss seeing the cat there are always at least 0.6 s. A brute-force test guards it; never weaken that test.
+- Fairness rule: from the first frame of the boss's turn to the boss seeing the cat there are always at least 0.6 s, whatever the boss's button does. A brute-force test in `tests/core/test_boss.gd` guards it; never weaken that test.
 
 ## How to work
 

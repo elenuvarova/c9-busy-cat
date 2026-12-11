@@ -52,3 +52,13 @@ func test_drawing_a_whole_day_does_not_fail() -> void:
 		run.step(0.1, cat.decide(run, 0.1), boss.decide(run, 0.1))
 		office.queue_redraw()
 		await get_tree().process_frame
+
+
+func test_the_hints_go_once_each_side_has_acted() -> void:
+	assert_bool(office.cat_started).is_false()
+	assert_bool(office.boss_turned).is_false()
+	run.step(0.02, true, true)
+	assert_bool(office.cat_started).is_true()
+	for i in 20:
+		run.step(0.02, false, true)
+	assert_bool(office.boss_turned).is_true()

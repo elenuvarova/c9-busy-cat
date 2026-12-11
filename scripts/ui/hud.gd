@@ -1,8 +1,12 @@
 class_name Hud
 extends Object
-## The strip across the top: warnings, office clock, FUN.
+## The strip across the top. Left, the boss's side: warnings given and coffee
+## cups left (one per turn). Centre: the office clock. Right, the cat's side:
+## FUN banked and a bar up to the quota.
 
 const HEIGHT := 12
+const CUPS_X := 36.0
+const BAR := Rect2(214, 4, 48, 4)
 
 
 static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
@@ -14,5 +18,22 @@ static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
 			Style.text(canvas, Vector2(r.position.x + 2, 10), "!", Style.PAPER)
 		else:
 			canvas.draw_rect(r, Style.PAPER, false, 1.0)
+	for i in tuning.cups:
+		_cup(canvas, Vector2(CUPS_X + i * 8, 3), i < run.boss.cups_left)
 	Style.text(canvas, Vector2(0, 10), run.clock_text(), Style.PAPER, HORIZONTAL_ALIGNMENT_CENTER, 320)
-	Style.text(canvas, Vector2(0, 10), "FUN %d " % run.score, Style.ACCENT, HORIZONTAL_ALIGNMENT_RIGHT, 320)
+	var share := clampf(float(run.score) / maxf(tuning.quota, 1.0), 0.0, 1.0)
+	canvas.draw_rect(BAR, Style.SUIT)
+	canvas.draw_rect(Rect2(BAR.position, Vector2(BAR.size.x * share, BAR.size.y)), Style.ACCENT)
+	canvas.draw_line(Vector2(BAR.end.x, 1), Vector2(BAR.end.x, HEIGHT - 1), Style.PAPER) # the quota
+	Style.text(canvas, Vector2(0, 10), "FUN %d " % run.score, Style.ACCENT if share >= 1.0 else Style.PAPER, HORIZONTAL_ALIGNMENT_RIGHT, 320)
+
+
+## A coffee cup, full or drunk.
+static func _cup(canvas: CanvasItem, at: Vector2, full: bool) -> void:
+	var body := Rect2(at, Vector2(5, 6))
+	if full:
+		canvas.draw_rect(body, Style.PAPER)
+		canvas.draw_rect(Rect2(at + Vector2(1, 1), Vector2(3, 1)), Color("#7a4a2a"))
+	else:
+		canvas.draw_rect(body, Style.SUIT, false, 1.0)
+	canvas.draw_rect(Rect2(at + Vector2(5, 2), Vector2(1, 2)), Style.PAPER if full else Style.SUIT)

@@ -40,11 +40,9 @@ static func verdict(score: int, cause: StringName, fired_hour: int, tuning: Tuni
 		if fired_hour < tuning.lunch_hour:
 			return "FIRED BEFORE LUNCH. A record."
 		return 'FIRED. Reason: "cat."'
-	if cause == &"under_quota":
-		return VERDICTS[0]
 	var rank := 0
-	for threshold in tuning.verdict_scores:
-		if score >= threshold:
+	for share in tuning.verdict_shares:
+		if score >= roundi(share * tuning.quota):
 			rank += 1
 	return VERDICTS[rank]
 

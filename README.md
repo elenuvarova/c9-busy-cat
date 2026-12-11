@@ -1,6 +1,6 @@
 # Busy Cat
 
-A cat plays games at work. Hold to play, let go to look busy before the boss turns around.
+A duel at the office. One player is a cat who taps to party at work; the other is the bulldog boss who holds his button to turn round and catch it. Alone, a bot plays the other side.
 
 A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Category 3: event mini-game).
 
@@ -8,7 +8,12 @@ A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Categ
 
 ## Controls
 
-One button: hold to play, release to look busy. Space, Enter, Z, gamepad A/B, the left mouse button, or a touch anywhere on the screen.
+Two buttons, each under its character:
+
+- **Boss (left):** Z, A, ←, the first gamepad, or the left half of the screen. Hold to turn and look; a short press is a fake.
+- **Cat (right):** M, L, →, Enter, Space, the second gamepad, or the right half of the screen. Tap to party; stop before he looks.
+
+Flags: `--demo` (bot against bot), `--grey` (shapes instead of sprites), `--seed=N`.
 
 ## Stack
 
@@ -32,6 +37,7 @@ godot --path .
 ```
 tools/test.sh                 # all tests, headless; exit code 0 = green
 tools/export.sh web           # or macos, windows, all; output in build/
+tools/balance.sh              # cat bots × boss bots: cat wins, median FUN, catches
 ```
 
 ## Licence

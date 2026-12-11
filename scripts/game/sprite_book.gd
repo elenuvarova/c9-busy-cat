@@ -29,6 +29,8 @@ const PROPS := {
 }
 
 static var _cache := {}
+## True draws no sprites at all (the --grey flag): callers fall back to shapes.
+static var grey := false
 
 
 static func has_pose(pose: StringName) -> bool:
@@ -58,6 +60,18 @@ static func frame_index(pose: StringName, time: float, progress := -1.0) -> int:
 	return int(floor(time * row.fps)) % n
 
 
+## A time that shows frame `step` (wrapped) of a looping pose: lets a loop
+## advance one frame per event instead of by the clock.
+static func time_for_frame(pose: StringName, step: int) -> float:
+	var real := resolve(pose)
+	if real == &"":
+		return 0.0
+	var row: Dictionary = POSES[real]
+	if row.fps <= 0.0:
+		return 0.0
+	return (posmod(step, int(row.frames)) + 0.5) / row.fps
+
+
 static func texture(file: String) -> Texture2D:
 	if not _cache.has(file):
 		_cache[file] = load(DIR + file) if ResourceLoader.exists(DIR + file) else null
@@ -67,7 +81,7 @@ static func texture(file: String) -> Texture2D:
 ## Draws the pose with its feet on `feet`. False if there is no art for it.
 static func draw(canvas: CanvasItem, pose: StringName, feet: Vector2, time: float, progress := -1.0, flip := false) -> bool:
 	var real := resolve(pose)
-	if real == &"":
+	if real == &"" or grey:
 		return false
 	var row: Dictionary = POSES[real]
 	var tex := texture(row.file)
@@ -85,7 +99,7 @@ static func draw(canvas: CanvasItem, pose: StringName, feet: Vector2, time: floa
 
 ## Draws a prop from its top-left corner. False if its file is missing.
 static func draw_prop(canvas: CanvasItem, prop: StringName, at: Vector2) -> bool:
-	var tex := texture(PROPS[prop])
+	var tex := null if grey else texture(PROPS[prop])
 	if tex == null:
 		return false
 	canvas.draw_texture(tex, at)

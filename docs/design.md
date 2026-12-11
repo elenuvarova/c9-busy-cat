@@ -4,126 +4,106 @@ The rules of the game. All numbers are starting values in `data/tuning.tres` and
 
 ## One sentence, one frame
 
-The workday from 09:00 to 18:00 lasts 81 seconds. Hold the button and the cat slacks off and collects **FUN**. Let go and the cat instantly pretends to work. The boss stands with his back turned and now and then turns around. If he sees the fun: a warning. Three warnings: fired.
+A duel at the office, two buttons, two players. The bulldog boss stands with his back to the room; the cat sits at its desk behind him. **The cat taps** to party and collect FUN. **The boss holds** his button to turn round and look. A workday from 09:00 to 18:00 lasts 60 seconds.
 
 ```
- ! ! !            10:42  ▓▓▓░░░░░░░              FUN 1240
- ──────────────────────────────────────────────────────────
-                                        ┌────────────┐
-   +340  x3 IN THE ZONE                 │ ▂▃▅▇  Q4   │ board
-    /\_/\   ┌─────┐                           ?
-   ( o.o )  │game │                        ▄████▄   boss
-   /|   |\  └──┬──┘                        ██████   (back turned)
-  ═════════════╧════                       ═══════════
+ ! ! ! ▪▪▪▪▪▪          10:42           ▓▓▓▓░░│   FUN 1240
+ ───────────────────────────────────────────────────────────
+  x3 IN THE ZONE                  ?
+  pot 128             ┌─────┐   ▄████▄                /\_/\
+                      │ Q4  │   ██████   boss       ( o.o ) cat
+                      └─────┘   ██████  (back)   ┌──┴─────┴──┐
+ ═══════════════════════════════════════════════════════════════
+  BOSS: hold Z / left half              CAT: tap M / right half
 ```
 
-Cat on the left (about 64 px), boss on the right (about 72 px). Flat background, floor line, minimal furniture.
+Each button sits under its character: **the boss on the left** (Z, A, ←, the first gamepad, the left half of the screen) and **the cat on the right** (M, L, →, Enter, Space, the second gamepad, the right half).
 
-## Greed: the pot and the multiplier
+**Winning.** The boss wins if he catches the cat three times (fired), or if at 18:00 the cat has less FUN than the quota (1650: "Model employee. HR is concerned."). The cat wins by reaching 18:00 with the quota.
 
-- While you hold, FUN goes into a **pot**, not the score. Let go: the pot banks into the score at once. Caught: the pot is lost.
-- The longer you hold without a break, the higher the multiplier. Letting go resets it to ×1.
+## The cat: tap for FUN
 
-| Held for | Multiplier | What the cat does | Label |
+- Every tap is one dance step (the sprite advances a frame per tap) and adds FUN to a **pot**, not the score.
+- An unbroken streak of taps raises the multiplier. A pause of 0.5 s ends the streak: the pot banks into the score and the multiplier resets.
+- Taps closer than 0.12 s apart add nothing, so the fastest finger does not win.
+
+| Streak for | Multiplier | What the cat does | Label |
 |---|---|---|---|
-| from 0 s | ×1 | phone under the desk, shifty eyes | — |
-| from 1.5 s | ×2 | joystick, tongue out, monitor glowing | `×2 GAMING` |
-| from 3.5 s | ×3 | headphones, chips, feet on the desk | `×3 IN THE ZONE` |
-| from 6.0 s | ×5 | disco ball, sunglasses, confetti | `×5 PARTY!` |
+| from 0 s | ×1 | phone under the desk | — |
+| from 1.5 s | ×2 | joystick | `×2 GAMING` |
+| from 3.5 s | ×3 | headphones and chips | `×3 IN THE ZONE` |
+| from 6.0 s | ×5 | disco ball | `×5 PARTY!` |
 
-Base rate 10 FUN/s. Seven seconds in one go give 180; seven separate seconds give 70.
+- **A tap while the boss sees is a catch.** The pot is lost. Holding the cat's button down is one tap: no FUN and no risk.
+- **Close call.** If the cat's last tap before a bank came during the boss's turn, the bank gets up to +50 %, more the later the tap. In the last 0.25 s: `PHEW! 0.08 s`.
 
-- **Let go and the whole party vanishes in two frames** (the disco ball flies into the ceiling, chips into a drawer, a puff of dust), and the cat sits stone-faced over a spreadsheet. This is the main joke and also the fairness rule: safe at once, the animation only catches up.
-- **Close call.** Letting go during the boss's clear turn gives a bonus of up to +50 % of the pot, more the later you let go. In the last 0.25 s: a big `PHEW! 0.08 s`.
-- **Music as a joke.** While you hold, music plays: muffled "from headphones" at ×1, full at ×5. Let go: it cuts off, office silence and keyboard clatter.
+## The boss: hold to look
 
-## The boss: one character, five moves
+- **Every press** first shows the ear and "?" (0.25 s).
+- **A short press is a fake:** let go within 0.25 s and the ear drops. Free, but at most once every 2 s. Its job is to make the cat stop and lose the multiplier.
+- **A long press is a turn:** he drinks a coffee cup (6 a day, shown in the HUD) and turns his shoulders for 0.6 s, then looks for as long as the button stays down, at least 0.5 s and at most 2 s. Then he turns back and cannot turn again for 1.5 s. Each new action needs a fresh press.
+- **Letting go during the turn calls it off:** no look, but the cup is spent.
 
-The four guards from the research become moves of one boss: one character is three times cheaper to draw than four. Moves unlock by the hour, which replaces a tutorial.
-
-| Move | What happens | From |
-|---|---|---|
-| **Glance** | ear twitch and "?" (0.5 s) → shoulders turn (0.9 s) → looks 1.2 s → turns back | 09:00 |
-| **Fake** | ear twitch and "?" → sneezes or yawns, does not turn | 11:00 |
-| **Step out** | phone rings → leaves for 4–6 s → **the door handle turns** (0.8 s) → looks from the doorway | 12:00 (lunch, once, always), then at random from 14:00 |
-| **Double take** | looks, turns away, and 0.35 s later whips round again (turn 0.6 s) | 13:00 |
-| **Stare** | looks for 3 s, leaning towards the cat; the cat sweats | 15:00 |
-
-One reading rule for the whole game: **ear and "?" mean "maybe"; shoulders turning or the door handle mean "for sure"**. From "for sure" to the look there are always at least 0.6 s, plus 0.1 s of grace in the player's favour. The fake punishes the over-cautious (let go and lose the multiplier), the double take punishes the impatient.
-
-Lunch at 12:00 is a gift to every player: the boss leaves, and even a beginner reaches the disco ball. It is also the best shot for the video.
-
-Towards evening the pauses between moves shrink (from 2.5–5.0 s to 1.5–3.5 s) and the turn speeds up (0.9 → 0.75 → 0.6 s).
+One reading rule: **ear and "?" mean "maybe"; turning shoulders mean "for sure"**. From the first frame of the turn to the boss seeing there are always 0.6 s plus 0.1 s of grace in the cat's favour, however the button is played. A brute-force test of 200 random button sequences guards this.
 
 ## Caught
 
-Freeze frame 0.8 s: the boss looks, the cat frozen mid-party, `CAUGHT! −340 FUN`. The pot is lost, a warning stamp, a 2-second lecture (the clock keeps running; that is the price).
+Freeze frame 0.8 s, `CAUGHT! −340 FUN`, a warning stamp, a 2-second lecture. The cat's button does nothing meanwhile, and the clock keeps running.
 
 - Warnings: `VERBAL WARNING` → `WRITTEN WARNING` → `FIRED`.
 - The line depends on what he caught: ×1 `Is that a phone?`, ×2 `Is that a joystick?`, ×3 `Are those MY snacks?`, ×5 `Is that… a disco ball?`
-- Mercy for beginners: after a warning, the next two turns are 30 % slower.
 
-## End of the day and the result
+## One player, two players, nobody
 
-- **18:00, `CLOCK OUT`:** survived the day; an unbanked pot counts.
-- **Fired:** the cat leaves with a box holding a cactus and a goldfish.
-- **The result screen is a `TIMESHEET`** with a stamp:
+- On the title, each side is drawn above its own button. Press yours to play it. The other side has 3 s to press; then a bot takes it. Pressing the bot's button at any time takes that side over.
+- Playing the boss against a cat bot is a mode neither Quack nor Moo has.
+- After 20 s with neither button pressed the run ends quietly.
+- `--demo` is bot against bot, for the attract screen.
 
-```
- TIMESHEET                       ┌──────────────────┐
- Worked ........ 2 h 50 min      │    PROMOTED      │
- Played ........ 6 h 10 min      │ Chief Fun Officer│
- Closest call .. 0.04 s          └──────────────────┘
- Warnings ...... 1
- FUN ........... 1640
-```
+## Result: the timesheet
 
-The punchline: the better you slacked, the higher the title.
+The headline names the winner (`CAT WINS - quota reached`, `BOSS WINS - the cat is fired`, `BOSS WINS - FUN under quota`) and who played (`you (cat) vs bot (boss)`). Then worked and played hours, the closest call, warnings, cups drunk, FUN against the quota, and a verdict:
 
-| FUN | Verdict |
+| Ending | Verdict |
 |---|---|
 | fired before 12:00 | `FIRED BEFORE LUNCH. A record.` |
 | fired later | `FIRED. Reason: "cat."` |
-| under 150 | `Model employee. HR is concerned.` |
-| 150–499 | `Quiet quitter` |
-| 500–999 | `Senior Slacker` |
-| 1000–1499 | `Vice President of Naps` |
-| 1500 and up | `PROMOTED to Chief Fun Officer` |
+| under half the quota | `Model employee. HR is concerned.` |
+| half the quota up to the quota | `Quiet quitter` |
+| quota (the cat wins) | `Senior Slacker` |
+| 1.3 × quota | `Vice President of Naps` |
+| 1.6 × quota | `PROMOTED to Chief Fun Officer` |
 
-No warnings at all: a `Spotless record +10 %` line.
+A day with no warnings adds `Spotless record +10 %`.
+
+## Balance
+
+Bots that react only to what a person would see play each other (`tools/balance.sh`). The quota is set so an average cat beats an average boss in about half the days. With the quota at 1650 the average cat wins 56 % against the average boss, 86 % against a weak one and 15 % against a strong one. Between the novice and expert cat bots the gap is too wide for any quota (0 % to 100 %). The bots are guesses: real numbers come from the playtest log, which records the mode and the winner of every day.
+
+## How it differs from Moo
+
+Elena's other entry, Moo, is one player hiding from a computer: hold the button to beam, let go when the farmer looks. The hackathon rules ask that entries by one author be "unique and substantially different", at the organisers' discretion. Busy Cat therefore dropped its own hold-and-release loop on 10 December. Here two people bluff each other: the cat plays a rhythm, not a hold, and the look is in the hands of a person who can fake, wait, or call a turn off.
 
 ## Small gags (each is one line in the art list and can be cut)
 
-- **"Working" poses,** a random one on every release: types furiously into an empty document; phone to the ear, nodding; studies a fish-sales chart; asleep in glasses with painted eyes; shuffles papers; drinks from a `WORLD'S OKAYEST EMPLOYEE` mug.
-- **Boss lines** when he looked and saw nothing: `Hm.` `Good.` `Synergy.` `Circle back.` `Per my last email.` `Let's take this offline.`
-- **A goldfish in a bowl on the cat's desk** is a spectator inside the game: follows with its eyes, gasps at close calls, looks away when the cat is caught.
-- **The boss's whiteboard** changes every hour: `Q4 ↑`, `SYNERGY`, `FISH?`.
-- On the cat's screen in the "working" pose: `Dear Sir or Meowdam,`.
+- **"Working" poses,** a random one after every bank: types furiously into an empty document; phone to the ear, nodding; shuffles papers; drinks from a `WORLD'S OKAYEST EMPLOYEE` mug.
+- **Boss lines** when he looked and saw nothing: `Hm.` `Good.` `Synergy.` `Circle back.` `Per my last email.`
+- **The boss's whiteboard** changes every hour: `Q4 ↑`, `SYNERGY`, `LUNCH?`.
 
 ## Checked against cheese strategies
 
-- Never hold: 0 points and the HR verdict. After 20 s without input the run ends quietly.
-- Mash the button: the multiplier never grows, and half the time you are "exposed".
-- Let go at every "?": safe, but fakes eat the multiplier.
-- Hold forever: three warnings in 20 seconds.
-- Balance is checked by simulating three bots before the first people (T7).
+- The cat never taps: 0 FUN, the boss wins on quota.
+- The cat holds its button: one tap, then nothing.
+- The cat mashes: taps faster than 0.12 s add nothing, and a mash through a look is a catch.
+- The boss mashes his button: every press is a 0.25 s ear; fakes are capped at one per 2 s; a look always needs a full turn.
+- The boss holds forever: one look of at most 2 s, then nothing until he lets go.
 
 ## Nothing borrowed
 
-"Red light, green light" is a common genre. Our own: the pot with a multiplier, one boss with moves, the instant party-to-work switch, the timesheet with a promotion. No Cloud9 or JetBrains logos, no technology mascots.
+The freeze-when-watched rule is the playground game Red Light, Green Light (Grandmother's Footsteps); hiding a game from the boss is the old "boss key" joke. Our own: the two-player bluff between a tapping cat and a holding boss, the streak multiplier, coffee cups as the boss's budget, the timesheet with a promotion. No Cloud9 or JetBrains logos, no technology mascots.
 
-**Prior art, named honestly.** The freeze-when-watched rule is the playground game Red Light, Green Light (Grandmother's Footsteps). Hiding a game from the boss is an old joke: the "boss key" in 1980s–90s PC software swapped the screen for a fake spreadsheet, and small "don't get caught slacking" browser games exist.
+**Devpost check (9 Dec 2026).** The hackathon's project gallery was not published yet. Devpost's site search for cat, office, boss, slacking, red light green light, pretend to work, stealth and "don't get caught" found about 60 Cloud9 booth entries; none has a cat, an office or a watching boss. Check the gallery again once it is published.
 
-**Devpost check (9 Dec 2026).** The hackathon's project gallery (cloud9.devpost.com/project-gallery) is not published yet, so it could not be browsed. Devpost's site search was swept for cat, office, boss, slacking, red light green light, pretend to work, stealth, don't get caught, and hold/release to hide, alone and with "cloud9". About 60 booth mini-game entries mentioning Cloud9 turned up; none has a cat, an office, a watching boss, or hold-to-act / release-to-hide. The nearest are one-button reaction or stacking games (Sky Clutch, Updraft, Skyline Stack). Outside this hackathon, "Antiwork: Stealth Escape" (escape a boss's meeting before he catches you) is the closest theme. Search is by keyword, so an entry with a vague tagline could be missed; check the gallery again once it is published.
+## Booth screens
 
-## Booth screens (all with one button)
-
-`ATTRACT → PLAY → RESULT → NAME → BOARD → ATTRACT`, order and timers from Quack's `BoothFlow`.
-
-- **Attract:** `BUSY CAT`, the line `HOLD ● to play · LET GO when the boss turns`, `PRESS ● TO START`; then 8 s of the bot playing with captions `boss not looking: HOLD` / `boss turns: LET GO`; then today's board. The bot is calm and gets caught once per demo, so people see what a mistake costs.
-- **First seconds of a run:** the boss always first stirs at second 3, with a slow turn (1.4 s), and a `LET GO!` arrow above the cat. The hints disappear after the first successful release.
-- **Name, three letters, with the same gesture as the game:** hold and the letters spin (0.14 s per letter), let go and they stop; 1.2 s untouched and the letter locks, next one. Screen `SIGN HERE`.
-- **Board:** `EMPLOYEES OF THE DAY`, ten framed certificates, today only; the all-time best on its own line.
-- **Second monitor, operator menu (Esc 2 s), "press to hold" mode for people who cannot hold a button, run log:** from Quack, same meaning.
-- **Web and phone:** the whole screen is the button (touch or left mouse = holding). No separate touch pad as in Quack.
-
+`TITLE → JOIN → PLAY → TIMESHEET → (rematch)`. The booth shell from Quack (name entry, board, second monitor, operator menu) is adapted in stage 2: the winner signs the board with their own button; the board lists the best cats of the day by FUN and, on its own line, the "boss of the day" (fastest firing). For people who cannot tap or hold: holding the cat's button taps 4 times a second, and the boss's button toggles the look.

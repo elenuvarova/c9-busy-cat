@@ -19,16 +19,21 @@ func test_a_fresh_day_has_no_closest_call() -> void:
 	assert_float(DayStats.new().best_tell_left).is_equal(-1.0)
 
 
-func test_verdict_boundaries() -> void:
+func test_verdict_boundaries_follow_the_quota() -> void:
+	tuning.quota = 1000
 	var c := &"clocked_out"
-	assert_str(DayStats.verdict(149, c, 0, tuning)).is_equal("Model employee. HR is concerned.")
-	assert_str(DayStats.verdict(150, c, 0, tuning)).is_equal("Quiet quitter")
-	assert_str(DayStats.verdict(499, c, 0, tuning)).is_equal("Quiet quitter")
-	assert_str(DayStats.verdict(500, c, 0, tuning)).is_equal("Senior Slacker")
-	assert_str(DayStats.verdict(999, c, 0, tuning)).is_equal("Senior Slacker")
-	assert_str(DayStats.verdict(1000, c, 0, tuning)).is_equal("Vice President of Naps")
-	assert_str(DayStats.verdict(1499, c, 0, tuning)).is_equal("Vice President of Naps")
-	assert_str(DayStats.verdict(1500, c, 0, tuning)).is_equal("PROMOTED to Chief Fun Officer")
+	assert_str(DayStats.verdict(499, c, 0, tuning)).is_equal("Model employee. HR is concerned.")
+	assert_str(DayStats.verdict(500, c, 0, tuning)).is_equal("Quiet quitter")
+	assert_str(DayStats.verdict(999, c, 0, tuning)).is_equal("Quiet quitter")
+	assert_str(DayStats.verdict(1000, c, 0, tuning)).is_equal("Senior Slacker")
+	assert_str(DayStats.verdict(1299, c, 0, tuning)).is_equal("Senior Slacker")
+	assert_str(DayStats.verdict(1300, c, 0, tuning)).is_equal("Vice President of Naps")
+	assert_str(DayStats.verdict(1600, c, 0, tuning)).is_equal("PROMOTED to Chief Fun Officer")
+
+
+func test_reaching_the_quota_is_exactly_where_the_cat_wins() -> void:
+	assert_str(DayStats.verdict(tuning.quota - 1, &"under_quota", 0, tuning)).is_equal("Quiet quitter")
+	assert_str(DayStats.verdict(tuning.quota, &"clocked_out", 0, tuning)).is_equal("Senior Slacker")
 
 
 func test_fired_before_lunch_is_a_record() -> void:

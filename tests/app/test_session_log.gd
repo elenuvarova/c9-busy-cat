@@ -19,8 +19,10 @@ func test_row_lists_the_run() -> void:
 	run.strikes = 2
 	run.stats.close_calls = 4
 	run.stats.top_tier = 3
-	var row := SessionLog.format_row(1765180800, run, &"fired")
-	assert_str(row).is_equal("1765180800,63.5,840,fired,2,4,3")
+	run.winner = &"boss"
+	run.stats.taps = 210
+	var row := SessionLog.format_row(1765180800, run, &"fired", &"duel")
+	assert_str(row).is_equal("1765180800,63.5,840,fired,2,4,3,duel,boss,0,210")
 
 
 func test_first_append_writes_the_header() -> void:

@@ -2,6 +2,12 @@
 
 > English copy of the plan Elena approved on 9 Dec 2026 (the working copy is in Russian, outside the repo). Steps use `- [ ]` checkboxes. Loop for every task with code: test → see it fail for the right reason → code → whole suite green → commit → one row in `AI_SHOWCASE.md`.
 
+> **Pivot, 10 December 2026: the game is now a two-player duel.** The hold-and-release loop below matched Elena's other entry, Moo, and the rules ask one author's entries to be "substantially different". Busy Cat became a duel: the cat taps for FUN, the bulldog boss holds his button to turn and look; alone, a bot plays the other side. The current rules are in `docs/design.md`. Sections 2–3 below describe the dropped solo loop (git tag `solo-loop`) and are kept as history. What changed in the stages:
+>
+> - Stage 1 (10–12 Dec): duel core (`Boss`, `Run.step(dt, cat_down, boss_down)`, `CatBot`, `BossBot`, `DuelSim`, balance table), two-button controls, join screen, HUD with cups and quota, timesheet with the winner, log with mode and winner, `--grey`. Done; playtest on 13 Dec with `docs/playtest.md`.
+> - Stage 2 (14–16 Dec): the Quack shell as planned, but the winner signs the board with their own button, and the board adds a "boss of the day" line. The boss bot replaces the old boss schedule; the five scripted moves (glance, fake, step out, double take, stare) are gone because the boss player makes them.
+> - Stage 3 (art): the boss no longer leaves the room; the art list drops the door poses and adds an ear twitch, a fake (sneeze or yawn) and coffee cups.
+
 **Goal:** a funny one-button booth mini-game: a cat slacks off at work while the boss has his back turned. Full loop "attract → play → result → name → board", works without Wi-Fi, web build for the judges.
 
 **Architecture:** as in Quack. The whole game is computed in plain classes with no nodes (`scripts/core/`, one method `Run.step(dt, held)`); scenes only draw the state. The same core serves the player, the tests, the attract bot and the soak run. The booth shell (leaderboard, name entry, operator menu, second monitor, web) is copied from `c9-quack` and adapted to one button.

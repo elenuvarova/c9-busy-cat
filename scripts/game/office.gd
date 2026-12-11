@@ -20,6 +20,9 @@ const BOARD := Rect2(88, 66, 46, 33)
 const BALL := Vector2(232, 34)
 const FLOAT_TIME := 1.4
 const LINE_TIME := 2.2
+## The first-seconds hints ("TAP!", "HOLD = LOOK") go after this long, or once
+## that side has acted.
+const HINT_TIME := 10.0
 
 var run: Run
 ## Short-lived labels, kept here so tests can read them.
@@ -29,6 +32,12 @@ var boss_line := ""
 ## True after the first stop during the boss's turn; until then "STOP!" shows.
 var tutorial_done := false
 var work_pose := ""
+## Which sides a bot is playing; Main keeps these current.
+var bot_cat := false
+var bot_boss := false
+## Whether each side has acted yet; the hint over it shows until then.
+var cat_started := false
+var boss_turned := false
 
 var _float_left := 0.0
 var _line_left := 0.0
@@ -45,6 +54,7 @@ func setup(the_run: Run, gag_seed := 0) -> void:
 	run.banked.connect(_on_banked)
 	run.caught.connect(_on_caught)
 	run.boss.phase_changed.connect(_on_boss_phase)
+	run.play_started.connect(func(): cat_started = true)
 	queue_redraw()
 
 
@@ -74,6 +84,8 @@ func _on_caught(lost: int, strikes: int) -> void:
 
 
 func _on_boss_phase(phase: BossMove.Phase) -> void:
+	if phase == P.TURN:
+		boss_turned = true
 	# A look that saw nothing ends with a remark.
 	if phase == P.RETURN and _line_left <= 0.0 and not run.is_over:
 		boss_line = Gags.NOTHING_SEEN[_rng.randi_range(0, Gags.NOTHING_SEEN.size() - 1)]
@@ -125,8 +137,9 @@ func _draw_screen(screen: Rect2) -> void:
 
 func _draw_cat() -> void:
 	var pose := Poses.cat(run)
+	# While playing, each tap is one dance step; otherwise the loop runs on the clock.
 	if run.freeze_left <= 0.0:
-		_cat_clock = _clock
+		_cat_clock = SpriteBook.time_for_frame(pose, run.stats.taps) if run.is_playing() else _clock
 	if SpriteBook.draw(self, pose, CAT_AT, _cat_clock):
 		return
 	_draw_cat_shape(CAT_AT + Vector2(0, -56))
@@ -201,6 +214,16 @@ func _draw_labels() -> void:
 	if _float_left > 0.0:
 		var rise := (1.0 - _float_left / FLOAT_TIME) * 10.0 if run.freeze_left <= 0.0 else 0.0
 		_note(Vector2(4, 54 - rise), float_text, Style.DANGER if float_text.begins_with("CAUGHT") else Style.INK)
+	var early := run.elapsed < HINT_TIME
+	if early and not cat_started:
+		_note(CAT_AT + Vector2(-16, -104), "TAP!", Style.ACCENT, true)
+	if early and not boss_turned:
+		_note(BOSS_AT + HEAD + Vector2(-44, -36), "HOLD = LOOK", Style.ACCENT, true)
+	if bot_boss:
+		_note(Vector2(4, 177), "BOSS: bot. press Z to play", Style.CALM)
+	if bot_cat:
+		var tag := "CAT: bot. press M to play"
+		_note(Vector2(316 - Style.small().get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 177), tag, Style.CALM)
 	if not tutorial_done and playing and run.boss.tell_left() >= 0.0:
 		_note(CAT_AT + Vector2(-30, -98), "STOP!", Style.DANGER, true)
 	if _line_left > 0.0 and boss_line != "":

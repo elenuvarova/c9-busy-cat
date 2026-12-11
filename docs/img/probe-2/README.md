@@ -299,4 +299,4 @@ Cost: 20 PixelLab generations for the keys, 6 for the four animations. Originals
 
 ## Next
 
-One real in-game frame in the web build: room, desk, cat and boss as sprites, with the interface, built so the grey shapes stay as a fallback for any pose without a sprite. The 13 December playtest still runs on the grey prototype (tag `playtest-13dec`).
+One real in-game frame in the web build: room, desk, cat and boss as sprites, with the interface, built so the grey shapes stay as a fallback for any pose without a sprite. The old solo loop is kept under the tag `solo-loop`; the 13 December playtest runs the duel.

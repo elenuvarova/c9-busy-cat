@@ -41,8 +41,9 @@ extends Resource
 @export var cups: int = 6
 
 @export_group("Timesheet")
-## FUN at which each better verdict starts: quiet quitter, senior slacker, VP of naps, promoted.
-@export var verdict_scores: PackedInt32Array = PackedInt32Array([150, 500, 1000, 1500])
+## Share of the quota at which each better verdict starts: quiet quitter,
+## senior slacker (the quota: the cat wins), VP of naps, promoted.
+@export var verdict_shares: PackedFloat32Array = PackedFloat32Array([0.5, 1.0, 1.3, 1.6])
 ## Bonus share of the score for a day with no warnings.
 @export var spotless_share: float = 0.1
 ## Hour before which a firing is "before lunch".

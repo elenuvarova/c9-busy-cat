@@ -44,3 +44,17 @@ func test_a_turn_follows_progress_from_first_to_last_frame() -> void:
 
 func test_an_unknown_pose_has_no_art() -> void:
 	assert_str(SpriteBook.resolve(&"cat_moonwalk")).is_equal("")
+
+
+func test_a_loop_can_step_one_frame_per_event() -> void:
+	for step in 20:
+		var t := SpriteBook.time_for_frame(&"cat_party", step)
+		assert_int(SpriteBook.frame_index(&"cat_party", t)).is_equal(step % 8)
+
+
+func test_grey_mode_draws_no_sprites() -> void:
+	var canvas: Node2D = auto_free(Node2D.new())
+	SpriteBook.grey = true
+	assert_bool(SpriteBook.draw(canvas, &"cat_party", Vector2.ZERO, 0.0)).is_false()
+	assert_bool(SpriteBook.draw_prop(canvas, &"room", Vector2.ZERO)).is_false()
+	SpriteBook.grey = false
