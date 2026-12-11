@@ -23,6 +23,8 @@ const POSES := {
 	&"boss_sneeze": {file = "boss_sneeze.png", frames = 7, fps = 0.0},
 	&"boss_turn": {file = "boss_turn.png", frames = 7, fps = 0.0},
 	&"boss_look": {file = "boss_look.png", frames = 1, fps = 0.0},
+	# Hangs from the top strip at ×5.
+	&"disco_ball": {file = "disco_ball.png", frames = 4, fps = 3.0},
 	&"boss_angry": {file = "boss_angry.png", frames = 1, fps = 0.0},
 }
 
@@ -30,6 +32,11 @@ const POSES := {
 const PROPS := {
 	&"room": "room.png",
 	&"desk": "desk.png",
+	# The monitor's glass (12×13): a spreadsheet, or a game while the cat plays.
+	&"screen_work": "screen_work.png",
+	&"screen_game": "screen_game.png",
+	# One of the boss's coffee cups in the top strip (11×10).
+	&"hud_cup": "hud_cup.png",
 }
 
 static var _cache := {}
@@ -102,9 +109,9 @@ static func draw(canvas: CanvasItem, pose: StringName, feet: Vector2, time: floa
 
 
 ## Draws a prop from its top-left corner. False if its file is missing.
-static func draw_prop(canvas: CanvasItem, prop: StringName, at: Vector2) -> bool:
+static func draw_prop(canvas: CanvasItem, prop: StringName, at: Vector2, tint := Color.WHITE) -> bool:
 	var tex := null if grey else texture(PROPS[prop])
 	if tex == null:
 		return false
-	canvas.draw_texture(tex, at)
+	canvas.draw_texture(tex, at, tint)
 	return true

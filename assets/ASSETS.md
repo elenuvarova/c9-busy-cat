@@ -18,5 +18,8 @@ Some sprites start as sketches generated with PixelLab and are redrawn by hand. 
 | `assets/sprites/cat_caught.png` | PixelLab `create_image_pro` (references: the cat and the party pose), 1 of 4 candidates | same |
 | `assets/sprites/boss_ear.png` | PixelLab `animate_image` from the back pose, first 3 of 4 frames (the ears go up) | same |
 | `assets/sprites/boss_stretch.png`, `boss_sneeze.png` | PixelLab `animate_image` from the back pose, 6 frames each with the back pose pinned at both ends; the sneeze is the second try | same |
+| `assets/sprites/disco_ball.png` | PixelLab `create_image_pro` (32×32, 1 of 64 candidates, style from `room.png`), `animate_image` 4 frames, cropped to 19×28 | same |
+| `assets/sprites/screen_work.png`, `screen_game.png` | PixelLab `create_image_pro` (16×16, 1 of 64 candidates each), cropped to the monitor glass, 12×13 | same |
+| `assets/sprites/hud_cup.png` | PixelLab `create_image_pro` (16×16, 1 of 64 candidates), steam cropped off, 11×10 | same |
 | `assets/sprites/desk.png` | PixelLab `create_image_pro`, 1 of 4 candidates | same |
 | `assets/sprites/room.png` | PixelLab `create_image_pro`, 320×180, the round 8 scene as reference | same |

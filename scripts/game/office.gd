@@ -124,6 +124,8 @@ func _draw_desk() -> void:
 
 ## What the monitor shows: a game while the cat plays, a spreadsheet otherwise.
 func _draw_screen(screen: Rect2) -> void:
+	if screen == SCREEN and SpriteBook.draw_prop(self, &"screen_game" if run.is_playing() else &"screen_work", screen.position):
+		return
 	if run.is_playing():
 		draw_rect(screen, Style.SCREEN_GAME)
 		var x := screen.position.x + fmod(_clock * 20.0, screen.size.x - 3.0)
@@ -162,12 +164,13 @@ func _draw_cat_shape(c: Vector2) -> void:
 			draw_rect(Rect2(e - Vector2(1, 1), Vector2(2, 2)), Style.INK)
 
 
-## Party props that are not in the cat's sprite yet: the disco ball at x5.
+## Party props that are not in the cat's sprite: the disco ball at ×5.
 func _draw_party() -> void:
 	if not run.is_playing() or run.pot.tier() < 3:
 		return
-	draw_line(Vector2(BALL.x, Hud.HEIGHT), BALL, Style.INK)
-	draw_circle(BALL, 7, Color("#c9d3e0"))
+	if not SpriteBook.draw(self, &"disco_ball", Vector2(BALL.x, Hud.HEIGHT + 28), _clock):
+		draw_line(Vector2(BALL.x, Hud.HEIGHT), BALL, Style.INK)
+		draw_circle(BALL, 7, Color("#c9d3e0"))
 	# At most 2.5 flashes a second (accessibility: no more than 3).
 	if int(_clock * 5.0) % 2 == 0:
 		for k in 4:

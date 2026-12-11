@@ -6,6 +6,8 @@ extends Object
 
 const HEIGHT := 12
 const CUPS_X := 36.0
+## Room per cup: the sprite is 11 wide.
+const CUP_STEP := 12.0
 const BAR := Rect2(214, 4, 48, 4)
 
 
@@ -19,7 +21,7 @@ static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
 		else:
 			canvas.draw_rect(r, Style.PAPER, false, 1.0)
 	for i in tuning.cups:
-		_cup(canvas, Vector2(CUPS_X + i * 8, 3), i < run.boss.cups_left)
+		_cup(canvas, Vector2(CUPS_X + i * CUP_STEP, 1), i < run.boss.cups_left)
 	Style.text(canvas, Vector2(0, 10), run.clock_text(), Style.PAPER, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	var share := clampf(float(run.score) / maxf(tuning.quota, 1.0), 0.0, 1.0)
 	canvas.draw_rect(BAR, Style.SUIT)
@@ -30,6 +32,10 @@ static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
 
 ## A coffee cup, full or drunk.
 static func _cup(canvas: CanvasItem, at: Vector2, full: bool) -> void:
+	# A drunk cup is the same mug, faded.
+	if SpriteBook.draw_prop(canvas, &"hud_cup", at, Color.WHITE if full else Color(1, 1, 1, 0.25)):
+		return
+	at += Vector2(3, 2)
 	var body := Rect2(at, Vector2(5, 6))
 	if full:
 		canvas.draw_rect(body, Style.PAPER)
