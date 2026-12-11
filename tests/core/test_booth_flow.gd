@@ -157,3 +157,27 @@ func test_attract_cycles_title_demo_and_a_board_only_with_scores_today() -> void
 	flow.to_attract()
 	_ticks(tuning.attract_title_time + tuning.attract_demo_time + 0.1)
 	assert_int(flow.attract_phase(100)).is_equal(BoothFlow.AttractPhase.BOARD)
+
+
+func test_only_the_winners_button_spins_the_name() -> void:
+	_to_play(true, true)
+	flow.run_finished(2000, &"clocked_out", 0, 0)
+	_ticks(tuning.result_time + 0.1)
+	assert_int(flow.screen).is_equal(F.NAME)
+	_ticks(0.42, false, true) # the boss's button
+	assert_str(flow.name_text).is_equal("AAA")
+	_ticks(0.42, true, false) # the cat's
+	assert_str(flow.name_text).is_equal("DAA")
+
+
+func test_three_set_letters_save_the_name() -> void:
+	var saved: Array = []
+	flow.name_confirmed.connect(func(side, n, value): saved.append(n))
+	_to_play()
+	flow.run_finished(2000, &"clocked_out", 0, 0)
+	_ticks(tuning.result_time + 0.1)
+	for i in 3:
+		_ticks(0.14, true)
+		_ticks(tuning.name_lock + 0.05)
+	assert_int(flow.screen).is_equal(F.BOARD)
+	assert_array(saved).is_equal(["BBB"])

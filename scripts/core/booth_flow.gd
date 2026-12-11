@@ -30,7 +30,11 @@ var last_cause: StringName = &""
 var last_minutes_left := 0
 ## Which side signs the board on the name screen: &"cat", &"boss" or empty.
 var name_side: StringName = &""
-var name_text := "AAA"
+## The name being spun on the name screen.
+var spin: NameSpin
+var name_text: String:
+	get:
+		return spin.name() if spin != null else "AAA"
 ## The attract screen shows the board by itself; false while the board has
 ## its own window on a second monitor.
 var inline_board := true
@@ -82,7 +86,7 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 		Screen.NAME:
 			var held := cat_held if name_side == &"cat" else boss_held
 			_idle_time = 0.0 if held else _idle_time + delta
-			if _idle_time + _EPS >= _tuning.screen_idle_limit:
+			if spin.tick(delta, held) or _idle_time + _EPS >= _tuning.screen_idle_limit:
 				_finish_name()
 		Screen.BOARD:
 			if cat or boss or screen_time + _EPS >= _tuning.board_time:
@@ -189,5 +193,5 @@ func _show(next: Screen) -> void:
 	_rest = {cat = 0.0, boss = 0.0}
 	_armed = {cat = false, boss = false}
 	if next == Screen.NAME:
-		name_text = "AAA"
+		spin = NameSpin.new(_tuning)
 	screen_changed.emit(screen)

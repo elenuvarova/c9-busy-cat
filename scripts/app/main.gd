@@ -29,7 +29,13 @@ var human_boss: bool:
 	get:
 		return flow.human_boss
 
+## "Press to hold" for the boss's button, for players who cannot hold one
+## (--toggle-boss, or the operator menu): a press holds, the next lets go.
+var boss_toggle := HoldToggle.new()
+
 var _tuning: Tuning
+## The boss's button as read, before the toggle.
+var _boss_raw := false
 var _office: Office
 var _overlay: Node2D
 var _cat_bot: CatBot
@@ -50,6 +56,7 @@ func _ready() -> void:
 	_tuning = load(TUNING_PATH)
 	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
 	demo = demo or "--demo" in args
+	boss_toggle.enabled = "--toggle-boss" in args
 	SpriteBook.grey = "--grey" in args
 	_seed = int(Time.get_unix_time_from_system())
 	for a in args:
@@ -92,6 +99,13 @@ func _peek(what: String) -> void:
 	flow.name_side = &"boss" if what == "name" else &"cat"
 	flow.screen = S.NAME if what == "name" else S.BOARD
 	_mark_name = "TOM"
+	if what == "name":
+		flow.spin = NameSpin.new(_tuning)
+		flow.spin.tick(0.0, false)
+		flow.spin.tick(_tuning.name_step * 3, true)
+		flow.spin.tick(_tuning.name_lock + 0.1, false)
+		flow.spin.tick(_tuning.name_step * 11, true)
+		flow.spin.tick(_tuning.name_lock * 0.5, false)
 
 
 func _process(delta: float) -> void:
@@ -130,9 +144,11 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 			flow.screen_time += dt
 		_overlay.queue_redraw()
 		return
-	flow.tick(dt, cat_held, boss_held)
+	_boss_raw = boss_held
+	var boss_down := boss_toggle.filter(boss_held)
+	flow.tick(dt, cat_held, boss_down)
 	if screen == S.PLAY and run != null:
-		_step_run(dt, cat_held, boss_held)
+		_step_run(dt, cat_held, boss_down)
 	_overlay.queue_redraw()
 
 
@@ -145,6 +161,8 @@ func _step_run(dt: float, cat_held: bool, boss_held: bool) -> void:
 
 
 func _on_screen(next: BoothFlow.Screen) -> void:
+	# A latched hold never carries from one screen into the next.
+	boss_toggle.reset(_boss_raw)
 	match next:
 		S.PLAY:
 			_start()
@@ -262,11 +280,25 @@ func _draw_side(at: Vector2, name: String, verb: String, goal: String, joined: b
 		Style.text(_overlay, at + Vector2(0, 58), tag, Style.ACCENT if joined else Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, W)
 
 
-## The winner signs today's board. (NameSpin arrives in T10.)
+## The winner signs today's board: hold to spin a letter, let go to set it.
 func _draw_name() -> void:
-	_overlay.draw_rect(Rect2(0, 0, 320, 180), Color(0, 0, 0, 0.6))
-	var who := "CAT" if flow.name_side == &"cat" else "BOSS"
-	SpriteBook.draw_frame(_overlay, &"note", Rect2(70, 50, 180, 80))
-	Style.title(_overlay, Vector2(0, 72), "%s OF THE DAY" % who, 8, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
-	Style.title(_overlay, Vector2(0, 100), flow.name_text, 16, Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER, 320)
-	Style.text(_overlay, Vector2(0, 122), "saving in %d" % flow.name_seconds_left(), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	if not SpriteBook.draw_prop(_overlay, &"room", Vector2.ZERO, Color(0.45, 0.45, 0.5)):
+		_overlay.draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
+	var cat := flow.name_side == &"cat"
+	SpriteBook.draw(_overlay, &"cat_party" if cat else &"boss_look", Vector2(282, 180) if cat else Vector2(34, 184), flow.screen_time)
+	SpriteBook.draw_frame(_overlay, &"note", Rect2(70, 30, 180, 112))
+	Style.title(_overlay, Vector2(0, 50), "%s OF THE DAY" % ("CAT" if cat else "BOSS"), 8, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	Style.text(_overlay, Vector2(0, 62), "sign the board", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	var spin := flow.spin
+	var name := flow.name_text
+	for i in NameSpin.SLOTS:
+		var x := 124 + i * 26
+		var current := i == spin.slot
+		Style.title(_overlay, Vector2(x, 96), name[i], 16, Style.ACCENT if current else Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 20)
+		if current:
+			_overlay.draw_rect(Rect2(x + 2, 100, 16, 2), Style.ACCENT)
+			var p := spin.lock_progress()
+			if p > 0.0:
+				_overlay.draw_rect(Rect2(x + 2, 104, 16 * p, 2), Style.CALM)
+	Style.text(_overlay, Vector2(0, 122), "HOLD = spin the letter", Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	Style.text(_overlay, Vector2(0, 134), "let go = set  (%d)" % flow.name_seconds_left(), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)

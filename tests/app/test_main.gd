@@ -156,3 +156,13 @@ func test_the_log_records_the_mode_and_winner() -> void:
 	_ticks(70.0, true)
 	var lines := FileAccess.get_file_as_string(LOG).strip_edges().split("\n")
 	assert_str(lines[1]).contains(",cat_vs_bot,")
+
+
+func test_with_toggle_hold_one_press_keeps_the_boss_looking() -> void:
+	main.boss_toggle.enabled = true
+	main.tick(DT, false, true)
+	_ticks(3.1, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
+	main.tick(DT, false, true) # one press: the boss holds
+	_ticks(1.2, false)
+	assert_int(main.run.boss.phase).is_equal(BossMove.Phase.LOOK)

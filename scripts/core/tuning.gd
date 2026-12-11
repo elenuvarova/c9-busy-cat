@@ -73,6 +73,10 @@ extends Resource
 @export var join_wait: float = 3.0
 ## Seconds before a quiet name screen saves the letters shown.
 @export var screen_idle_limit: float = 15.0
+## Name entry: a held button steps the letter this often (s).
+@export var name_step: float = 0.14
+## Name entry: a letter is set after the button has been up this long (s).
+@export var name_lock: float = 1.2
 ## Longest the timesheet is shown.
 @export var result_time: float = 6.0
 ## Longest the board is shown.
