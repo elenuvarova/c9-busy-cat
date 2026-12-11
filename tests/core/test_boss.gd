@@ -33,6 +33,7 @@ func test_a_short_press_is_a_fake_and_costs_no_cup() -> void:
 	assert_int(boss.phase).is_equal(P.AWAY)
 	assert_array(phases).not_contains([P.TURN, P.LOOK])
 	assert_int(boss.cups_left).is_equal(tuning.cups)
+	assert_int(boss.fakes).is_equal(1)
 
 
 func test_a_long_press_turns_then_looks_and_costs_a_cup() -> void:

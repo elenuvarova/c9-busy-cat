@@ -11,12 +11,16 @@ const DIR := "res://assets/sprites/"
 const POSES := {
 	&"cat_work": {file = "cat_work.png", frames = 2, fps = 4.0},
 	&"cat_party": {file = "cat_party.png", frames = 8, fps = 10.0},
-	# Until batch 1 of the art: the lower tiers and the catch borrow the party loop.
-	&"cat_phone": {stand_in = &"cat_party"},
-	&"cat_joystick": {stand_in = &"cat_party"},
-	&"cat_zone": {stand_in = &"cat_party"},
-	&"cat_caught": {stand_in = &"cat_party"},
+	# While playing, the loops advance one frame per tap (Office), not by fps.
+	&"cat_phone": {file = "cat_phone.png", frames = 4, fps = 8.0},
+	&"cat_joystick": {file = "cat_joystick.png", frames = 4, fps = 8.0},
+	&"cat_zone": {file = "cat_zone.png", frames = 4, fps = 8.0},
+	&"cat_caught": {file = "cat_caught.png", frames = 1, fps = 0.0},
 	&"boss_back": {file = "boss_back.png", frames = 4, fps = 4.0},
+	# HINT and FAKE: the frame follows how far through the phase he is.
+	&"boss_ear": {file = "boss_ear.png", frames = 3, fps = 0.0},
+	&"boss_stretch": {file = "boss_stretch.png", frames = 7, fps = 0.0},
+	&"boss_sneeze": {file = "boss_sneeze.png", frames = 7, fps = 0.0},
 	&"boss_turn": {file = "boss_turn.png", frames = 7, fps = 0.0},
 	&"boss_look": {file = "boss_look.png", frames = 1, fps = 0.0},
 	&"boss_angry": {file = "boss_angry.png", frames = 1, fps = 0.0},

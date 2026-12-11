@@ -14,5 +14,9 @@ Some sprites start as sketches generated with PixelLab and are redrawn by hand. 
 | `assets/sprites/boss_turn.png` | PixelLab `animate_image`, 6 frames from the back pose to the round 8 front view (`dog-0`), plus the start frame | same |
 | `assets/sprites/boss_look.png` | last frame of `boss_turn.png` | same |
 | `assets/sprites/boss_angry.png` | PixelLab round 8 bulldog (`dog-3`, pointing and shouting), mirrored and moved onto the boss's floor row | same |
+| `assets/sprites/cat_phone.png`, `cat_joystick.png`, `cat_zone.png` | PixelLab `create_image_pro` key pose (references: Elena's picked cat and the work pose), 1 of 4 candidates each, then `animate_image` (4 frames, key pinned as first and last); moved onto the party loop's floor row | same |
+| `assets/sprites/cat_caught.png` | PixelLab `create_image_pro` (references: the cat and the party pose), 1 of 4 candidates | same |
+| `assets/sprites/boss_ear.png` | PixelLab `animate_image` from the back pose, first 3 of 4 frames (the ears go up) | same |
+| `assets/sprites/boss_stretch.png`, `boss_sneeze.png` | PixelLab `animate_image` from the back pose, 6 frames each with the back pose pinned at both ends; the sneeze is the second try | same |
 | `assets/sprites/desk.png` | PixelLab `create_image_pro`, 1 of 4 candidates | same |
 | `assets/sprites/room.png` | PixelLab `create_image_pro`, 320×180, the round 8 scene as reference | same |

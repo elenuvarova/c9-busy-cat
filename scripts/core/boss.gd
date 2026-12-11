@@ -17,6 +17,8 @@ var cups_left: int
 ## Looks begun today, and turns called off before the look.
 var looks := 0
 var called_off := 0
+## Fakes made today (the pose alternates on it).
+var fakes := 0
 
 var _tuning: Tuning
 var _was_down := false
@@ -47,6 +49,7 @@ func step(dt: float, down: bool) -> void:
 			if not down:
 				if _fake_cool <= 0.0:
 					_fake_cool = _tuning.fake_cooldown
+					fakes += 1
 					_enter(P.FAKE)
 				else:
 					_enter(P.AWAY)
@@ -103,6 +106,14 @@ func tell_progress() -> float:
 		P.LOOK:
 			return 1.0
 	return 0.0
+
+
+## How far through a HINT or a FAKE he is, 0..1; else 0.
+func act_progress() -> float:
+	if phase != P.HINT and phase != P.FAKE:
+		return 0.0
+	var total := phase_time + phase_left()
+	return clampf(phase_time / total, 0.0, 1.0) if total > 0.0 else 0.0
 
 
 ## Seconds left in the current timed phase, or -1 when it waits on the button.

@@ -74,3 +74,21 @@ func test_a_whole_day_only_ever_asks_for_known_poses() -> void:
 		run.step(0.05, cat.decide(run, 0.05), boss.decide(run, 0.05))
 		assert_bool(SpriteBook.has_pose(Poses.cat(run))).is_true()
 		assert_bool(SpriteBook.has_pose(Poses.boss(run).pose)).is_true()
+
+
+func test_the_hint_shows_the_ear_twitch_through_the_hint() -> void:
+	_set_boss(P.HINT, 0.0)
+	assert_dict(Poses.boss(run)).is_equal({pose = &"boss_ear", progress = 0.0})
+	_set_boss(P.HINT, tuning.hint_time / 2.0)
+	assert_float(Poses.boss(run).progress).is_equal_approx(0.5, 0.001)
+
+
+func test_fakes_take_turns_between_a_stretch_and_a_sneeze() -> void:
+	_set_boss(P.FAKE, tuning.fake_time / 2.0)
+	run.boss.fakes = 1
+	assert_dict(Poses.boss(run)).is_equal({pose = &"boss_stretch", progress = 0.5})
+	run.boss.fakes = 2
+	assert_str(Poses.boss(run).pose).is_equal("boss_sneeze")
+	run.boss.fakes = 3
+	assert_str(Poses.boss(run).pose).is_equal("boss_stretch")
+

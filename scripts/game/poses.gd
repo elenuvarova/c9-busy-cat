@@ -29,6 +29,12 @@ static func boss(run: Run) -> Dictionary:
 			return {pose = &"boss_turn", progress = b.tell_progress()}
 		P.RETURN:
 			return {pose = &"boss_turn", progress = 1.0 - b.tell_progress()}
+		P.HINT:
+			return {pose = &"boss_ear", progress = b.act_progress()}
+		P.FAKE:
+			# Alternate the fakes, so the same bluff does not read the same twice.
+			var fake := &"boss_stretch" if b.fakes % 2 == 1 else &"boss_sneeze"
+			return {pose = fake, progress = b.act_progress()}
 		P.LOOK:
 			return {pose = &"boss_look", progress = -1.0}
 		P.LECTURE:
