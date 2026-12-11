@@ -10,7 +10,7 @@ const CUPS_X := 36.0
 const WARN_STEP := 11.0
 ## Room per cup: the sprite is 11 wide.
 const CUP_STEP := 12.0
-const BAR := Rect2(214, 4, 48, 4)
+const BAR := Rect2(200, 4, 48, 4)
 
 
 static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:

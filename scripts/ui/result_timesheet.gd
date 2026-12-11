@@ -4,6 +4,10 @@ extends Object
 ## verdict stamp.
 
 
+## Pale ruled lines under each row of the sheet.
+const RULE := Color(0.6, 0.72, 0.85, 0.6)
+
+
 ## The big line at the top: who won, and how.
 static func headline(run: Run, cause: StringName) -> String:
 	match cause:
@@ -45,18 +49,32 @@ static func lines(run: Run) -> Array[String]:
 
 
 static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool, mode: StringName = &"demo") -> void:
-	canvas.draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
-	var sheet := Rect2(16, 8, 288, 164)
-	canvas.draw_rect(sheet, Style.PAPER)
-	canvas.draw_rect(sheet, Style.INK, false, 2.0)
 	var cat_won := run.winner == &"cat"
+	# The office behind, dimmed; the sheet on top; the winner peeking in at the corner.
+	if not SpriteBook.draw_prop(canvas, &"room", Vector2.ZERO, Color(0.55, 0.55, 0.6)):
+		canvas.draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
+	var sheet := Rect2(16, 8, 288, 164)
+	if not SpriteBook.draw_frame(canvas, &"timesheet", sheet):
+		canvas.draw_rect(sheet, Style.PAPER)
+		canvas.draw_rect(sheet, Style.INK, false, 2.0)
 	Style.title(canvas, Vector2(28, 26), headline(run, cause), 8, Style.ACCENT if cat_won else Style.DANGER)
 	Style.text(canvas, Vector2(28, 40), "TIMESHEET  -  " + players(mode), Style.CALM)
 	var y := 56.0
 	for line in lines(run):
+		canvas.draw_line(Vector2(24, y + 3), Vector2(sheet.end.x - 6, y + 3), RULE)
 		Style.text(canvas, Vector2(28, y), line)
 		y += 13.0
+	if run.winner == &"cat":
+		SpriteBook.draw(canvas, &"cat_party", Vector2(268, 178), Time.get_ticks_msec() / 1000.0)
+	elif run.winner == &"boss":
+		SpriteBook.draw(canvas, &"boss_angry", Vector2(262, 196), 0.0)
+	# The verdict is stamped across the sheet.
 	var verdict := DayStats.verdict(run.score, cause, run.fired_hour, run.tuning)
-	Style.text(canvas, Vector2(28, y + 4), verdict, Style.ACCENT if cat_won else Style.DANGER)
+	var ink := Style.ACCENT if cat_won else Style.DANGER
+	var w := Style.small().get_string_size(verdict, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	canvas.draw_set_transform(Vector2(28 + w / 2.0 + 6, y + 8), -0.06)
+	SpriteBook.draw_frame(canvas, &"stamp", Rect2(-w / 2.0 - 7, -13, w + 14, 19))
+	Style.text(canvas, Vector2(-w / 2.0, 0), verdict, ink)
+	canvas.draw_set_transform(Vector2.ZERO)
 	if prompt:
 		Style.text(canvas, Vector2(0, 166), "PRESS FOR A REMATCH", Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)

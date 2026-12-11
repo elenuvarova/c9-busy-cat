@@ -57,6 +57,9 @@ const FRAMES := {
 	&"note": {file = "note.png", margin = Vector4i(3, 3, 3, 3)},
 	# Red rubber stamp for warnings (27×18).
 	&"stamp": {file = "stamp.png", margin = Vector4i(6, 6, 6, 6)},
+	# The end-of-day timesheet (21×24): red margin on the left, folded corner at the
+	# bottom right; the ruled lines are drawn under the text, one per row.
+	&"timesheet": {file = "timesheet.png", margin = Vector4i(5, 3, 3, 6)},
 }
 
 static var _cache := {}
