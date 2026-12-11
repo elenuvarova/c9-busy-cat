@@ -165,4 +165,21 @@ func test_with_toggle_hold_one_press_keeps_the_boss_looking() -> void:
 	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
 	main.tick(DT, false, true) # one press: the boss holds
 	_ticks(1.2, false)
-	assert_int(main.run.boss.phase).is_equal(BossMove.Phase.LOOK)
+	assert_int(main.run.boss.looks).is_equal(1) # the bot cat may be caught, so not the phase
+
+
+func test_attract_plays_a_demo_day_that_is_never_logged() -> void:
+	var tuning := Tuning.new()
+	_ticks(tuning.attract_title_time + 4.0, false)
+	assert_int(main.flow.attract_phase()).is_equal(BoothFlow.AttractPhase.DEMO)
+	assert_object(main.run).is_not_null()
+	assert_int(main.run.strikes).is_equal(1)
+	assert_bool(FileAccess.file_exists(LOG)).is_false()
+
+
+func test_a_press_during_the_demo_starts_a_fresh_real_day() -> void:
+	_ticks(Tuning.new().attract_title_time + 4.0, false)
+	main.tick(DT, true, true)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
+	assert_int(main.run.strikes).is_equal(0)
+	assert_float(main.run.elapsed).is_less(0.1)

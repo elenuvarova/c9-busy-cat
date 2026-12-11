@@ -39,6 +39,8 @@ var _boss_raw := false
 var _office: Office
 var _overlay: Node2D
 var _cat_bot: CatBot
+## Drives both sides of the attract demo day (null outside it).
+var _demo_script: DemoScript
 var _boss_bot: BossBot
 var _cause := &""
 var _mark_name := ""
@@ -149,7 +151,21 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 	flow.tick(dt, cat_held, boss_down)
 	if screen == S.PLAY and run != null:
 		_step_run(dt, cat_held, boss_down)
+	elif screen == S.ATTRACT:
+		_tick_attract(dt)
 	_overlay.queue_redraw()
+
+
+## The demo day runs only while the attract shows it, fresh each time.
+func _tick_attract(dt: float) -> void:
+	var showing := flow.attract_phase(cats.today_start()) == BoothFlow.AttractPhase.DEMO
+	if showing and _demo_script == null:
+		_start(true)
+	elif not showing and _demo_script != null:
+		_clear_run()
+	if _demo_script != null:
+		var press := _demo_script.decide(run, dt)
+		run.step(dt, press.x > 0.5, press.y > 0.5)
 
 
 func _step_run(dt: float, cat_held: bool, boss_held: bool) -> void:
@@ -177,23 +193,29 @@ func _clear_run() -> void:
 		_office.queue_free()
 		_office = null
 	run = null
+	_demo_script = null
 	_cat_bot = null
 	_boss_bot = null
 
 
-func _start() -> void:
+## A real day, or (attract_demo) the scripted demo day, which is never logged.
+func _start(attract_demo := false) -> void:
 	_clear_run()
 	_seed += 1
 	run = Run.new(_tuning)
-	run.finished.connect(_on_finished)
+	if attract_demo:
+		_demo_script = DemoScript.new()
+	else:
+		run.finished.connect(_on_finished)
 	_cat_bot = CatBot.new(_seed, _cat_skill)
 	_boss_bot = BossBot.new(_seed, _boss_skill)
 	_office = Office.new()
 	add_child(_office)
 	move_child(_office, 0)
 	_office.setup(run, _seed)
-	_office.bot_cat = not human_cat
-	_office.bot_boss = not human_boss
+	# The demo has its own strip; no "bot, press to play" tags over it.
+	_office.bot_cat = not human_cat and not attract_demo
+	_office.bot_boss = not human_boss and not attract_demo
 
 
 func _on_finished(score: int, cause: StringName) -> void:
@@ -228,10 +250,13 @@ func mode() -> StringName:
 func _draw_overlay() -> void:
 	match screen:
 		S.ATTRACT:
-			if flow.attract_phase(cats.today_start()) == BoothFlow.AttractPhase.BOARD:
-				DayBoard.paint(_overlay, cats.table, bosses.table, cats.today_start())
-			else:
-				_draw_title()
+			match flow.attract_phase(cats.today_start()):
+				BoothFlow.AttractPhase.BOARD:
+					DayBoard.paint(_overlay, cats.table, bosses.table, cats.today_start())
+				BoothFlow.AttractPhase.DEMO:
+					_draw_demo()
+				_:
+					_draw_title()
 		S.JOIN:
 			_draw_title()
 		S.RESULT:
@@ -302,3 +327,16 @@ func _draw_name() -> void:
 				_overlay.draw_rect(Rect2(x + 2, 104, 16 * p, 2), Style.CALM)
 	Style.text(_overlay, Vector2(0, 122), "HOLD = spin the letter", Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	Style.text(_overlay, Vector2(0, 134), "let go = set  (%d)" % flow.name_seconds_left(), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+
+
+## Over the demo day: what is happening, and how to join.
+func _draw_demo() -> void:
+	if run == null:
+		return
+	var blink := int(flow.screen_time * 2.0) % 2 == 0
+	SpriteBook.draw_frame(_overlay, &"note", Rect2(96, 2, 128, 14))
+	Style.text(_overlay, Vector2(0, 12), "DEMO - press to play" if blink else "DEMO", Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	var line := DemoScript.caption(run.boss.phase, run.pot.mult())
+	var w := Style.small().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14
+	SpriteBook.draw_frame(_overlay, &"stamp" if run.boss.phase == BossMove.Phase.LOOK else &"note", Rect2(160 - w / 2, 158, w, 16))
+	Style.text(_overlay, Vector2(0, 169), line, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
