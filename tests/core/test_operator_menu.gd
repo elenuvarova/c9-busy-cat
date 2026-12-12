@@ -59,7 +59,7 @@ func test_every_item_has_a_row() -> void:
 func test_hidden_items_are_skipped_and_not_shown() -> void:
 	var m := _menu()
 	m.hidden = [OperatorMenu.Item.SCREEN, OperatorMenu.Item.FULLSCREEN]
-	m.selected = OperatorMenu.Item.DAY
+	m.selected = OperatorMenu.Item.MUSIC
 	m.tick(Vector2.DOWN, false)
 	assert_int(m.selected).is_equal(OperatorMenu.Item.RESET)
 	assert_int(m.shown().size()).is_equal(OperatorMenu.Item.size() - 2)
@@ -70,3 +70,14 @@ func test_a_select_key_down_when_the_menu_opens_selects_nothing() -> void:
 	m.swallow_press()
 	assert_str(String(m.tick(Vector2.ZERO, true))).is_equal("")
 	assert_bool(m.config.toggle_boss).is_false()
+
+
+func test_volume_steps_by_tenths_and_music_toggles() -> void:
+	var m := _menu()
+	m.selected = OperatorMenu.Item.VOLUME
+	m.tick(Vector2.RIGHT, false)
+	assert_float(m.config.volume).is_equal_approx(0.9, 0.001)
+	m.selected = OperatorMenu.Item.MUSIC
+	m.tick(Vector2.ZERO, false)
+	m.tick(Vector2.ZERO, true)
+	assert_bool(m.config.music).is_false()

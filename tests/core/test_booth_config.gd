@@ -79,3 +79,15 @@ func test_window_mode_only_changes_in_desktop_builds() -> void:
 	assert_int(BoothConfig.window_mode(false, true, false)).is_equal(windowed)
 	assert_int(BoothConfig.window_mode(true, false, false)).is_equal(-1)
 	assert_int(BoothConfig.window_mode(true, true, true)).is_equal(-1)
+
+
+func test_volume_and_music_survive_a_save() -> void:
+	var path := "user://test_booth_sound.cfg"
+	var c := BoothConfig.new()
+	c.volume = 0.3
+	c.music = false
+	c.save(path)
+	var back := BoothConfig.load_from(path)
+	assert_float(back.volume).is_equal_approx(0.3, 0.001)
+	assert_bool(back.music).is_false()
+	DirAccess.remove_absolute(path)

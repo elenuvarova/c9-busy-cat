@@ -24,6 +24,8 @@ var booth: BoothConfig
 ## Today's boards on a second monitor, when there is one.
 var board: Booth
 var cats: Scores
+## Effects and the party music; the attract demo stays silent.
+var sound: Sound
 var bosses: Scores
 var screen: BoothFlow.Screen:
 	get:
@@ -60,6 +62,7 @@ var _points := {}
 var _seed := 0
 ## Bot levels; --cat=novice|calm|expert and --boss=weak|average|strong set them
 ## (handy for checking a moment, such as the ×5 party, in the demo).
+var _cues: SoundCues
 var _cat_skill := &"calm"
 var _boss_skill := &"average"
 
@@ -83,6 +86,9 @@ func _ready() -> void:
 			_cat_skill = StringName(a.trim_prefix("--cat="))
 		if a.begins_with("--boss=") and StringName(a.trim_prefix("--boss=")) in BossBot.SKILLS:
 			_boss_skill = StringName(a.trim_prefix("--boss="))
+	sound = Sound.new()
+	sound.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(sound)
 	booth = BoothConfig.load_from(booth_path)
 	_apply_booth()
 	cats = Scores.new()
@@ -237,6 +243,9 @@ func menu_select(item: OperatorMenu.Item) -> void:
 func _apply_booth() -> void:
 	boss_toggle.enabled = booth.toggle_boss or _toggle_flag
 	_tuning.day_length = booth.day_length
+	if sound != null:
+		sound.volume = booth.volume
+		sound.music_enabled = booth.music
 	_apply_window()
 
 
@@ -273,6 +282,8 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 	flow.tick(dt, cat_held, boss_down)
 	if screen == S.PLAY and run != null:
 		_step_run(dt, cat_held, boss_down)
+		if run != null: # a day that just ended may have gone back to attract
+			sound.mix(run.is_playing(), run.pot.tier())
 	elif screen == S.ATTRACT:
 		_tick_attract(dt)
 	board.live_score = run.score if screen == S.PLAY and run != null else -1
@@ -303,6 +314,9 @@ func _step_run(dt: float, cat_held: bool, boss_held: bool) -> void:
 func _on_screen(next: BoothFlow.Screen) -> void:
 	# A latched hold never carries from one screen into the next.
 	boss_toggle.reset(_boss_raw)
+	sound.music(next == S.PLAY and not demo)
+	if next == S.PLAY and not demo:
+		sound.play(&"confirm")
 	match next:
 		S.PLAY:
 			_start()
@@ -317,6 +331,7 @@ func _clear_run() -> void:
 		_office.queue_free()
 		_office = null
 	run = null
+	_cues = null
 	_demo_script = null
 	_cat_bot = null
 	_boss_bot = null
@@ -331,6 +346,8 @@ func _start(attract_demo := false) -> void:
 		_demo_script = DemoScript.new()
 	else:
 		run.finished.connect(_on_finished)
+		if not demo:
+			_cues = SoundCues.new(run, sound.play)
 	_cat_bot = CatBot.new(_seed, _cat_skill)
 	_boss_bot = BossBot.new(_seed, _boss_skill)
 	_office = Office.new()
@@ -360,6 +377,7 @@ static func minutes_left(day: Run) -> int:
 
 func _on_name(side: StringName, name: String, value: int) -> void:
 	_mark_name = ScoreTable.clean_name(name)
+	sound.play(&"confirm")
 	(cats if side == &"cat" else bosses).submit(name, value)
 
 

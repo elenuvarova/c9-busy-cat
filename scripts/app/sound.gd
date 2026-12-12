@@ -1,0 +1,140 @@
+class_name Sound
+extends Node
+## Sound effects and music, adapted from Quack. A small pool of players lets
+## effects overlap. The music is one party loop in two mixes, full and muffled,
+## started together and kept in sync; only their volumes change (no bus
+## effects, which the web build lacks). Missing files are skipped, so the game
+## runs silently without assets and in tests.
+
+const SFX_DIR := "res://assets/audio/sfx/"
+const MUSIC_FULL := "res://assets/audio/music/party.mp3"
+const MUSIC_MUFFLED := "res://assets/audio/music/party_muffled.mp3"
+const POOL := 8
+const SFX_DB := -4.0
+## Music while the cat works: the muffled mix, as if from its headphones.
+const MUSIC_DB := -14.0
+## Each fun tier turns the full mix up this much.
+const TIER_DB := 2.0
+const SILENT_DB := -80.0
+## Seconds for a mix change to fade.
+const FADE := 0.15
+
+var _players: Array[AudioStreamPlayer] = []
+var _next := 0
+var _streams := {}
+var _full: AudioStreamPlayer
+var _muffled: AudioStreamPlayer
+var _want_full := SILENT_DB
+var _want_muffled := MUSIC_DB
+## Master volume 0..1, from the operator menu.
+var volume := 1.0:
+	set(value):
+		volume = clampf(value, 0.0, 1.0)
+		AudioServer.set_bus_volume_db(0, volume_db(volume))
+## Names played, newest last; tests read it.
+var played: Array[StringName] = []
+var music_enabled := true:
+	set(value):
+		music_enabled = value
+		if not value:
+			music(false)
+
+
+static func volume_db(v: float) -> float:
+	return SILENT_DB if v <= 0.001 else linear_to_db(v)
+
+
+func _ready() -> void:
+	for i in POOL:
+		var p := AudioStreamPlayer.new()
+		p.volume_db = SFX_DB
+		add_child(p)
+		_players.append(p)
+	# Load every effect now: no hitch on a first play, and memory stays flat.
+	for f in DirAccess.get_files_at(SFX_DIR):
+		if f.ends_with(".wav") or f.ends_with(".wav.import"):
+			_stream(StringName(f.get_slice(".", 0)))
+	_full = _music_player(MUSIC_FULL)
+	_muffled = _music_player(MUSIC_MUFFLED)
+
+
+func _music_player(path: String) -> AudioStreamPlayer:
+	var p := AudioStreamPlayer.new()
+	p.volume_db = SILENT_DB
+	if ResourceLoader.exists(path):
+		var s: AudioStream = load(path)
+		if s is AudioStreamMP3:
+			s = s.duplicate()
+			s.loop = true
+		p.stream = s
+	add_child(p)
+	return p
+
+
+func play(sfx: StringName, pitch := 1.0) -> void:
+	played.append(sfx)
+	if played.size() > 64:
+		played.pop_front()
+	var stream := _stream(sfx)
+	if stream == null or _players.is_empty():
+		return
+	var p := _players[_next]
+	_next = (_next + 1) % _players.size()
+	p.stream = stream
+	p.pitch_scale = clampf(pitch, 0.5, 2.0)
+	p.play()
+
+
+## Starts or stops both mixes together, from the start of the loop.
+func music(on: bool) -> void:
+	if _full == null:
+		return
+	if not on or not music_enabled:
+		_full.stop()
+		_muffled.stop()
+		return
+	if _full.playing:
+		return
+	mix(false, 0)
+	_full.volume_db = _want_full
+	_muffled.volume_db = _want_muffled
+	if _full.stream != null and _muffled.stream != null:
+		_full.play()
+		_muffled.play()
+
+
+func music_playing() -> bool:
+	return _full != null and _full.playing
+
+
+## Which mix is heard: the full one while the cat plays (louder per tier),
+## else the muffled one.
+func mix(playing: bool, tier: int) -> void:
+	_want_full = MUSIC_DB + 6.0 + TIER_DB * tier if playing else SILENT_DB
+	_want_muffled = SILENT_DB if playing else MUSIC_DB
+
+
+func full_level() -> float:
+	return _want_full
+
+
+func muffled_level() -> float:
+	return _want_muffled
+
+
+func _process(delta: float) -> void:
+	if _full == null or not _full.playing:
+		return
+	var k := clampf(delta / FADE, 0.0, 1.0)
+	_full.volume_db = lerpf(_full.volume_db, _want_full, k)
+	_muffled.volume_db = lerpf(_muffled.volume_db, _want_muffled, k)
+	# Keep the muffled mix on the full one's beat.
+	if absf(_muffled.get_playback_position() - _full.get_playback_position()) > 0.05:
+		_muffled.seek(_full.get_playback_position())
+
+
+func _stream(sfx: StringName) -> AudioStream:
+	if not _streams.has(sfx):
+		var path := SFX_DIR + String(sfx) + ".wav"
+		_streams[sfx] = load(path) if ResourceLoader.exists(path) else null
+	return _streams[sfx]

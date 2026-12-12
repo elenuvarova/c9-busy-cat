@@ -2,8 +2,7 @@ class_name BoothConfig
 extends RefCounted
 ## Booth operator settings, saved to user://booth.cfg. Plain data: no nodes,
 ## so it is easy to test. A missing or broken file gives the defaults.
-## Adapted from Quack; volume, music and shake wait until the game has sound
-## and shake.
+## Adapted from Quack.
 
 const PATH := "user://booth.cfg"
 ## Workday lengths the operator can pick (s, 09:00 to 18:00).
@@ -13,6 +12,9 @@ const DEFAULT_DAY := 60.0
 ## "Press to hold" on the boss's button, for players who cannot hold one.
 var toggle_boss := false
 var day_length := DEFAULT_DAY
+## Master volume, 0..1 in steps of 0.1.
+var volume := 0.8
+var music := true
 ## Which monitor the game window uses (desktop only).
 var screen := 0
 ## Full screen in exported desktop builds, so the booth shows no window frame.
@@ -26,6 +28,10 @@ func step_day_length(direction: int) -> void:
 	day_length = DAY_LENGTHS[clampi(i + signi(direction), 0, DAY_LENGTHS.size() - 1)]
 
 
+func step_volume(direction: int) -> void:
+	volume = clampf(snappedf(volume + 0.1 * signi(direction), 0.1), 0.0, 1.0)
+
+
 func step_screen(direction: int, screen_count: int) -> void:
 	screen = clampi(screen + signi(direction), 0, maxi(screen_count - 1, 0))
 
@@ -34,6 +40,8 @@ func save(path := PATH) -> Error:
 	var f := ConfigFile.new()
 	f.set_value("booth", "toggle_boss", toggle_boss)
 	f.set_value("booth", "day_length", day_length)
+	f.set_value("booth", "volume", volume)
+	f.set_value("booth", "music", music)
 	f.set_value("booth", "screen", screen)
 	f.set_value("booth", "fullscreen", fullscreen)
 	return f.save(path)
@@ -49,6 +57,8 @@ static func load_from(path := PATH) -> BoothConfig:
 	c.toggle_boss = _flag(f.get_value("booth", "toggle_boss", c.toggle_boss), c.toggle_boss)
 	var day := _num(f.get_value("booth", "day_length", c.day_length), c.day_length)
 	c.day_length = day if DAY_LENGTHS.has(day) else DEFAULT_DAY
+	c.volume = clampf(_num(f.get_value("booth", "volume", c.volume), c.volume), 0.0, 1.0)
+	c.music = _flag(f.get_value("booth", "music", c.music), c.music)
 	c.screen = maxi(int(_num(f.get_value("booth", "screen", c.screen), c.screen)), 0)
 	c.fullscreen = _flag(f.get_value("booth", "fullscreen", c.fullscreen), c.fullscreen)
 	return c

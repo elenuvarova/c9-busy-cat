@@ -256,3 +256,26 @@ func test_the_board_hears_the_fun_of_the_day_being_played() -> void:
 	main.run.score = 321
 	main.tick(DT, false, false)
 	assert_int(main.board.live_score).is_equal(321)
+
+
+func test_the_attract_demo_makes_no_sound() -> void:
+	_ticks(Tuning.new().attract_title_time + 4.0, false)
+	assert_int(main.run.strikes).is_equal(1)
+	assert_array(main.sound.played).is_empty()
+	assert_bool(main.sound.music_playing()).is_false()
+
+
+func test_a_real_day_sounds_and_plays_music() -> void:
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	assert_bool(main.sound.music_playing()).is_true()
+	main.tick(DT, true, false)
+	assert_array(main.sound.played).contains([&"tap"])
+
+
+func test_the_menu_volume_reaches_the_sound() -> void:
+	main.booth.volume = 0.3
+	main.booth.music = false
+	main.call("_apply_booth")
+	assert_float(main.sound.volume).is_equal_approx(0.3, 0.001)
+	assert_bool(main.sound.music_enabled).is_false()

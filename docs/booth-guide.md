@@ -27,6 +27,8 @@ Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and ri
 |---|---|
 | Boss button | "hold" (default), or "press = hold": one press holds the boss's button, the next lets go, for players who cannot hold a button. Works on the name screen too. |
 | Workday | 0:45, 1:00 (default), 1:15 or 1:30, from the next day on. Shorter days move a long queue faster. |
+| Volume | 0–100 % in steps of 10 (default 80 %). The attract demo is always silent; sound starts with a real day. |
+| Music | on (default) or off. Effects stay on. |
 | Display | Which monitor the game uses, when more than one is connected. |
 | Fullscreen | On by default. Off gives a window, e.g. to reach the desktop. |
 | Reset boards | Clears both boards. Press twice to confirm. |
