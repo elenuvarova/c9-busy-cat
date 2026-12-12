@@ -17,6 +17,8 @@ const WORK_POSES: Array[String] = [
 const WORK_SPRITES := {
 	"shuffles papers": &"cat_papers",
 	"sips WORLD'S OKAYEST EMPLOYEE": &"cat_mug",
+	"studies fish sales": &"cat_fish",
+	"asleep, painted-on eyes": &"cat_sleep",
 }
 const NOTHING_SEEN: Array[String] = ["Hm.", "Good.", "Synergy.", "Circle back.", "Per my last email.", "Let's take this offline."]
 const CAUGHT_LINES: Array[String] = ["Is that a phone?", "Is that a joystick?", "Are those MY snacks?", "Is that... a disco ball?"]

@@ -105,6 +105,11 @@ func test_the_mug_and_the_papers_have_their_own_art() -> void:
 	assert_str(Gags.work_sprite("types furiously")).is_equal("cat_work")
 
 
+func test_the_fish_report_and_the_nap_have_their_own_art() -> void:
+	assert_str(Gags.work_sprite("studies fish sales")).is_equal("cat_fish")
+	assert_str(Gags.work_sprite("asleep, painted-on eyes")).is_equal("cat_sleep")
+
+
 func test_the_look_and_the_lecture_are_loops_on_the_clock() -> void:
 	for pose: StringName in [&"boss_look", &"boss_angry"]:
 		var row: Dictionary = SpriteBook.POSES[pose]

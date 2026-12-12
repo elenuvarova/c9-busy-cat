@@ -13,6 +13,9 @@ const POSES := {
 	# Two of the work captions have their own loops: a slow sip, a paper tap.
 	&"cat_mug": {file = "cat_mug.png", frames = 4, fps = 3.0},
 	&"cat_papers": {file = "cat_papers.png", frames = 4, fps = 4.0},
+	&"cat_fish": {file = "cat_fish.png", frames = 4, fps = 3.0},
+	# A slow breath: he is asleep behind his painted-on eyes.
+	&"cat_sleep": {file = "cat_sleep.png", frames = 4, fps = 2.0},
 	&"cat_party": {file = "cat_party.png", frames = 8, fps = 10.0},
 	# While playing, the loops advance one frame per tap (Office), not by fps.
 	&"cat_phone": {file = "cat_phone.png", frames = 4, fps = 8.0},
