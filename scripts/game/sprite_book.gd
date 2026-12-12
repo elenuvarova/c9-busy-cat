@@ -16,6 +16,10 @@ const POSES := {
 	&"cat_fish": {file = "cat_fish.png", frames = 4, fps = 3.0},
 	# A slow breath: he is asleep behind his painted-on eyes.
 	&"cat_sleep": {file = "cat_sleep.png", frames = 4, fps = 2.0},
+	# Handset to the ear, nodding along (painted by tools/draw_extra_poses.py).
+	&"cat_call": {file = "cat_call.png", frames = 4, fps = 3.0},
+	# Fired: shuffles out with a box, a cactus and the goldfish.
+	&"cat_box": {file = "cat_box.png", frames = 4, fps = 6.0},
 	&"cat_party": {file = "cat_party.png", frames = 8, fps = 10.0},
 	# While playing, the loops advance one frame per tap (Office), not by fps.
 	&"cat_phone": {file = "cat_phone.png", frames = 4, fps = 8.0},

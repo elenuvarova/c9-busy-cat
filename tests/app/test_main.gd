@@ -287,3 +287,13 @@ func test_shake_off_in_the_menu_reaches_the_office() -> void:
 	main.tick(DT, true, false)
 	_ticks(3.1, false)
 	assert_bool(main.get("_office").shake_enabled).is_false()
+
+
+func test_a_fired_cat_walks_out_before_the_timesheet() -> void:
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	main.run._finish(&"fired")
+	main.tick(DT, false, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
+	_ticks(Office.EXIT_TIME + 0.1, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.RESULT)

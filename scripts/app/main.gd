@@ -4,7 +4,7 @@ extends Node2D
 ## attract (BoothFlow). Reads the two buttons, steps the run, logs every run to
 ## user://sessions.csv and keeps two boards: the cats of the day by FUN and the
 ## boss of the day for the fastest firing. --demo lets two bots play forever;
-## --board-window opens the second-monitor board on one screen; --seed=N fixes the bots' first seed; hold Esc 2 s for the operator menu; --grey draws grey shapes; --peek=board|name|menu
+## --board-window opens the second-monitor board on one screen; --seed=N fixes the bots' first seed; hold Esc 2 s for the operator menu; --grey draws grey shapes; --peek=board|name|menu|call|fired
 ## opens that screen (boards with sample rows).
 
 const TUNING_PATH := "res://data/tuning.tres"
@@ -56,6 +56,9 @@ var _cat_bot: CatBot
 var _demo_script: DemoScript
 var _boss_bot: BossBot
 var _cause := &""
+## Seconds of the fired cat walking out before the timesheet shows; 0 when none.
+var _exit_left := 0.0
+var _exit_score := 0
 var _mark_name := ""
 ## Mouse and touch points held down, by id: true for the boss's (left) half.
 var _points := {}
@@ -126,6 +129,16 @@ func _ready() -> void:
 func _peek(what: String) -> void:
 	if what == "menu":
 		open_operator_menu()
+		return
+	# A day already on: the cat on the phone at 14:00, or just fired and walking out.
+	if what == "call" or what == "fired":
+		flow.start_play()
+		flow.human_cat = true
+		run.elapsed = run.tuning.day_length * 5.0 / 9.0
+		_office.work_pose = "on the phone, nodding"
+		if what == "fired":
+			run.strikes = run.tuning.strikes_to_fire
+			run._finish(&"fired")
 		return
 	var now := int(Time.get_unix_time_from_system())
 	for row in [["MIA", 2410], ["TOM", 1980], ["ZED", 1720]]:
@@ -273,6 +286,7 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 	if demo:
 		if screen == S.PLAY:
 			_step_run(dt, false, false)
+			_tick_exit(dt)
 		elif flow.screen_time >= DEMO_SCORE_TIME:
 			flow.start_play()
 		else:
@@ -284,6 +298,7 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 	flow.tick(dt, cat_held, boss_down)
 	if screen == S.PLAY and run != null:
 		_step_run(dt, cat_held, boss_down)
+		_tick_exit(dt)
 		if run != null: # a day that just ended may have gone back to attract
 			sound.mix(run.is_playing(), run.pot.tier())
 	elif screen == S.ATTRACT:
@@ -333,6 +348,7 @@ func _clear_run() -> void:
 		_office.queue_free()
 		_office = null
 	run = null
+	_exit_left = 0.0
 	_cues = null
 	_demo_script = null
 	_cat_bot = null
@@ -366,6 +382,24 @@ func _start(attract_demo := false) -> void:
 func _on_finished(score: int, cause: StringName) -> void:
 	_cause = cause
 	SessionLog.append(session_path, SessionLog.format_row(int(Time.get_unix_time_from_system()), run, cause, mode()))
+	# A fired cat walks out with his box first; the timesheet follows.
+	if cause == &"fired":
+		_exit_score = score
+		_exit_left = Office.EXIT_TIME
+		return
+	_show_result(score, cause)
+
+
+func _tick_exit(dt: float) -> void:
+	if _exit_left <= 0.0:
+		return
+	_exit_left -= dt
+	if _exit_left <= 0.0:
+		_exit_left = 0.0
+		_show_result(_exit_score, _cause)
+
+
+func _show_result(score: int, cause: StringName) -> void:
 	if demo:
 		flow.screen = S.RESULT
 		flow.screen_time = 0.0
@@ -418,6 +452,7 @@ func _draw_overlay() -> void:
 func _draw_title() -> void:
 	# The office itself, dimmed, with each player's character over their button.
 	if SpriteBook.draw_prop(_overlay, &"room", Vector2.ZERO, Color(0.55, 0.55, 0.6)):
+		Office.draw_clock_hands(_overlay, 0.0, Color(0.55, 0.55, 0.6))
 		SpriteBook.draw(_overlay, &"boss_look", Vector2(34, 184), 0.0)
 		SpriteBook.draw(_overlay, &"cat_party", Vector2(282, 180), flow.screen_time)
 	else:
@@ -455,6 +490,8 @@ func _draw_side(at: Vector2, name: String, verb: String, goal: String, joined: b
 func _draw_name() -> void:
 	if not SpriteBook.draw_prop(_overlay, &"room", Vector2.ZERO, Color(0.45, 0.45, 0.5)):
 		_overlay.draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
+	else:
+		Office.draw_clock_hands(_overlay, DayStats.DAY_MINUTES, Color(0.45, 0.45, 0.5))
 	var cat := flow.name_side == &"cat"
 	SpriteBook.draw(_overlay, &"cat_party" if cat else &"boss_look", Vector2(282, 180) if cat else Vector2(34, 184), flow.screen_time)
 	SpriteBook.draw_frame(_overlay, &"note", Rect2(70, 30, 180, 112))

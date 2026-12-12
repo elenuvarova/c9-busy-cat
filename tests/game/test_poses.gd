@@ -116,3 +116,12 @@ func test_the_look_and_the_lecture_are_loops_on_the_clock() -> void:
 		assert_int(row.frames).is_greater(1)
 		assert_float(row.fps).is_greater(0.0)
 		assert_int(SpriteBook.frame_index(pose, 0.0)).is_not_equal(SpriteBook.frame_index(pose, 1.0 / row.fps))
+
+
+func test_the_phone_call_has_its_own_art() -> void:
+	assert_str(Gags.work_sprite("on the phone, nodding")).is_equal("cat_call")
+	assert_str(SpriteBook.resolve(&"cat_call")).is_equal("cat_call")
+
+
+func test_the_box_walk_has_art() -> void:
+	assert_str(SpriteBook.resolve(&"cat_box")).is_equal("cat_box")

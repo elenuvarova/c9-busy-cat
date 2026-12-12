@@ -138,3 +138,19 @@ func test_the_stamp_and_a_new_tier_pop_in_and_settle() -> void:
 		office._process(1.0 / 60.0)
 	assert_float(office.stamp_scale()).is_equal(1.0)
 	assert_float(office.tier_scale()).is_equal(1.0)
+
+
+func test_a_fired_cat_walks_from_his_desk_to_the_door() -> void:
+	assert_bool(office.leaving()).is_false()
+	run._finish(&"fired")
+	assert_bool(office.leaving()).is_true()
+	assert_vector(office.exit_at()).is_equal(Office.CAT_AT)
+	office._process(Office.EXIT_TIME / 2.0)
+	assert_float(office.exit_at().x).is_between(Office.EXIT_TO.x + 1.0, Office.CAT_AT.x - 1.0)
+	office._process(Office.EXIT_TIME)
+	assert_vector(office.exit_at()).is_equal(Office.EXIT_TO)
+
+
+func test_a_day_that_ends_otherwise_has_no_walk_out() -> void:
+	run._finish(&"clocked_out")
+	assert_bool(office.leaving()).is_false()

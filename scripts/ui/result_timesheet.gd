@@ -53,6 +53,8 @@ static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool,
 	# The office behind, dimmed; the sheet on top; the winner peeking in at the corner.
 	if not SpriteBook.draw_prop(canvas, &"room", Vector2.ZERO, Color(0.55, 0.55, 0.6)):
 		canvas.draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
+	else:
+		Office.draw_clock_hands(canvas, run.elapsed / run.tuning.day_length * DayStats.DAY_MINUTES, Color(0.55, 0.55, 0.6))
 	var sheet := Rect2(16, 8, 288, 164)
 	if not SpriteBook.draw_frame(canvas, &"timesheet", sheet):
 		canvas.draw_rect(sheet, Style.PAPER)

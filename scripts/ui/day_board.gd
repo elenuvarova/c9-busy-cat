@@ -15,6 +15,9 @@ static func boss_line(row: Dictionary) -> String:
 static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, today_start: int, mark_name := "") -> void:
 	if not SpriteBook.draw_prop(canvas, &"room", Vector2.ZERO, Color(0.45, 0.45, 0.5)):
 		canvas.draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
+	else:
+		# After hours: the board goes up at 18:00.
+		Office.draw_clock_hands(canvas, DayStats.DAY_MINUTES, Color(0.45, 0.45, 0.5))
 	var sheet := Rect2(70, 8, 180, 164)
 	if not SpriteBook.draw_frame(canvas, &"timesheet", sheet):
 		canvas.draw_rect(sheet, Style.PAPER)

@@ -36,6 +36,14 @@ const VANISH_FRAME := 0.08
 const SHAKE_MAX := 2.0
 ## Seconds for the stamp and a new tier label to pop in.
 const POP_TIME := 0.35
+## Fired: seconds the cat takes to carry his box from the desk out of the door.
+const EXIT_TIME := 2.5
+const EXIT_TO := Vector2(14, 170)
+## The wall clock in room.png: its centre and hand lengths (the hands are drawn here).
+const CLOCK_AT := Vector2i(260, 44)
+const HOUR_HAND := 4
+const MINUTE_HAND := 6
+const HAND := Color("#211718")
 
 var run: Run
 ## Short-lived labels, kept here so tests can read them.
@@ -67,6 +75,8 @@ var _rng := RandomNumberGenerator.new()
 var _trauma := 0.0
 var _stamp_age := INF
 var _tier_age := INF
+## Seconds since the cat was fired; INF while he still works here.
+var _exit_age := INF
 
 
 func setup(the_run: Run, gag_seed := 0) -> void:
@@ -78,6 +88,7 @@ func setup(the_run: Run, gag_seed := 0) -> void:
 	run.boss.phase_changed.connect(_on_boss_phase)
 	run.play_started.connect(func(): cat_started = true)
 	run.tier_up.connect(_on_tier_up)
+	run.finished.connect(func(_score: int, cause: StringName): _exit_age = 0.0 if cause == &"fired" else INF)
 	queue_redraw()
 
 
@@ -86,6 +97,7 @@ func _process(delta: float) -> void:
 	_trauma = Juice.decay(_trauma, delta, 1.5)
 	_stamp_age += delta
 	_tier_age += delta
+	_exit_age += delta
 	position = shake_offset()
 	_float_left = maxf(_float_left - delta, 0.0)
 	_line_left = maxf(_line_left - delta, 0.0)
@@ -183,13 +195,57 @@ func _draw() -> void:
 		draw_rect(Rect2(0, 146, 320, 34), Style.FLOOR)
 		draw_rect(DOOR, Color("#b98b5e"))
 		draw_rect(DOOR, Style.INK, false, 1.0)
+	elif not SpriteBook.grey:
+		draw_clock_hands(self, run.elapsed / run.tuning.day_length * DayStats.DAY_MINUTES)
 	_draw_board()
 	_draw_boss()
-	_draw_cat()
-	_draw_desk()
+	if leaving():
+		_draw_desk()
+		_draw_exit()
+	else:
+		_draw_cat()
+		_draw_desk()
 	_draw_party()
 	_draw_labels()
 	Hud.paint(self, run, run.tuning)
+
+
+## True from the moment the cat is fired: he walks out with his box.
+func leaving() -> bool:
+	return _exit_age < INF
+
+
+## Where the leaving cat's feet are now: from his desk to the door.
+func exit_at() -> Vector2:
+	return CAT_AT.lerp(EXIT_TO, clampf(_exit_age / EXIT_TIME, 0.0, 1.0))
+
+
+func _draw_exit() -> void:
+	var at := exit_at()
+	if not SpriteBook.draw(self, &"cat_box", at, _exit_age, -1.0, true):
+		_draw_cat_shape(at + Vector2(0, -56))
+		draw_rect(Rect2(at + Vector2(-16, -44), Vector2(32, 18)), Color("#cc9860"))
+
+
+## The wall clock's hands for `minutes` past 09:00, drawn pixel by pixel so they
+## stay crisp. Static, so the dimmed office behind other screens can show it too.
+static func draw_clock_hands(canvas: CanvasItem, minutes: float, tint := Color.WHITE) -> void:
+	var m := clampf(minutes, 0.0, DayStats.DAY_MINUTES)
+	var hour_turn := fmod(9.0 + m / 60.0, 12.0) / 12.0
+	var minute_turn := fmod(m, 60.0) / 60.0
+	var ink := HAND * tint
+	for hand in [[hour_turn, HOUR_HAND], [minute_turn, MINUTE_HAND]]:
+		var a: float = hand[0] * TAU
+		var tip := Vector2(CLOCK_AT) + Vector2(sin(a), -cos(a)) * float(hand[1])
+		_pixel_line(canvas, Vector2(CLOCK_AT), tip, ink)
+	canvas.draw_rect(Rect2(Vector2(CLOCK_AT), Vector2.ONE), ink)
+
+
+static func _pixel_line(canvas: CanvasItem, from: Vector2, to: Vector2, color: Color) -> void:
+	var n := maxi(int(maxf(absf(to.x - from.x), absf(to.y - from.y))), 1)
+	for i in n + 1:
+		var p := from.lerp(to, float(i) / n).round()
+		canvas.draw_rect(Rect2(p, Vector2.ONE), color)
 
 
 func _draw_board() -> void:
