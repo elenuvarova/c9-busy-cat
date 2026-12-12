@@ -18,6 +18,9 @@ const SCREEN := Rect2(227, 120, 12, 13)
 const DOOR := Rect2(0, 28, 26, 132)
 const BOARD := Rect2(88, 66, 46, 33)
 const BALL := Vector2(232, 34)
+## The warning stamp's centre: over the boss's legs, so his face and pointing
+## hand stay visible through the lecture.
+const STAMP_AT := Vector2(112, 150)
 const FLOAT_TIME := 1.4
 const LINE_TIME := 2.2
 ## The first-seconds hints ("TAP!", "HOLD = LOOK") go after this long, or once
@@ -301,7 +304,7 @@ func _draw_labels() -> void:
 	if _line_left > 0.0 and boss_line != "":
 		_bubble(BOSS_AT + HEAD + Vector2(-70, -14), boss_line)
 	if run.freeze_left > 0.0 or (run.boss.phase == P.LECTURE and _line_left > 0.0):
-		draw_set_transform(Vector2(160, 92), -0.12)
+		draw_set_transform(STAMP_AT, -0.12)
 		var w := Style.big().get_string_size(stamp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 		if not SpriteBook.draw_frame(self, &"stamp", Rect2(-w / 2 - 7, -15, w + 14, 21)):
 			draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.PAPER)

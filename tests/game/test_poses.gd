@@ -103,3 +103,11 @@ func test_the_mug_and_the_papers_have_their_own_art() -> void:
 	assert_str(Gags.work_sprite("sips WORLD'S OKAYEST EMPLOYEE")).is_equal("cat_mug")
 	assert_str(Gags.work_sprite("shuffles papers")).is_equal("cat_papers")
 	assert_str(Gags.work_sprite("types furiously")).is_equal("cat_work")
+
+
+func test_the_look_and_the_lecture_are_loops_on_the_clock() -> void:
+	for pose: StringName in [&"boss_look", &"boss_angry"]:
+		var row: Dictionary = SpriteBook.POSES[pose]
+		assert_int(row.frames).is_greater(1)
+		assert_float(row.fps).is_greater(0.0)
+		assert_int(SpriteBook.frame_index(pose, 0.0)).is_not_equal(SpriteBook.frame_index(pose, 1.0 / row.fps))

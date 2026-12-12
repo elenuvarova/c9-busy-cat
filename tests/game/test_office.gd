@@ -32,6 +32,13 @@ func test_a_catch_stamps_the_warning_and_the_line() -> void:
 	assert_str(office.float_text).is_equal("CAUGHT! -340 FUN")
 
 
+## The lecture's mouth and pointing hand must stay visible: the warning stamp
+## sits below the boss's face and clear of the cat.
+func test_the_warning_stamp_leaves_the_boss_face_and_the_cat_clear() -> void:
+	assert_float(Office.STAMP_AT.y).is_greater(Office.BOSS_AT.y + Office.HEAD.y + 50)
+	assert_float(Office.STAMP_AT.x + 70).is_less(Office.CAT_AT.x - 20)
+
+
 func test_an_early_release_during_the_turn_is_not_a_phew() -> void:
 	run.banked.emit(90, 10, 0.8)
 	assert_str(office.float_text).is_equal("+90")

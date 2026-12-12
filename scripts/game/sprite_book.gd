@@ -25,10 +25,10 @@ const POSES := {
 	&"boss_stretch": {file = "boss_stretch.png", frames = 7, fps = 0.0},
 	&"boss_sneeze": {file = "boss_sneeze.png", frames = 7, fps = 0.0},
 	&"boss_turn": {file = "boss_turn.png", frames = 7, fps = 0.0},
-	&"boss_look": {file = "boss_look.png", frames = 1, fps = 0.0},
+	&"boss_look": {file = "boss_look.png", frames = 4, fps = 3.0},
 	# Hangs from the top strip at ×5.
 	&"disco_ball": {file = "disco_ball.png", frames = 4, fps = 3.0},
-	&"boss_angry": {file = "boss_angry.png", frames = 1, fps = 0.0},
+	&"boss_angry": {file = "boss_angry.png", frames = 4, fps = 6.0},
 	# Party at ×5: a confetti piece tumbling (the frame follows its spin, tinted per piece),
 	# and the two-frame poof when the cat stops playing.
 	&"confetti": {file = "confetti.png", frames = 4, fps = 0.0},
