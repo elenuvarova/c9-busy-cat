@@ -15,6 +15,8 @@ var day_length := DEFAULT_DAY
 ## Master volume, 0..1 in steps of 0.1.
 var volume := 0.8
 var music := true
+## Screen shake on a catch; some players find it uncomfortable.
+var shake := true
 ## Which monitor the game window uses (desktop only).
 var screen := 0
 ## Full screen in exported desktop builds, so the booth shows no window frame.
@@ -42,6 +44,7 @@ func save(path := PATH) -> Error:
 	f.set_value("booth", "day_length", day_length)
 	f.set_value("booth", "volume", volume)
 	f.set_value("booth", "music", music)
+	f.set_value("booth", "shake", shake)
 	f.set_value("booth", "screen", screen)
 	f.set_value("booth", "fullscreen", fullscreen)
 	return f.save(path)
@@ -59,6 +62,7 @@ static func load_from(path := PATH) -> BoothConfig:
 	c.day_length = day if DAY_LENGTHS.has(day) else DEFAULT_DAY
 	c.volume = clampf(_num(f.get_value("booth", "volume", c.volume), c.volume), 0.0, 1.0)
 	c.music = _flag(f.get_value("booth", "music", c.music), c.music)
+	c.shake = _flag(f.get_value("booth", "shake", c.shake), c.shake)
 	c.screen = maxi(int(_num(f.get_value("booth", "screen", c.screen), c.screen)), 0)
 	c.fullscreen = _flag(f.get_value("booth", "fullscreen", c.fullscreen), c.fullscreen)
 	return c

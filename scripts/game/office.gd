@@ -32,6 +32,10 @@ const CONFETTI_COUNT := 24
 const CONFETTI_COLORS: Array[Color] = [Style.ACCENT, Style.SCREEN_GAME, Style.PAPER, Color("#ffd23f")]
 ## The party vanishes in two frames when the cat stops: one poof frame each.
 const VANISH_FRAME := 0.08
+## A catch shakes the room by at most this many pixels; nothing else shakes.
+const SHAKE_MAX := 2.0
+## Seconds for the stamp and a new tier label to pop in.
+const POP_TIME := 0.35
 
 var run: Run
 ## Short-lived labels, kept here so tests can read them.
@@ -49,6 +53,8 @@ var cat_started := false
 var boss_turned := false
 ## Falling confetti pieces: {at, speed, sway, color, spin}.
 var confetti: Array[Dictionary] = []
+## Off in the operator menu for players who find shaking uncomfortable.
+var shake_enabled := true
 
 var _float_left := 0.0
 var _line_left := 0.0
@@ -58,6 +64,9 @@ var _cat_clock := 0.0
 var _confetti_left := 0.0
 var _vanish_left := 0.0
 var _rng := RandomNumberGenerator.new()
+var _trauma := 0.0
+var _stamp_age := INF
+var _tier_age := INF
 
 
 func setup(the_run: Run, gag_seed := 0) -> void:
@@ -74,6 +83,10 @@ func setup(the_run: Run, gag_seed := 0) -> void:
 
 func _process(delta: float) -> void:
 	_clock += delta
+	_trauma = Juice.decay(_trauma, delta, 1.5)
+	_stamp_age += delta
+	_tier_age += delta
+	position = shake_offset()
 	_float_left = maxf(_float_left - delta, 0.0)
 	_line_left = maxf(_line_left - delta, 0.0)
 	_vanish_left = maxf(_vanish_left - delta, 0.0)
@@ -93,7 +106,23 @@ func vanish_frame() -> int:
 	return 0 if _vanish_left > VANISH_FRAME else 1
 
 
+func shake_offset() -> Vector2:
+	if not shake_enabled or _trauma <= 0.0:
+		return Vector2.ZERO
+	var o := Juice.shake(_trauma, _clock, SHAKE_MAX * 1.5).round()
+	return o.clamp(Vector2(-SHAKE_MAX, -SHAKE_MAX), Vector2(SHAKE_MAX, SHAKE_MAX))
+
+
+func stamp_scale() -> float:
+	return Juice.pop(_stamp_age / POP_TIME)
+
+
+func tier_scale() -> float:
+	return Juice.pop(_tier_age / POP_TIME)
+
+
 func _on_tier_up(tier: int) -> void:
+	_tier_age = 0.0
 	if tier < 3:
 		return
 	confetti.clear()
@@ -128,6 +157,8 @@ func _on_banked(amount: int, _bonus: int, tell_left: float) -> void:
 func _on_caught(lost: int, strikes: int) -> void:
 	_end_party()
 	_vanish_left = 0.0
+	_trauma = 1.0
+	_stamp_age = 0.0
 	float_text = "CAUGHT! -%d FUN" % lost
 	stamp_text = Gags.warning(strikes)
 	boss_line = Gags.caught_line(run.caught_tier)
@@ -282,7 +313,10 @@ func _draw_boss_shape(at: Vector2, pose: StringName) -> void:
 func _draw_labels() -> void:
 	var playing := run.is_playing()
 	if playing:
-		_note(Vector2(4, 24), Gags.tier_label(run.pot.tier(), run.pot.mult()), Style.ACCENT)
+		var k := tier_scale()
+		draw_set_transform(Vector2(4, 20), 0.0, Vector2(k, k))
+		_note(Vector2(0, 4), Gags.tier_label(run.pot.tier(), run.pot.mult()), Style.ACCENT)
+		draw_set_transform(Vector2.ZERO)
 		_note(Vector2(4, 38), "pot %d" % roundi(run.pot.pot), Style.INK)
 	else:
 		_note(Vector2(4, 38), work_pose, Style.CALM)
@@ -304,7 +338,7 @@ func _draw_labels() -> void:
 	if _line_left > 0.0 and boss_line != "":
 		_bubble(BOSS_AT + HEAD + Vector2(-70, -14), boss_line)
 	if run.freeze_left > 0.0 or (run.boss.phase == P.LECTURE and _line_left > 0.0):
-		draw_set_transform(STAMP_AT, -0.12)
+		draw_set_transform(STAMP_AT, -0.12, Vector2.ONE * stamp_scale())
 		var w := Style.big().get_string_size(stamp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
 		if not SpriteBook.draw_frame(self, &"stamp", Rect2(-w / 2 - 7, -15, w + 14, 21)):
 			draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.PAPER)

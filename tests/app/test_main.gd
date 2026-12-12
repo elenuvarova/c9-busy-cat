@@ -279,3 +279,11 @@ func test_the_menu_volume_reaches_the_sound() -> void:
 	main.call("_apply_booth")
 	assert_float(main.sound.volume).is_equal_approx(0.3, 0.001)
 	assert_bool(main.sound.music_enabled).is_false()
+
+
+func test_shake_off_in_the_menu_reaches_the_office() -> void:
+	main.booth.shake = false
+	main.call("_apply_booth")
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	assert_bool(main.get("_office").shake_enabled).is_false()

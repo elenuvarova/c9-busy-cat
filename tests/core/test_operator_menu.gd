@@ -59,7 +59,7 @@ func test_every_item_has_a_row() -> void:
 func test_hidden_items_are_skipped_and_not_shown() -> void:
 	var m := _menu()
 	m.hidden = [OperatorMenu.Item.SCREEN, OperatorMenu.Item.FULLSCREEN]
-	m.selected = OperatorMenu.Item.MUSIC
+	m.selected = OperatorMenu.Item.SHAKE
 	m.tick(Vector2.DOWN, false)
 	assert_int(m.selected).is_equal(OperatorMenu.Item.RESET)
 	assert_int(m.shown().size()).is_equal(OperatorMenu.Item.size() - 2)

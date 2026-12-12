@@ -100,3 +100,41 @@ func test_a_catch_sweeps_the_confetti_away_without_a_poof() -> void:
 	run.caught.emit(100, 1)
 	assert_int(office.confetti.size()).is_equal(0)
 	assert_int(office.vanish_frame()).is_equal(-1)
+
+
+func test_nothing_shakes_without_a_catch() -> void:
+	for i in 30:
+		office._process(1.0 / 60.0)
+		assert_vector(office.shake_offset()).is_equal(Vector2.ZERO)
+
+
+func test_a_catch_shakes_at_most_two_pixels_then_settles() -> void:
+	run.caught.emit(100, 1)
+	var moved := false
+	for i in 120:
+		office._process(1.0 / 60.0)
+		var o := office.shake_offset()
+		assert_float(absf(o.x)).is_less_equal(Office.SHAKE_MAX)
+		assert_float(absf(o.y)).is_less_equal(Office.SHAKE_MAX)
+		moved = moved or o != Vector2.ZERO
+	assert_bool(moved).is_true()
+	assert_vector(office.shake_offset()).is_equal(Vector2.ZERO)
+
+
+func test_shake_off_in_the_menu_keeps_the_room_still() -> void:
+	office.shake_enabled = false
+	run.caught.emit(100, 1)
+	for i in 10:
+		office._process(1.0 / 60.0)
+		assert_vector(office.shake_offset()).is_equal(Vector2.ZERO)
+
+
+func test_the_stamp_and_a_new_tier_pop_in_and_settle() -> void:
+	run.caught.emit(100, 1)
+	assert_float(office.stamp_scale()).is_not_equal(1.0)
+	run.tier_up.emit(2)
+	assert_float(office.tier_scale()).is_not_equal(1.0)
+	for i in 60:
+		office._process(1.0 / 60.0)
+	assert_float(office.stamp_scale()).is_equal(1.0)
+	assert_float(office.tier_scale()).is_equal(1.0)

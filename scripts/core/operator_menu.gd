@@ -3,7 +3,7 @@ extends RefCounted
 ## The operator menu as plain state: which item is selected and what the
 ## arrows and the select key do. The view only draws it. Adapted from Quack.
 
-enum Item { HOLD, DAY, VOLUME, MUSIC, SCREEN, FULLSCREEN, RESET, CLOSE }
+enum Item { HOLD, DAY, VOLUME, MUSIC, SHAKE, SCREEN, FULLSCREEN, RESET, CLOSE }
 
 var config: BoothConfig
 var screen_count := 1
@@ -64,6 +64,8 @@ func _change(direction: int) -> bool:
 			config.step_volume(direction)
 		Item.MUSIC:
 			config.music = not config.music
+		Item.SHAKE:
+			config.shake = not config.shake
 		Item.SCREEN:
 			config.step_screen(direction, screen_count)
 		Item.FULLSCREEN:
@@ -83,7 +85,7 @@ func _activate() -> StringName:
 			return &""
 		Item.CLOSE:
 			return &"close"
-		Item.HOLD, Item.MUSIC, Item.FULLSCREEN:
+		Item.HOLD, Item.MUSIC, Item.SHAKE, Item.FULLSCREEN:
 			_change(1)
 			return &"changed"
 	return &""
@@ -106,6 +108,7 @@ func rows() -> Array:
 		["Workday", BoothConfig.length_text(c.day_length)],
 		["Volume", "%d%%" % roundi(c.volume * 100.0)],
 		["Music", "on" if c.music else "off"],
+		["Screen shake", "on" if c.shake else "off"],
 		["Display", "screen %d of %d" % [c.screen + 1, screen_count]],
 		["Fullscreen", "on" if c.fullscreen else "off"],
 		["Reset boards", "press again" if reset_armed else "all scores"],

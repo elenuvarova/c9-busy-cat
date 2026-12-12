@@ -246,6 +246,8 @@ func _apply_booth() -> void:
 	if sound != null:
 		sound.volume = booth.volume
 		sound.music_enabled = booth.music
+	if _office != null:
+		_office.shake_enabled = booth.shake
 	_apply_window()
 
 
@@ -355,6 +357,7 @@ func _start(attract_demo := false) -> void:
 	add_child(_office)
 	move_child(_office, 0)
 	_office.setup(run, _seed)
+	_office.shake_enabled = booth.shake
 	# The demo has its own strip; no "bot, press to play" tags over it.
 	_office.bot_cat = not human_cat and not attract_demo
 	_office.bot_boss = not human_boss and not attract_demo
