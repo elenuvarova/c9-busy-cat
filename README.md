@@ -4,7 +4,9 @@ A duel at the office. One player is a cat who taps to party at work; the other i
 
 A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Category 3: event mini-game).
 
-**Status:** grey-box prototype in progress (branch `proto/greybox`). Rules: [docs/design.md](docs/design.md). Plan: [docs/plan.md](docs/plan.md).
+**Play:** <https://busycat.ontwrpn.com> (web build; on a phone each half of the screen is one player's button).
+
+**Status:** complete game with art and sound, in final polish (branch `proto/greybox`). Rules: [docs/design.md](docs/design.md). Plan: [docs/plan.md](docs/plan.md). Submission texts: [docs/devpost.md](docs/devpost.md).
 
 ## Controls
 

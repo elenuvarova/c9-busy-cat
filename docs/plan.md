@@ -265,10 +265,10 @@ Order keeps the game playable: what is always on screen first. Each batch shown 
 
 ## 12. Stage 5. Submission (8–11 January)
 
-- [ ] Video under 3 minutes with subtitles, shots from seeded bot runs via the web build.
-- [ ] README with an honest line about the shell shared with Quack.
+- [ ] Video under 3 minutes with subtitles, shots from seeded bot runs via the web build. *(12 Dec: cut v0, 1:13, silent; see `docs/video-plan.md`.)*
+- [x] README with an honest line about the shell shared with Quack.
 - [ ] `AI_SHOWCASE.md` as a story for the Best AI-Powered Workflow Story bonus.
-- [ ] Devpost text, screenshots, GIF; add Busy Cat to the `cloud9-booth-games` case.
+- [ ] Devpost text, screenshots, GIF; add Busy Cat to the `cloud9-booth-games` case. *(12 Dec: text in `docs/devpost.md`, gallery in `docs/img/devpost/`; the case is open.)*
 - [ ] Make the repo public *(after Elena's yes)*; tag `v1.0`, builds in Releases; remove noindex.
 - [ ] **Submit on 11 January.**
 
