@@ -1,6 +1,6 @@
 # How AI was used in Busy Cat
 
-**The story in short.** One person and one agent built a two-player booth game in about a week. Elena gave the premise, then made every call that shapes what a player sees: she stopped the first version because it was too close to her other entry, picked the cast from AI concept rounds, rejected a Rive rig that looked like a paper puppet, chose the fonts, and approved each sprite. The agent wrote the code test-first, built bots that play each other to set the balance, generated the art and sound in PixelLab, and checked every change in a headless browser instead of trusting its own report. The table below is the full log.
+**The story in short.** One person and one agent built a two-player booth game in four days (9–12 Dec 2026). Elena gave the premise, then made every call that shapes what a player sees: she stopped the first version because it was too close to her other entry, picked the cast from AI concept rounds, rejected a Rive rig that looked like a paper puppet, chose the fonts, and approved each sprite. The agent wrote the code test-first, built bots that play each other to set the balance, generated the art and sound in PixelLab, and checked every change in a headless browser instead of trusting its own report. The table below is the full log.
 
 A running log: what the AI agent did, what was kept, what was rejected, and who decided. The agent is Claude, running inside JetBrains Rider through JetBrains Air.
 
