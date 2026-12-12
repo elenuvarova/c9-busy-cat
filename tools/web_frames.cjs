@@ -7,6 +7,7 @@
 //   --args   command-line arguments passed to the game (GODOT_CONFIG.args)
 //   --times  seconds after the game shows at which to take a screenshot (default 1)
 //   --query  query string for the page, e.g. "sim" for the loading screen alone
+//   --record also films the whole page from load to the last --times to <out-dir>/take.webm
 //   --size   viewport as WxH (default 1280x720); --touch emulates a phone (touch, DPR 3)
 // Prints one line per screenshot and "console errors: N"; exits 1 on any console error.
 const http = require("http");
@@ -62,7 +63,10 @@ async function main() {
 	const browser = await chromium.launch({ executablePath: findChrome(), args: ["--use-angle=metal", "--autoplay-policy=no-user-gesture-required"] });
 	const [vw, vh] = arg("--size", "1280x720").split("x").map(Number);
 	const touch = process.argv.includes("--touch");
-	const page = await browser.newPage({ viewport: { width: vw, height: vh }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 3 : 1 });
+	const record = process.argv.includes("--record");
+	const context = await browser.newContext({ viewport: { width: vw, height: vh }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 3 : 1,
+		...(record ? { recordVideo: { dir: out, size: { width: vw, height: vh } } } : {}) });
+	const page = await context.newPage();
 	const errors = [];
 	page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 	page.on("pageerror", (e) => errors.push(String(e)));
@@ -76,6 +80,9 @@ async function main() {
 		await page.screenshot({ path: file });
 		console.log("shot " + file);
 	}
+	const video = record ? page.video() : null;
+	await context.close();
+	if (video) { fs.renameSync(await video.path(), path.join(out, "take.webm")); console.log("video " + path.join(out, "take.webm")); }
 	await browser.close();
 	server.close();
 	for (const e of errors) console.log("console error: " + e);

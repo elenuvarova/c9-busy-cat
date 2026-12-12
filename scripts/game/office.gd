@@ -251,7 +251,7 @@ static func _pixel_line(canvas: CanvasItem, from: Vector2, to: Vector2, color: C
 
 
 func _draw_board() -> void:
-	Style.text(self, Vector2(BOARD.position.x, BOARD.position.y + 21), Gags.board(run.hour()), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, BOARD.size.x)
+	Style.text_fit(self, Vector2(BOARD.position.x, BOARD.position.y + 21), Gags.board(run.hour()), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, BOARD.size.x - 4)
 
 
 func _draw_desk() -> void:

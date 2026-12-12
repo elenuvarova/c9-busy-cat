@@ -51,6 +51,18 @@ static func text(canvas: CanvasItem, pos: Vector2, s: String, color := INK, alig
 	canvas.draw_string(small(), pos, s, align, width, TEXT_SIZE, color)
 
 
+## Body text that shrinks (down to 7 px) until it fits width; for fixed frames like the whiteboard.
+static func text_fit(canvas: CanvasItem, pos: Vector2, s: String, color := INK, align := HORIZONTAL_ALIGNMENT_CENTER, width := 40.0) -> void:
+	canvas.draw_string(small(), pos, s, align, width, fit_size(s, width), color)
+
+
+static func fit_size(s: String, width: float) -> int:
+	var size := TEXT_SIZE
+	while size > 7 and small().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x > width:
+		size -= 1
+	return size
+
+
 static func typed(canvas: CanvasItem, pos: Vector2, s: String, color := INK, align := HORIZONTAL_ALIGNMENT_LEFT, width := -1.0) -> void:
 	canvas.draw_string(mono(), pos, s, align, width, MONO_SIZE, color)
 
