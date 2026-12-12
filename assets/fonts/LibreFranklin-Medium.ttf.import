@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://3ufobxyc5nii"
-path="res://.godot/imported/PressStart2P-Regular.ttf-e20d5ff307f5ecfa1e9984f5c6184197.fontdata"
+uid="uid://cyyqcjuxg10ew"
+path="res://.godot/imported/LibreFranklin-Medium.ttf-fff0e7dec4b19a926eda51e71ce30b9d.fontdata"
 
 [deps]
 
-source_file="res://assets/fonts/PressStart2P-Regular.ttf"
-dest_files=["res://.godot/imported/PressStart2P-Regular.ttf-e20d5ff307f5ecfa1e9984f5c6184197.fontdata"]
+source_file="res://assets/fonts/LibreFranklin-Medium.ttf"
+dest_files=["res://.godot/imported/LibreFranklin-Medium.ttf-fff0e7dec4b19a926eda51e71ce30b9d.fontdata"]
 
 [params]
 

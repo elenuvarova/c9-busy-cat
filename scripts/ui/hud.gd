@@ -27,14 +27,14 @@ static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
 			canvas.draw_rect(r, Style.PAPER, false, 1.0)
 	for i in tuning.cups:
 		_cup(canvas, Vector2(CUPS_X + i * CUP_STEP, 1), i < run.boss.cups_left)
-	Style.text(canvas, Vector2(0, 10), run.clock_text(), Style.PAPER, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	Style.typed(canvas, Vector2(0, 10), run.clock_text(), Style.PAPER, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	var share := clampf(float(run.score) / maxf(tuning.quota, 1.0), 0.0, 1.0)
 	canvas.draw_rect(BAR, Style.SUIT)
 	canvas.draw_rect(Rect2(BAR.position, Vector2(BAR.size.x * share, BAR.size.y)), Style.ACCENT)
 	# The quota: a finish flag at the end of the bar.
 	if not SpriteBook.draw_prop(canvas, &"hud_quota", Vector2(BAR.end.x - 1, 0)):
 		canvas.draw_line(Vector2(BAR.end.x, 1), Vector2(BAR.end.x, HEIGHT - 1), Style.PAPER)
-	Style.text(canvas, Vector2(0, 10), "FUN %d " % run.score, Style.ACCENT if share >= 1.0 else Style.PAPER, HORIZONTAL_ALIGNMENT_RIGHT, 320)
+	Style.typed(canvas, Vector2(0, 10), "FUN %d " % run.score, Style.ACCENT if share >= 1.0 else Style.PAPER, HORIZONTAL_ALIGNMENT_RIGHT, 320)
 
 
 ## A coffee cup, full or drunk.

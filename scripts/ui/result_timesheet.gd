@@ -64,7 +64,7 @@ static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool,
 	var y := 56.0
 	for line in lines(run):
 		canvas.draw_line(Vector2(24, y + 3), Vector2(sheet.end.x - 6, y + 3), RULE)
-		Style.text(canvas, Vector2(28, y), line)
+		Style.typed(canvas, Vector2(28, y), line)
 		y += 13.0
 	if run.winner == &"cat":
 		SpriteBook.draw(canvas, &"cat_party", Vector2(268, 178), Time.get_ticks_msec() / 1000.0)
@@ -73,7 +73,7 @@ static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool,
 	# The verdict is stamped across the sheet.
 	var verdict := DayStats.verdict(run.score, cause, run.fired_hour, run.tuning)
 	var ink := Style.ACCENT if cat_won else Style.DANGER
-	var w := Style.small().get_string_size(verdict, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var w := Style.text_width(verdict)
 	canvas.draw_set_transform(Vector2(28 + w / 2.0 + 6, y + 8), -0.06)
 	SpriteBook.draw_frame(canvas, &"stamp", Rect2(-w / 2.0 - 7, -13, w + 14, 19))
 	Style.text(canvas, Vector2(-w / 2.0, 0), verdict, ink)

@@ -22,6 +22,6 @@ func _draw() -> void:
 	DayBoard.paint(self, cats, bosses, today_start, mark_name)
 	var line := footer(live_score)
 	if line != "":
-		var w := Style.small().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14
+		var w := Style.text_width(line) + 14
 		SpriteBook.draw_frame(self, &"note", Rect2(160 - w / 2, 158, w, 16))
 		Style.text(self, Vector2(0, 169), line, Style.ACCENT, HORIZONTAL_ALIGNMENT_CENTER, 320)

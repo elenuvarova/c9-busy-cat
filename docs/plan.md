@@ -158,7 +158,7 @@ No warnings at all: a `Spotless record +10 %` line.
 - Game and board work offline. Storage: `user://scores.json`, `user://booth.cfg`, `user://sessions.csv`.
 - Everything committed (code, comments, docs, `AI_SHOWCASE.md`) is in English. Chat with Elena is in Russian.
 - GDScript, no C#. Every balance number lives in `data/tuning.tres`, none in logic.
-- Art: PixelLab pixel art from Higgsfield concepts, as decided for Quack on 8 Dec; no sprite goes into the game before Elena has seen it. Every picture and sound gets a row in `assets/ASSETS.md`. Fonts monogram (CC0) and Press Start 2P (OFL).
+- Art: PixelLab pixel art from Higgsfield concepts, as decided for Quack on 8 Dec; no sprite goes into the game before Elena has seen it. Every picture and sound gets a row in `assets/ASSETS.md`. Fonts (12 Dec): Bevan titles, Libre Franklin text, Courier Prime figures, all OFL.
 - At least 0.6 s from a clear tell to the look; every sound has a visual twin; at most three flashes per second (the disco ball).
 - No windows on Elena's screen: visual checks come from the web build in headless Chromium, as sheets in `evidence/`.
 - `.idea` and `.air` are committed. `AI_SHOWCASE.md` is kept from day one.

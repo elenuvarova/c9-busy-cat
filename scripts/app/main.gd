@@ -523,6 +523,6 @@ func _draw_demo() -> void:
 	SpriteBook.draw_frame(_overlay, &"note", Rect2(96, 2, 128, 14))
 	Style.text(_overlay, Vector2(0, 12), "DEMO - press to play" if blink else "DEMO", Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	var line := DemoScript.caption(run.boss.phase, run.pot.mult())
-	var w := Style.small().get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x + 14
+	var w := Style.text_width(line) + 14
 	SpriteBook.draw_frame(_overlay, &"stamp" if run.boss.phase == BossMove.Phase.LOOK else &"note", Rect2(160 - w / 2, 158, w, 16))
 	Style.text(_overlay, Vector2(0, 169), line, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)

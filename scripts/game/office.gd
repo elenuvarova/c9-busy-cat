@@ -388,14 +388,14 @@ func _draw_labels() -> void:
 		_note(Vector2(4, 177), "BOSS: bot. press Z to play", Style.CALM)
 	if bot_cat:
 		var tag := "CAT: bot. press M to play"
-		_note(Vector2(316 - Style.small().get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x, 177), tag, Style.CALM)
+		_note(Vector2(316 - Style.text_width(tag), 177), tag, Style.CALM)
 	if not tutorial_done and playing and run.boss.tell_left() >= 0.0:
 		_note(CAT_AT + Vector2(-30, -98), "STOP!", Style.DANGER, true)
 	if _line_left > 0.0 and boss_line != "":
 		_bubble(BOSS_AT + HEAD + Vector2(-70, -14), boss_line)
 	if run.freeze_left > 0.0 or (run.boss.phase == P.LECTURE and _line_left > 0.0):
 		draw_set_transform(STAMP_AT, -0.12, Vector2.ONE * stamp_scale())
-		var w := Style.big().get_string_size(stamp_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		var w := Style.title_width(stamp_text)
 		if not SpriteBook.draw_frame(self, &"stamp", Rect2(-w / 2 - 7, -15, w + 14, 21)):
 			draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.PAPER)
 			draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.DANGER, false, 2.0)
@@ -407,7 +407,7 @@ func _draw_labels() -> void:
 func _note(at: Vector2, s: String, color: Color, big := false) -> void:
 	if s == "":
 		return
-	var w := Style.big().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x if big else Style.small().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var w := Style.title_width(s) if big else Style.text_width(s)
 	if not SpriteBook.draw_frame(self, &"note", Rect2(at - Vector2(3, 11), Vector2(w + 6, 15))):
 		draw_rect(Rect2(at - Vector2(2, 10), Vector2(w + 4, 13)), Style.PAPER)
 	if big:
@@ -417,7 +417,7 @@ func _note(at: Vector2, s: String, color: Color, big := false) -> void:
 
 
 func _bubble(at: Vector2, s: String) -> void:
-	var w := Style.small().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var w := Style.text_width(s)
 	# The bubble art carries its tail below the box, at the bottom left.
 	if not SpriteBook.draw_frame(self, &"bubble", Rect2(at - Vector2(5, 12), Vector2(maxf(w + 10, 18), 21))):
 		var r := Rect2(at - Vector2(4, 11), Vector2(w + 8, 14))
