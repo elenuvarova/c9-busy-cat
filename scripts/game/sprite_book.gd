@@ -10,6 +10,9 @@ const DIR := "res://assets/sprites/"
 ## pose → {file, frames, fps, stand_in}. fps 0: the frame follows a progress value 0..1.
 const POSES := {
 	&"cat_work": {file = "cat_work.png", frames = 2, fps = 4.0},
+	# Two of the work captions have their own loops: a slow sip, a paper tap.
+	&"cat_mug": {file = "cat_mug.png", frames = 4, fps = 3.0},
+	&"cat_papers": {file = "cat_papers.png", frames = 4, fps = 4.0},
 	&"cat_party": {file = "cat_party.png", frames = 8, fps = 10.0},
 	# While playing, the loops advance one frame per tap (Office), not by fps.
 	&"cat_phone": {file = "cat_phone.png", frames = 4, fps = 8.0},

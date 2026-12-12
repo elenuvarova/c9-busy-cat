@@ -188,6 +188,8 @@ func _draw_screen(screen: Rect2) -> void:
 
 func _draw_cat() -> void:
 	var pose := Poses.cat(run)
+	if pose == &"cat_work":
+		pose = Gags.work_sprite(work_pose)
 	# While playing, each tap is one dance step; otherwise the loop runs on the clock.
 	if run.freeze_left <= 0.0:
 		_cat_clock = SpriteBook.time_for_frame(pose, run.stats.taps) if run.is_playing() else _clock

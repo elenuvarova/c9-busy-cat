@@ -92,3 +92,14 @@ func test_fakes_take_turns_between_a_stretch_and_a_sneeze() -> void:
 	run.boss.fakes = 3
 	assert_str(Poses.boss(run).pose).is_equal("boss_stretch")
 
+
+
+func test_each_work_caption_has_a_pose_the_book_knows() -> void:
+	for caption in Gags.WORK_POSES:
+		assert_bool(SpriteBook.has_pose(Gags.work_sprite(caption))).override_failure_message(caption).is_true()
+
+
+func test_the_mug_and_the_papers_have_their_own_art() -> void:
+	assert_str(Gags.work_sprite("sips WORLD'S OKAYEST EMPLOYEE")).is_equal("cat_mug")
+	assert_str(Gags.work_sprite("shuffles papers")).is_equal("cat_papers")
+	assert_str(Gags.work_sprite("types furiously")).is_equal("cat_work")

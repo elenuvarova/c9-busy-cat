@@ -13,6 +13,11 @@ const WORK_POSES: Array[String] = [
 	"asleep, painted-on eyes",
 	"sips WORLD'S OKAYEST EMPLOYEE",
 ]
+## Work captions that have their own art; the rest use the typing pose.
+const WORK_SPRITES := {
+	"shuffles papers": &"cat_papers",
+	"sips WORLD'S OKAYEST EMPLOYEE": &"cat_mug",
+}
 const NOTHING_SEEN: Array[String] = ["Hm.", "Good.", "Synergy.", "Circle back.", "Per my last email.", "Let's take this offline."]
 const CAUGHT_LINES: Array[String] = ["Is that a phone?", "Is that a joystick?", "Are those MY snacks?", "Is that... a disco ball?"]
 const WARNINGS: Array[String] = ["VERBAL WARNING", "WRITTEN WARNING", "FIRED"]
@@ -21,6 +26,10 @@ const BOARD: Array[String] = ["Q4 UP", "SYNERGY", "KPIs", "LUNCH?", "FISH?", "AL
 
 static func tier_label(tier: int, mult: int) -> String:
 	return "" if tier == 0 else "x%d %s" % [mult, TIER_LABELS[tier]]
+
+
+static func work_sprite(caption: String) -> StringName:
+	return WORK_SPRITES.get(caption, &"cat_work")
 
 
 static func caught_line(tier: int) -> String:
