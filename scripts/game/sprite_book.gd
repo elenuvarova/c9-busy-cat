@@ -49,6 +49,10 @@ const PROPS := {
 	# Top strip: a warning card (10×10) per strike, and a flag (10×12) at the FUN quota.
 	&"hud_warning": "hud_warning.png",
 	&"hud_quota": "hud_quota.png",
+	# Name screen: a yellow "sign here" flag over the letter being set.
+	&"sign_here": "sign_here.png",
+	# Today's board: a gold rosette beside the cat of the day.
+	&"rosette": "rosette.png",
 }
 
 ## Stretchable frames (nine-slice): the corners keep their size, the edges and

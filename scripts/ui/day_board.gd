@@ -28,6 +28,8 @@ static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, toda
 		Style.text(canvas, Vector2(90, y), "%d. %s" % [i + 1, rows[i]["name"]], color)
 		Style.text(canvas, Vector2(150, y), "%d FUN" % rows[i]["score"], color, HORIZONTAL_ALIGNMENT_RIGHT, 80)
 		canvas.draw_line(Vector2(86, y + 3), Vector2(234, y + 3), ResultTimesheet.RULE)
+		if i == 0:
+			SpriteBook.draw_prop(canvas, &"rosette", Vector2(72, y - 11))
 	var boss := bosses.top(1, today_start)
 	SpriteBook.draw_frame(canvas, &"note", Rect2(86, 124, 148, 30))
 	Style.title(canvas, Vector2(0, 137), "BOSS OF THE DAY", 8, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)

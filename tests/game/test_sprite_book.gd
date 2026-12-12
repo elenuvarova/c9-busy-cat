@@ -78,3 +78,8 @@ func test_a_frame_stretches_round_any_text_or_falls_back() -> void:
 	SpriteBook.grey = true
 	assert_bool(SpriteBook.draw_frame(canvas, &"bubble", Rect2(0, 0, 40, 12))).is_false()
 	SpriteBook.grey = false
+
+
+func test_the_sign_here_flag_and_the_rosette_are_props() -> void:
+	assert_bool(SpriteBook.PROPS.has(&"sign_here")).is_true()
+	assert_bool(SpriteBook.PROPS.has(&"rosette")).is_true()

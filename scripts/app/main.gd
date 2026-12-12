@@ -468,6 +468,9 @@ func _draw_name() -> void:
 		Style.title(_overlay, Vector2(x, 96), name[i], 16, Style.ACCENT if current else Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 20)
 		if current:
 			_overlay.draw_rect(Rect2(x + 2, 100, 16, 2), Style.ACCENT)
+			var bob := roundf(sin(flow.screen_time * 6.0))
+			if not SpriteBook.draw_prop(_overlay, &"sign_here", Vector2(x - 17, 64 + bob)):
+				Style.text(_overlay, Vector2(x, 76 + bob), "v", Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 20)
 			var p := spin.lock_progress()
 			if p > 0.0:
 				_overlay.draw_rect(Rect2(x + 2, 104, 16 * p, 2), Style.CALM)
