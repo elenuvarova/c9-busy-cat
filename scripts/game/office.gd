@@ -15,7 +15,7 @@ const DESK_AT := Vector2(184, 108)
 ## The goldfish bowl, at the desk's left end beside the monitor.
 const FISHBOWL_AT := Vector2(206, 123)
 ## The monitor's glass on the desk sprite, in room coordinates.
-const SCREEN := Rect2(227, 120, 12, 13)
+const SCREEN := Rect2(225, 117, 15, 18)
 ## Door and whiteboard as painted in room.png.
 const DOOR := Rect2(0, 28, 26, 132)
 const BOARD := Rect2(88, 66, 46, 33)

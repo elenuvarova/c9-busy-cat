@@ -46,7 +46,7 @@ const POSES := {
 const PROPS := {
 	&"room": "room.png",
 	&"desk": "desk.png",
-	# The monitor's glass (12×13): a spreadsheet, or a game while the cat plays.
+	# The monitor's glass (15×18, cut to its shape by tools/fit_screens.gd): a spreadsheet, or a game while the cat plays.
 	&"screen_work": "screen_work.png",
 	&"screen_game": "screen_game.png",
 	# One of the boss's coffee cups in the top strip (11×10).
