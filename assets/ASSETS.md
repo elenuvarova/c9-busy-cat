@@ -37,3 +37,5 @@ Some sprites start as sketches generated with PixelLab and are redrawn by hand. 
 | `assets/sprites/sign_here.png`, `rosette.png` | PixelLab `create_image_pro` (32×16 and 16×16, style from `note.png`), 1 of 64 candidates each | PixelLab output, distributed under PixelLab's terms (no use for AI training) |
 | `assets/sprites/cat_fish.png`, `cat_sleep.png` | PixelLab `create_image_pro` (reference and style: the `cat_work` frame), 1 of 4 candidates each, then `animate_image` (4 frames, the key pinned at both ends); packed onto the work pose's floor row | same |
 | `assets/sprites/cat_call.png`, `cat_box.png` | Painted by `tools/draw_extra_poses.py` onto the `cat_work` frames: a red handset with a nod, and a box with a cactus and the goldfish with a shuffling walk. No generations | same |
+| `assets/sprites/fishbowl.png` | PixelLab `create_image_pro` (24×24, style from `room.png`), candidate 54 of 64 picked by Elena on 12 Dec 2026, cropped to the bowl | PixelLab output, as the other sprites |
+| `assets/icon.png` | Made in this repo from frame 0 of `cat_party.png` (head crop on the wall colour, scaled ×6), approved by Elena on 12 Dec 2026 | as `cat_party.png` |

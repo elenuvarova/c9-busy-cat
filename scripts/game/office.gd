@@ -12,6 +12,8 @@ const BOSS_AT := Vector2(172, 175)
 ## The boss's head, relative to his anchor: speech bubbles and line of sight start here.
 const HEAD := Vector2(0, -100)
 const DESK_AT := Vector2(184, 108)
+## The goldfish bowl, at the desk's left end beside the monitor.
+const FISHBOWL_AT := Vector2(206, 123)
 ## The monitor's glass on the desk sprite, in room coordinates.
 const SCREEN := Rect2(227, 120, 12, 13)
 ## Door and whiteboard as painted in room.png.
@@ -255,6 +257,7 @@ func _draw_board() -> void:
 func _draw_desk() -> void:
 	if SpriteBook.draw_prop(self, &"desk", DESK_AT):
 		_draw_screen(SCREEN)
+		SpriteBook.draw_prop(self, &"fishbowl", FISHBOWL_AT)
 		return
 	draw_rect(Rect2(DESK_AT + Vector2(20, 28), Vector2(104, 6)), Style.INK)
 	draw_rect(Rect2(DESK_AT + Vector2(24, 34), Vector2(96, 36)), Color("#b98b5e"))

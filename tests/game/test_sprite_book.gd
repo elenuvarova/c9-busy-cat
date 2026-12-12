@@ -83,3 +83,7 @@ func test_a_frame_stretches_round_any_text_or_falls_back() -> void:
 func test_the_sign_here_flag_and_the_rosette_are_props() -> void:
 	assert_bool(SpriteBook.PROPS.has(&"sign_here")).is_true()
 	assert_bool(SpriteBook.PROPS.has(&"rosette")).is_true()
+
+
+func test_the_fishbowl_is_a_prop() -> void:
+	assert_bool(SpriteBook.PROPS.has(&"fishbowl")).is_true()

@@ -58,6 +58,8 @@ const PROPS := {
 	&"hud_quota": "hud_quota.png",
 	# Name screen: a yellow "sign here" flag over the letter being set.
 	&"sign_here": "sign_here.png",
+	# A goldfish bowl (15x15) on the left end of the cat's desk.
+	&"fishbowl": "fishbowl.png",
 	# Today's board: a gold rosette beside the cat of the day.
 	&"rosette": "rosette.png",
 }
