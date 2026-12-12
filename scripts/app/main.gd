@@ -145,7 +145,9 @@ func _peek(what: String) -> void:
 		cats.table.submit(row[0], row[1], now)
 	bosses.table.submit("REX", 380, now)
 	_tuning.board_time = 1e6
-	_tuning.screen_idle_limit = 1e6
+	# The name screen keeps its real countdown, so a screenshot shows a real number.
+	if what != "name":
+		_tuning.screen_idle_limit = 1e6
 	flow.last_cause = &"fired"
 	flow.name_side = &"boss" if what == "name" else &"cat"
 	flow.screen = S.NAME if what == "name" else S.BOARD
