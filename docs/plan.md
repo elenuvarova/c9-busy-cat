@@ -258,9 +258,9 @@ Order keeps the game playable: what is always on screen first. Each batch shown 
 ## 11. Stage 4. Polish (4–7 January)
 
 - [ ] Balance from live `sessions.csv`: median 60–90 s, close losses; rerun `tools/balance.sh`.
-- [ ] Flash check, hints not by colour and sound alone, "press to hold" mode.
+- [x] Flash check, hints not by colour and sound alone, "press to hold" mode. *(12 Dec: every blink is 2 Hz or slower, the shake 2 px and only on a catch; the boss's look also shows as a pose and a "!"; press-to-hold is in the operator menu.)*
 - [ ] Two-hour soak on the final build; two monitors and Wi-Fi off.
-- [ ] Web build at 13 screen sizes and on a real phone.
+- [ ] Web build at 13 screen sizes and on a real phone. *(12 Dec: 13 sizes from 320×180 to 2560×1440, phones emulated with touch, clean console; portrait phones get a "turn your phone sideways" line. A real phone is still open.)*
 - [ ] Only if the 13 Dec playtest says the evening gets monotonous: a second watcher (camera or colleague).
 
 ## 12. Stage 5. Submission (8–11 January)

@@ -7,6 +7,7 @@
 //   --args   command-line arguments passed to the game (GODOT_CONFIG.args)
 //   --times  seconds after the game shows at which to take a screenshot (default 1)
 //   --query  query string for the page, e.g. "sim" for the loading screen alone
+//   --size   viewport as WxH (default 1280x720); --touch emulates a phone (touch, DPR 3)
 // Prints one line per screenshot and "console errors: N"; exits 1 on any console error.
 const http = require("http");
 const fs = require("fs");
@@ -59,7 +60,9 @@ async function main() {
 	const port = server.address().port;
 
 	const browser = await chromium.launch({ executablePath: findChrome(), args: ["--use-angle=metal", "--autoplay-policy=no-user-gesture-required"] });
-	const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+	const [vw, vh] = arg("--size", "1280x720").split("x").map(Number);
+	const touch = process.argv.includes("--touch");
+	const page = await browser.newPage({ viewport: { width: vw, height: vh }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 3 : 1 });
 	const errors = [];
 	page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 	page.on("pageerror", (e) => errors.push(String(e)));
