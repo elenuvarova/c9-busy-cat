@@ -251,6 +251,8 @@ Order keeps the game playable: what is always on screen first. Each batch shown 
 8. Sound (PixelLab, mono 22.05 kHz): one music loop in a muffled and a full mix played in sync (only volume changes, so no bus effects on the web); office ambience and keys; "hm?", turn creak, look sting; record scratch and thud when caught; stamp; bank chime; three tier-up cues; phone, handle, door; sneeze, yawn; lunch bell; end-of-day bell; a short sad trombone.
 9. Juice: `juice.gd` from Quack — freeze frame, shake up to 2 px only when caught, floating numbers, multiplier pop.
 
+> **Status 12 Dec 2026:** items 1–6 and 8–9 are in (art batches 1–9, sound, juice); the door poses in item 2 were dropped with the duel. Of item 7, two more work poses are in; the goldfish, leaving with a box, icon and loading screen are open. Every clip is still unheard by a person.
+
 **Milestone 21 December:** full game with art and sound; the web link can go to friends.
 
 ## 11. Stage 4. Polish (4–7 January)
