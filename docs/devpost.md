@@ -62,7 +62,7 @@ The booth plumbing (screen flow, offline scoreboard, second monitor, operator me
 ## Accomplishments that we're proud of
 
 - A complete booth loop, from attract screen through the duel, timesheet, name and board, and back, with no reset between players.
-- 246 automated tests, all green; 1000 booth cycles in a row with no leaked nodes.
+- 257 automated tests, all green; 1000 booth cycles in a row with no leaked nodes; every mode played in the browser build by a script, in Chrome's and Safari's engines.
 - The game reads at 320×180 and scales by whole pixels to any screen; checked at 13 screen sizes.
 
 ## What we learned
@@ -81,7 +81,7 @@ True on 12 Dec 2026. Update "Challenges" and "What's next" if any is resolved be
 
 - The playtest with people is planned for 13 Dec; until then the balance comes from bots only.
 - The second-monitor board has not been seen on real hardware.
-- Touch was checked in an emulated phone browser only.
+- Touch was checked in emulated phone browsers only (Chromium, and WebKit as an iPhone and an iPad).
 - The video is a first cut without sound (headless recording captures no audio).
 
 ## Built with

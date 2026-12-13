@@ -38,6 +38,7 @@ godot --path .
 
 ```
 tools/test.sh                 # all tests, headless; exit code 0 = green
+node tools/web_play.cjs <dir> # plays build/web in headless Chromium: every mode, keys, mouse, touch (needs playwright-core)
 tools/export.sh web           # or macos, windows, all; output in build/
 tools/balance.sh              # cat bots × boss bots: cat wins, median FUN, catches
 ```

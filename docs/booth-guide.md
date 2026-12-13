@@ -13,7 +13,7 @@ One page for whoever runs the booth.
 
 **Two boards.** *Cats of the day*: the five best FUN scores of cats who clocked out over the quota. *Boss of the day*: one line, the fastest firing (three warnings), shown as the time of day the cat was fired. A boss who wins because the cat missed the quota does not go on the board.
 
-If nobody touches the game for 20 seconds during a day, the day ends and the booth returns to attract by itself.
+If nobody touches either button for 20 seconds during a two-player day, the day ends and the booth returns to attract by itself. Against a bot the bot keeps playing, so a day someone walked away from plays out to 18:00 (a minute at most); the timesheet and the board then pass by themselves and the booth is back on attract. A bot's win is never signed.
 
 The attract screen repeats: the title for 7 seconds, a demo day for 8 (the cat parties, gets caught once, and parties again, with a caption of what is happening), and today's boards for 5 (only with one monitor and once someone has signed today).
 
@@ -30,11 +30,15 @@ Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and ri
 | Volume | 0–100 % in steps of 10 (default 80 %). The attract demo is always silent; sound starts with a real day. |
 | Music | on (default) or off. Effects stay on. |
 | Screen shake | on (default) or off. Only a catch shakes the room, by 2 pixels at most. |
-| Display | Which monitor the game uses, when more than one is connected. |
-| Fullscreen | On by default. Off gives a window, e.g. to reach the desktop. |
+| Display | Which monitor the game uses, when more than one is connected. Desktop builds only. |
+| Fullscreen | On by default. Off gives a window, e.g. to reach the desktop. Desktop builds only. |
 | Reset boards | Clears both boards. Press twice to confirm. |
 
-The game has no sound yet, so there is no volume setting.
+In the browser build the menu has no Display and Fullscreen rows (the browser decides both).
+
+## In a browser or on a phone
+
+The same game runs at https://busycat.ontwrpn.com. On a phone, hold it sideways: the left half of the screen is the boss, the right half the cat, and two people can share one phone. The operator menu needs a keyboard, so on a phone the boss's "press = hold" mode is switched on with the address instead: https://busycat.ontwrpn.com/?hold. A phone that asks for reduced motion gets no screen shake.
 
 ## Where files live
 

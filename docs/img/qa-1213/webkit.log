@@ -1,0 +1,3 @@
+desktop-safari boot 1.0s {"x":0,"y":0,"w":1280,"h":720,"iw":1280,"ih":720} screen join cat true errors 0 
+iphone15-landscape boot 0.9s {"x":62,"y":0,"w":609.765625,"h":343,"iw":734,"ih":343} screen join cat true errors 0 
+ipad-landscape boot 1.0s {"x":0,"y":101,"w":1080,"h":607.5,"iw":1080,"ih":810} screen join cat true errors 0 

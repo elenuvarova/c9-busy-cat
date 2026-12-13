@@ -1,0 +1,61 @@
+PASS cat_alone: starts on the title  ("attract")
+PASS cat_alone: a lone cat plays the bot boss  ("cat_vs_bot")
+PASS cat_alone: the day ends with a cause  ("clocked_out")
+PASS cat_alone: only a clocked-out cat signs  ({"attract":"title","boss":"fake","boss_held":false,"bosses":0,"cat_held":false,"cats":0,"cause":"clocked_out","clock":"18:00","cups":0,"day_length":60,"elapsed":60,"fakes":8,"human_boss":false,"human_cat":true,"looks":6,"menu":false,"mode":"cat_vs_bot","mult":1,"name_side":"cat","over":true,"pot":0,"score":2891,"screen":"name","strikes":0,"toggle":false})
+PASS cat_alone: the cat's name is on today's board  (1)
+PASS cat_alone: attract forgets the players  ({"attract":"title","boss_held":false,"bosses":0,"cat_held":false,"cats":1,"cause":"clocked_out","day_length":60,"human_boss":false,"human_cat":false,"menu":false,"mode":"boss_vs_bot","name_side":"cat","screen":"attract","toggle":false})
+PASS cat_alone: clean console  (0)
+---- cat_alone 96 s
+PASS boss_alone: a lone boss plays the bot cat  ("boss_vs_bot")
+PASS boss_alone: a fake costs no cup  (6)
+PASS boss_alone: a turn called off spends a cup but is not a look  ({"attract":"title","boss":"away","boss_held":false,"bosses":0,"cat_held":false,"cats":0,"cause":"","clock":"10:02","cups":5,"day_length":60,"elapsed":6.87,"fakes":1,"human_boss":true,"human_cat":false,"looks":0,"menu":false,"mode":"boss_vs_bot","mult":1,"name_side":"","over":false,"pot":24,"score":102,"screen":"play","strikes":0,"toggle":false})
+PASS boss_alone: the cups run out  (0)
+PASS boss_alone: no cups: holding does not turn  ("away")
+info boss_alone: strikes 0, cause clocked_out
+PASS boss_alone: clean console  (0)
+---- boss_alone 67 s
+PASS duel_fired: both buttons start a duel without the wait  ("duel")
+PASS duel_fired: three catches fire the cat  ({"attract":"title","boss":"look","boss_held":false,"bosses":0,"cat_held":false,"cats":0,"cause":"fired","clock":"10:52","cups":3,"day_length":60,"elapsed":12.4,"fakes":1,"human_boss":true,"human_cat":true,"looks":3,"menu":false,"mode":"duel","mult":1,"name_side":"","over":true,"pot":0,"score":4,"screen":"result","strikes":3,"toggle":false})
+PASS duel_fired: the boss who fired the cat signs  ("boss")
+PASS duel_fired: the boss is on today's board  (1)
+PASS duel_fired: the board survives a reload  (1)
+PASS duel_fired: clean console  (0)
+---- duel_fired 43 s
+PASS takeover: arrow right is the cat  ({"attract":"title","boss":"away","boss_held":false,"bosses":0,"cat_held":false,"cats":0,"cause":"","clock":"09:00","cups":6,"day_length":60,"elapsed":0.02,"fakes":0,"human_boss":false,"human_cat":true,"looks":0,"menu":false,"mode":"cat_vs_bot","mult":1,"name_side":"","over":false,"pot":0,"score":0,"screen":"play","strikes":0,"toggle":false})
+PASS takeover: a press on the bot's side makes it a duel  ("duel")
+PASS takeover: clean console  (0)
+---- takeover 9 s
+PASS idle: an idle day goes straight to attract  ("attract")
+info idle: ended after 20.0 s
+PASS idle: clean console  (0)
+---- idle 23 s
+PASS operator: holding Esc opens the menu  (true)
+PASS operator: Esc closes and stays on attract  ({"attract":"title","boss_held":false,"bosses":0,"cat_held":false,"cats":0,"cause":"","day_length":75,"human_boss":false,"human_cat":false,"menu":false,"mode":"boss_vs_bot","name_side":"","screen":"attract","toggle":false})
+PASS operator: the workday changed in the menu  (75)
+PASS operator: the workday survives a reload  (75)
+PASS operator: clean console  (0)
+---- operator 8 s
+PASS focus_loss: after a lost keyup the boss's button is not held  (false)
+PASS focus_loss: clean console  (0)
+---- focus_loss 9 s
+info phone_touch: field {"x":75,"y":0,"w":693.328125,"h":390}
+PASS phone_touch: the right half is the cat  ({"attract":"title","boss_held":false,"bosses":0,"cat_held":true,"cats":0,"cause":"","day_length":60,"human_boss":false,"human_cat":true,"menu":false,"mode":"cat_vs_bot","name_side":"","screen":"join","toggle":false})
+PASS phone_touch: the left half joins the boss  ("duel")
+PASS phone_touch: the boss's thumb stays held while the cat taps  ({"attract":"title","boss":"look","boss_held":true,"bosses":0,"cat_held":true,"cats":0,"cause":"","clock":"09:24","cups":5,"day_length":60,"elapsed":2.72,"fakes":1,"human_boss":true,"human_cat":true,"looks":1,"menu":false,"mode":"duel","mult":1,"name_side":"","over":false,"pot":0,"score":4,"screen":"play","strikes":0,"toggle":false})
+PASS phone_touch: both thumbs up: nothing held  ({"attract":"title","boss":"return","boss_held":false,"bosses":0,"cat_held":false,"cats":0,"cause":"","clock":"09:28","cups":5,"day_length":60,"elapsed":3.1,"fakes":1,"human_boss":true,"human_cat":true,"looks":1,"menu":false,"mode":"duel","mult":1,"name_side":"","over":false,"pot":0,"score":4,"screen":"play","strikes":0,"toggle":false})
+PASS phone_touch: the left margin is the boss's button  ({"attract":"title","boss":"hint","boss_held":true,"bosses":0,"cat_held":false,"cats":0,"cause":"","clock":"09:57","cups":5,"day_length":60,"elapsed":6.32,"fakes":1,"human_boss":true,"human_cat":true,"looks":1,"menu":false,"mode":"duel","mult":1,"name_side":"","over":false,"pot":0,"score":4,"screen":"play","strikes":0,"toggle":false})
+PASS phone_touch: the right margin is the cat's button  ({"attract":"title","boss":"fake","boss_held":false,"bosses":0,"cat_held":true,"cats":0,"cause":"","clock":"10:02","cups":5,"day_length":60,"elapsed":6.85,"fakes":2,"human_boss":true,"human_cat":true,"looks":1,"menu":false,"mode":"duel","mult":1,"name_side":"","over":false,"pot":4,"score":4,"screen":"play","strikes":0,"toggle":false})
+PASS phone_touch: clean console  (0)
+---- phone_touch 11 s
+PASS phone_quick_taps: quick taps fill the pot  ({"score":0,"pot":60,"mult":2})
+PASS phone_quick_taps: clean console  (0)
+---- phone_quick_taps 10 s
+PASS phone_portrait: portrait shows the turn-sideways line  (true)
+PASS phone_portrait: clean console  (0)
+---- phone_portrait 3 s
+PASS mouse: a click on the right is the cat  ({"attract":"title","boss_held":false,"bosses":0,"cat_held":true,"cats":0,"cause":"","day_length":60,"human_boss":false,"human_cat":true,"menu":false,"mode":"cat_vs_bot","name_side":"","screen":"join","toggle":false})
+PASS mouse: a click on the left takes the boss  ({"attract":"title","boss":"hint","boss_held":true,"bosses":0,"cat_held":false,"cats":0,"cause":"","clock":"09:12","cups":6,"day_length":60,"elapsed":1.29,"fakes":0,"human_boss":true,"human_cat":true,"looks":0,"menu":false,"mode":"duel","mult":1,"name_side":"","over":false,"pot":0,"score":0,"screen":"play","strikes":0,"toggle":false})
+PASS mouse: mouse up lets go  (false)
+PASS mouse: clean console  (0)
+---- mouse 7 s
+all checks passed

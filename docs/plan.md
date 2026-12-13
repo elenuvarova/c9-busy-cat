@@ -260,7 +260,7 @@ Order keeps the game playable: what is always on screen first. Each batch shown 
 - [ ] Balance from live `sessions.csv`: median 60–90 s, close losses; rerun `tools/balance.sh`.
 - [x] Flash check, hints not by colour and sound alone, "press to hold" mode. *(12 Dec: every blink is 2 Hz or slower, the shake 2 px and only on a catch; the boss's look also shows as a pose and a "!"; press-to-hold is in the operator menu.)*
 - [ ] Two-hour soak on the final build; two monitors and Wi-Fi off. *(12–13 Dec, 23:11–01:12: 86 booth cycles at normal speed, `RESULT clean`, nodes 16, orphans 0, objects flat at 1834, memory 34.3 MB, average frame 16.7 ms; a few long frames up to 277 ms while the Mac was building videos. Two monitors and Wi-Fi off are still open.)*
-- [ ] Web build at 13 screen sizes and on a real phone. *(12 Dec: 13 sizes from 320×180 to 2560×1440, phones emulated with touch, clean console; portrait phones get a "turn your phone sideways" line. A real phone is still open.)*
+- [ ] Web build at 13 screen sizes and on a real phone. *(12 Dec: 13 sizes from 320×180 to 2560×1440, phones emulated with touch, clean console; portrait phones get a "turn your phone sideways" line. 13 Dec QA pass (`docs/qa-2026-12-13.md`): every mode and player set-up played in the browser build by `tools/web_play.cjs`, WebKit as iPhone and iPad by `tools/webkit_smoke.cjs`, three expert reviews; 19 fixes, among them quick phone taps that did not count. A real phone is still open.)*
 - [ ] Only if the 13 Dec playtest says the evening gets monotonous: a second watcher (camera or colleague).
 
 ## 12. Stage 5. Submission (8–11 January)
