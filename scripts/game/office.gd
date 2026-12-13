@@ -25,6 +25,15 @@ const BALL := Vector2(232, 34)
 const STAMP_AT := Vector2(112, 150)
 const FLOAT_TIME := 1.4
 const LINE_TIME := 2.2
+## Speech bubbles: where the boss speaks from (the top of his head), the tail's
+## length, the box height and the side padding, in game pixels.
+const MOUTH := Vector2(6, -8)
+const TAIL := 6.0
+const BUBBLE_H := 16.0
+const BUBBLE_PAD := 6.0
+## A bubble rises 2 px into place as it appears and fades over its last 0.2 s.
+const BUBBLE_IN := 0.1
+const BUBBLE_OUT := 0.2
 ## The first-seconds hints ("TAP!", "HOLD = LOOK") go after this long, or once
 ## that side has acted.
 const HINT_TIME := 10.0
@@ -70,6 +79,8 @@ var shake_enabled := true
 
 var _float_left := 0.0
 var _line_left := 0.0
+## Seconds since the current boss line appeared, for its pop-in.
+var _line_age := 0.0
 ## The boss's last phase, to tell a hint that ran out of cups from a fake.
 var _boss_was: BossMove.Phase = P.AWAY
 const OUT_OF_COFFEE := "Out of coffee."
@@ -108,6 +119,7 @@ func _process(delta: float) -> void:
 	position = shake_offset()
 	_float_left = maxf(_float_left - delta, 0.0)
 	_line_left = maxf(_line_left - delta, 0.0)
+	_line_age += delta
 	_vanish_left = maxf(_vanish_left - delta, 0.0)
 	_confetti_left = maxf(_confetti_left - delta, 0.0)
 	if _confetti_left <= 0.0:
@@ -168,7 +180,7 @@ func _on_banked(amount: int, _bonus: int, tell_left: float) -> void:
 	if tell_left >= 0.0:
 		tutorial_done = true
 	if tell_left >= 0.0 and tell_left <= run.tuning.phew_margin:
-		float_text += "  PHEW! %.2f s" % tell_left
+		float_text += "  PHEW! %.2f s" % tell_left
 	_float_left = FLOAT_TIME
 	work_pose = Gags.WORK_POSES[_rng.randi_range(0, Gags.WORK_POSES.size() - 1)]
 
@@ -182,6 +194,7 @@ func _on_caught(lost: int, strikes: int) -> void:
 	float_text = "CAUGHT! pot lost: %d" % lost if lost > 0 else "CAUGHT!"
 	stamp_text = Gags.warning(strikes)
 	boss_line = Gags.caught_line(run.caught_tier)
+	_line_age = 0.0
 	_float_left = run.tuning.catch_freeze + run.tuning.lecture_time
 	_line_left = _float_left
 
@@ -194,11 +207,13 @@ func _on_boss_phase(phase: BossMove.Phase) -> void:
 	# Held through the hint with no cups left: he cannot turn, and says why.
 	if phase == P.AWAY and was == P.HINT and run.boss.cups_left == 0 and not run.is_over:
 		boss_line = OUT_OF_COFFEE
+		_line_age = 0.0
 		_line_left = LINE_TIME * 0.6
 		return
 	# A look that saw nothing ends with a remark.
 	if phase == P.RETURN and _line_left <= 0.0 and not run.is_over:
 		boss_line = Gags.NOTHING_SEEN[_rng.randi_range(0, Gags.NOTHING_SEEN.size() - 1)]
+		_line_age = 0.0
 		_line_left = LINE_TIME * 0.6
 
 
@@ -363,13 +378,14 @@ func _draw_boss() -> void:
 	if pose == &"boss_look" or pose == &"boss_angry":
 		var eye := Style.DANGER if b.sees() or b.phase == P.LECTURE else Style.INK
 		draw_line(head, CAT_AT + Vector2(0, -70), Color(eye, 0.35), 1.0) # line of sight
-	match b.phase:
+	# One bubble at a time: a line still showing keeps the "?" and "…" away.
+	match (b.phase if _line_left <= 0.0 else P.AWAY):
 		P.HINT:
-			_bubble(head + Vector2(16, -24), "?")
+			_bubble(head + MOUTH, "?", b.phase_time, -1.0)
 		P.TURN:
 			Style.title(self, head + Vector2(20, -16), "!", 16, Style.DANGER)
 		P.FAKE:
-			_bubble(head + Vector2(16, -24), "…")
+			_bubble(head + MOUTH, "…", b.phase_time, -1.0)
 
 
 func _draw_boss_shape(at: Vector2, pose: StringName) -> void:
@@ -402,7 +418,7 @@ func _draw_labels() -> void:
 	if early and not cat_started and not bot_cat and not turning:
 		_note(CAT_AT + Vector2(-16, -104), "TAP!", Style.ACCENT_TEXT, true)
 	if early and not boss_turned and not bot_boss:
-		_note(BOSS_AT + HEAD + Vector2(-44, -36), "HOLD = LOOK", Style.ACCENT_TEXT, true)
+		_note(BOSS_AT + HEAD + Vector2(-44, -42), "HOLD = LOOK", Style.ACCENT_TEXT, true)
 	# Bot strips sit 4 px inside the bottom edge (their frame spans y-11..y+4).
 	if bot_boss:
 		_note(Vector2(4, 175), bot_tag(&"boss", touch), Style.CALM)
@@ -412,7 +428,7 @@ func _draw_labels() -> void:
 	if not tutorial_done and (playing or (early and not cat_started and not bot_cat)) and turning:
 		_note(CAT_AT + Vector2(-30, -98), "STOP!", Style.DANGER, true)
 	if _line_left > 0.0 and boss_line != "":
-		_bubble(BOSS_AT + HEAD + Vector2(-70, -14), boss_line)
+		_bubble(BOSS_AT + HEAD + MOUTH, boss_line, _line_age, _line_left)
 	if run.freeze_left > 0.0 or (run.boss.phase == P.LECTURE and _line_left > 0.0):
 		draw_set_transform(STAMP_AT, -0.12, Vector2.ONE * stamp_scale())
 		var w := Style.title_width(stamp_text)
@@ -436,14 +452,41 @@ func _note(at: Vector2, s: String, color: Color, big := false) -> void:
 		Style.text(self, at, s, color)
 
 
-func _bubble(at: Vector2, s: String) -> void:
+## A speech bubble drawn on the game's pixel grid: paper with a 1 px ink line
+## and cut corners, its tail running down to tip (the speaker), the words
+## centred. age: seconds shown (it rises 2 px into place); left: seconds to go
+## (it fades out at the end), or -1 for a bubble that just vanishes.
+func _bubble(tip: Vector2, s: String, age: float, left: float) -> void:
+	var box := bubble_box(tip, Style.text_width(s))
+	if age < BUBBLE_IN:
+		box.position.y += 2.0 if age < BUBBLE_IN / 2.0 else 1.0
+	var a := 1.0 if left < 0.0 else clampf(left / BUBBLE_OUT, 0.0, 1.0)
+	var paper := Color(Style.PAPER, a)
+	var ink := Color(Style.INK, a)
+	var bx := clampf(roundf(tip.x) - 3.0, box.position.x + 3.0, box.end.x - 9.0)
+	var bottom := box.end.y
+	# Ink first, one pixel larger; then the paper over it, so the line is 1 px all round.
+	_cut_rect(box, ink)
+	draw_colored_polygon(PackedVector2Array([Vector2(bx - 1, bottom - 1), Vector2(bx + 7, bottom - 1), tip + Vector2(0, 1)]), ink)
+	_cut_rect(box.grow(-1.0), paper)
+	draw_colored_polygon(PackedVector2Array([Vector2(bx, bottom - 2), Vector2(bx + 6, bottom - 2), tip + Vector2(0, -0.5)]), paper)
 	var w := Style.text_width(s)
-	# The bubble art carries its tail below the box, at the bottom left.
-	if not SpriteBook.draw_frame(self, &"bubble", Rect2(at - Vector2(5, 12), Vector2(maxf(w + 10, 18), 21))):
-		var r := Rect2(at - Vector2(4, 11), Vector2(w + 8, 14))
-		draw_rect(r, Style.PAPER)
-		draw_rect(r, Style.INK, false, 1.0)
-	Style.text(self, at, s)
+	Style.text(self, Vector2(box.position.x + roundf((box.size.x - w) / 2.0), box.position.y + 11.0), s, ink)
+
+
+## Where a bubble's box goes: above the tip, centred on it, inside the screen
+## and below the HUD strip. Whole pixels, so its line stays on the pixel grid.
+static func bubble_box(tip: Vector2, text_w: float) -> Rect2:
+	var w := maxf(roundf(text_w) + BUBBLE_PAD * 2.0, 20.0)
+	var x := clampf(roundf(tip.x - w / 2.0), 2.0, 318.0 - w)
+	var y := maxf(roundf(tip.y - TAIL - BUBBLE_H), Hud.HEIGHT + 2.0)
+	return Rect2(x, y, w, BUBBLE_H)
+
+
+## A rectangle with its four corner pixels cut, for a softer pixel-art box.
+func _cut_rect(r: Rect2, c: Color) -> void:
+	draw_rect(Rect2(r.position.x + 1.0, r.position.y, r.size.x - 2.0, r.size.y), c)
+	draw_rect(Rect2(r.position.x, r.position.y + 1.0, r.size.x, r.size.y - 2.0), c)
 
 
 ## The strip over a side a bot plays: how to take it over, by key on a

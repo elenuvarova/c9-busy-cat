@@ -21,7 +21,7 @@ func test_a_bank_floats_its_amount() -> void:
 
 func test_a_close_call_says_phew_with_the_margin() -> void:
 	run.banked.emit(150, 50, 0.08)
-	assert_str(office.float_text).is_equal("+150  PHEW! 0.08 s")
+	assert_str(office.float_text).is_equal("+150  PHEW! 0.08 s")
 
 
 func test_a_catch_stamps_the_warning_and_the_line() -> void:
@@ -174,3 +174,20 @@ func test_holding_with_no_cups_left_says_out_of_coffee() -> void:
 	run.step(1.0 / 60.0, false, false)
 	assert_str(office.boss_line).is_equal(Office.OUT_OF_COFFEE)
 	assert_int(run.boss.looks).is_equal(0)
+
+
+func test_a_speech_bubble_sits_over_the_boss_and_points_at_him() -> void:
+	var tip := Office.BOSS_AT + Office.HEAD + Office.MOUTH
+	for line in Gags.NOTHING_SEEN + Gags.CAUGHT_LINES + [Office.OUT_OF_COFFEE, "?", "…"]:
+		var box := Office.bubble_box(tip, Style.text_width(line))
+		assert_bool(Rect2(0, Hud.HEIGHT, 320, 180 - Hud.HEIGHT).encloses(box)).override_failure_message(line).is_true()
+		assert_float(box.end.y).is_less_equal(tip.y - Office.TAIL + 0.01)
+		assert_bool(box.position.x <= tip.x and tip.x <= box.end.x).override_failure_message(line).is_true()
+		assert_bool(box.intersects(Office.BOARD)).override_failure_message(line).is_false()
+		assert_float(box.size.x).is_greater_equal(Style.text_width(line) + 2.0 * Office.BUBBLE_PAD - 1.0)
+
+
+func test_a_bubble_near_the_edge_stays_on_screen() -> void:
+	var box := Office.bubble_box(Vector2(316, 30), 120.0)
+	assert_float(box.end.x).is_less_equal(318.0)
+	assert_float(box.position.y).is_greater_equal(Hud.HEIGHT + 2.0)

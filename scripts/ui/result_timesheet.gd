@@ -42,9 +42,9 @@ static func players(mode: StringName) -> String:
 static func lines(run: Run) -> Array[String]:
 	var played := run.stats.played_minutes(run.tuning.day_length)
 	var worked := run.stats.worked_minutes(run.tuning.day_length, run.elapsed)
-	var closest := "none" if run.stats.best_tell_left < 0.0 else "%.2f s" % run.stats.best_tell_left
+	var closest := "none" if run.stats.best_tell_left < 0.0 else "%.2f s" % run.stats.best_tell_left
 	var out: Array[String] = [
-		"Worked %d h %02d, played %d h %02d" % [worked / 60, worked % 60, played / 60, played % 60],
+		"Worked %d h %02d, played %d h %02d" % [worked / 60, worked % 60, played / 60, played % 60],
 		"Closest call .. %s" % closest,
 		"Warnings ...... %d of %d" % [run.strikes, run.tuning.strikes_to_fire],
 		"Cups drunk .... %d of %d" % [run.tuning.cups - run.boss.cups_left, run.tuning.cups],

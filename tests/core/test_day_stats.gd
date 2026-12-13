@@ -41,7 +41,7 @@ func test_fired_before_lunch_is_a_record() -> void:
 
 
 func test_fired_after_lunch_gives_a_reason() -> void:
-	assert_str(DayStats.verdict(900, &"fired", 12, tuning)).is_equal('FIRED. Reason: "cat."')
+	assert_str(DayStats.verdict(900, &"fired", 12, tuning)).is_equal("FIRED. Reason: “cat.”")
 
 
 func test_no_warnings_adds_ten_percent() -> void:

@@ -567,7 +567,7 @@ func _draw_name() -> void:
 			if p > 0.0:
 				_overlay.draw_rect(Rect2(x + 2, 104, 16 * p, 2), Style.CALM)
 	Style.text(_overlay, Vector2(0, 122), "HOLD = spin the letter", Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
-	Style.text(_overlay, Vector2(0, 134), "let go = set  (%d s)" % flow.name_seconds_left(), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	Style.text(_overlay, Vector2(0, 134), "let go = set  (%d s)" % flow.name_seconds_left(), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 
 
 ## Over the demo day: what is happening, and how to join.
