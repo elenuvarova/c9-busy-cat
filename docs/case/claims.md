@@ -49,3 +49,7 @@ Every fact the ontwrpn.com case says about Busy Cat, with its source. Busy Cat i
 
 - Any number about fun, laughs or rematches: the playtest has not been run (E11).
 - That the bots' balance holds for people: the bots are guesses until the playtest (`cat_bot.gd` L8–9).
+
+## Re-check 13 Dec 2026, evening
+
+At `b05386e`: 65 commits from 8 to 13 Dec, all with Claude as co-author; 260 test cases, 0 failures (the speech-bubble geometry and typography tests added in `b05386e`); live build `b05386e`. The boss's speech bubble is drawn in code over his head with its tail on it (`Office.bubble_box`); the case shows it (`bc-bubble.webp`). Claims 10 and 11 above now read 65 commits and 260 tests on the site.
