@@ -34,12 +34,6 @@ var pot: FunPot
 var boss: Boss
 var stats := DayStats.new()
 
-## Which sides a person plays. Only their buttons keep the day from going idle:
-## a bot pressing on its own must not keep an empty booth playing. With no
-## person at all (the demo, the soak) the day never goes idle.
-var human_cat := true
-var human_boss := true
-
 var tuning: Tuning
 var _cat_was := false
 var _idle := 0.0
@@ -84,7 +78,10 @@ func step(dt: float, cat_down: bool, boss_down: bool) -> void:
 
 	var press := cat_down and not _cat_was
 	_cat_was = cat_down
-	if (cat_down and human_cat) or (boss_down and human_boss) or not (human_cat or human_boss):
+	# A bot's presses count too: a lone person who stops pressing may be
+	# waiting the day out on purpose (no cups left, the quota already made),
+	# and a day that just plays out returns to attract by itself.
+	if cat_down or boss_down:
 		_idle = 0.0
 	else:
 		_idle += delta

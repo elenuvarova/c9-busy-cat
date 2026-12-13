@@ -29,7 +29,7 @@ func test_a_catch_stamps_the_warning_and_the_line() -> void:
 	run.caught.emit(340, 1)
 	assert_str(office.stamp_text).is_equal("VERBAL WARNING")
 	assert_str(office.boss_line).is_equal("Are those MY snacks?")
-	assert_str(office.float_text).is_equal("CAUGHT! -340 FUN")
+	assert_str(office.float_text).is_equal("CAUGHT! pot lost: 340")
 
 
 ## The lecture's mouth and pointing hand must stay visible: the warning stamp
@@ -165,3 +165,12 @@ func test_a_bot_side_says_how_to_take_it_over_by_key_or_by_touch() -> void:
 	assert_str(Office.bot_tag(&"boss", false)).is_equal("BOSS: bot. press Z to play")
 	assert_str(Office.bot_tag(&"cat", false)).is_equal("CAT: bot. press M to play")
 	assert_str(Office.bot_tag(&"cat", true)).is_equal("CAT: bot. tap this side to play")
+
+
+func test_holding_with_no_cups_left_says_out_of_coffee() -> void:
+	run.boss.cups_left = 0
+	for i in 30:
+		run.step(1.0 / 60.0, false, true)
+	run.step(1.0 / 60.0, false, false)
+	assert_str(office.boss_line).is_equal(Office.OUT_OF_COFFEE)
+	assert_int(run.boss.looks).is_equal(0)

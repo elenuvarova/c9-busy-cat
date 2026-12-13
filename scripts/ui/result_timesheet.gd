@@ -22,6 +22,11 @@ static func headline(run: Run, cause: StringName) -> String:
 	return "NOBODY WINS – everyone went home"
 
 
+## The line under the sheet: where a press goes (the rematch comes after the board).
+static func prompt_text(signs: bool) -> String:
+	return "PRESS TO SIGN THE BOARD" if signs else "PRESS TO SEE THE BOARD"
+
+
 ## Who played which side, e.g. "you (cat) vs bot (boss)".
 static func players(mode: StringName) -> String:
 	match mode:
@@ -37,7 +42,7 @@ static func players(mode: StringName) -> String:
 static func lines(run: Run) -> Array[String]:
 	var played := run.stats.played_minutes(run.tuning.day_length)
 	var worked := run.stats.worked_minutes(run.tuning.day_length, run.elapsed)
-	var closest := "-" if run.stats.best_tell_left < 0.0 else "%.2f s" % run.stats.best_tell_left
+	var closest := "none" if run.stats.best_tell_left < 0.0 else "%.2f s" % run.stats.best_tell_left
 	var out: Array[String] = [
 		"Worked %d h %02d, played %d h %02d" % [worked / 60, worked % 60, played / 60, played % 60],
 		"Closest call .. %s" % closest,
@@ -50,7 +55,8 @@ static func lines(run: Run) -> Array[String]:
 	return out
 
 
-static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool, mode: StringName = &"demo") -> void:
+## signs: a press goes on to the name screen (the winner signs the board), else to the board.
+static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool, mode: StringName = &"demo", signs := false) -> void:
 	var cat_won := run.winner == &"cat"
 	# The office behind, dimmed; the sheet on top; the winner peeking in at the corner.
 	if not SpriteBook.draw_prop(canvas, &"room", Vector2.ZERO, Color(0.55, 0.55, 0.6)):
@@ -61,7 +67,7 @@ static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool,
 	if not SpriteBook.draw_frame(canvas, &"timesheet", sheet):
 		canvas.draw_rect(sheet, Style.PAPER)
 		canvas.draw_rect(sheet, Style.INK, false, 2.0)
-	Style.title(canvas, Vector2(28, 26), headline(run, cause), 8, Style.ACCENT if cat_won else Style.DANGER)
+	Style.title(canvas, Vector2(28, 26), headline(run, cause), 8, Style.ACCENT_TEXT if cat_won else Style.DANGER)
 	Style.text(canvas, Vector2(28, 40), "TIMESHEET – " + players(mode), Style.CALM)
 	var y := 56.0
 	for line in lines(run):
@@ -74,7 +80,7 @@ static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool,
 		SpriteBook.draw(canvas, &"boss_angry", Vector2(262, 196), 0.0)
 	# The verdict is stamped across the sheet.
 	var verdict := DayStats.verdict(run.score, cause, run.fired_hour, run.tuning)
-	var ink := Style.ACCENT if cat_won else Style.DANGER
+	var ink := Style.ACCENT_TEXT if cat_won else Style.DANGER
 	var w := Style.text_width(verdict)
 	canvas.draw_set_transform(Vector2(28 + w / 2.0 + 6, y + 8), -0.06)
 	SpriteBook.draw_frame(canvas, &"stamp", Rect2(-w / 2.0 - 7, -13, w + 14, 19))
@@ -82,4 +88,4 @@ static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool,
 	canvas.draw_set_transform(Vector2.ZERO)
 	if prompt:
 		# Centred on the sheet left of the winner, who stands over its right corner.
-		Style.text(canvas, Vector2(sheet.position.x, 166), "PRESS FOR A REMATCH", Style.INK, HORIZONTAL_ALIGNMENT_CENTER, PROMPT_WIDTH)
+		Style.text(canvas, Vector2(sheet.position.x, 166), prompt_text(signs), Style.INK, HORIZONTAL_ALIGNMENT_CENTER, PROMPT_WIDTH)

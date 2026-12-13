@@ -4,12 +4,12 @@ extends Object
 ## day (the fastest firing, in office minutes left before 18:00).
 
 
-## The boss line under its heading, e.g. "REX  fired at 11:40".
+## The boss line under its heading, e.g. "REX fired the cat at 11:40".
 static func boss_line(row: Dictionary) -> String:
 	if row.is_empty():
 		return "nobody fired yet"
 	var at := DayStats.DAY_MINUTES - int(row["score"])
-	return "%s  fired at %02d:%02d" % [row["name"], 9 + at / 60, at % 60]
+	return "%s fired the cat at %02d:%02d" % [row["name"], 9 + at / 60, at % 60]
 
 
 static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, today_start: int, mark_name := "") -> void:
@@ -27,7 +27,7 @@ static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, toda
 		Style.text(canvas, Vector2(0, 60), "no cat has clocked out yet", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	for i in rows.size():
 		var y := 46 + i * 15
-		var color := Style.ACCENT if rows[i]["name"] == mark_name else Style.INK
+		var color := Style.ACCENT_TEXT if rows[i]["name"] == mark_name else Style.INK
 		Style.text(canvas, Vector2(90, y), "%d. %s" % [i + 1, rows[i]["name"]], color)
 		Style.text(canvas, Vector2(150, y), "%d FUN" % rows[i]["score"], color, HORIZONTAL_ALIGNMENT_RIGHT, 80)
 		canvas.draw_line(Vector2(86, y + 3), Vector2(234, y + 3), ResultTimesheet.RULE)

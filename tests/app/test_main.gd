@@ -105,7 +105,9 @@ func test_back_on_attract_no_nodes_of_the_day_are_left() -> void:
 	main.tick(DT, true, false)
 	_ticks(3.1, false)
 	assert_int(main.get_child_count()).is_greater(before)
-	_ticks(25.0, false) # walked away: idle after 20 s, then 2 s into the title
+	_ticks(120.0, false)
+	main.flow.screen_time = 0.0 # back on the title, before the demo day starts
+	main.tick(DT, false, false)
 	await get_tree().process_frame
 	assert_int(main.screen).is_equal(BoothFlow.Screen.ATTRACT)
 	assert_int(main.get_child_count()).is_equal(before)
@@ -313,22 +315,22 @@ func test_qa_state_follows_the_booth_from_title_into_a_day() -> void:
 	assert_int(s.cups).is_equal(main.run.tuning.cups)
 
 
-func test_a_lone_cat_who_walks_away_ends_the_day_as_idle_though_the_bot_boss_plays_on() -> void:
+func test_a_lone_cat_who_walks_away_leaves_a_day_that_plays_out_and_returns_to_attract() -> void:
 	main.tick(DT, true, false)
 	_ticks(3.1, false)
 	assert_str(String(main.mode())).is_equal("cat_vs_bot")
-	_ticks(25.0, false)
+	# The bot boss keeps pressing, so the day runs to 18:00; nobody signs a bot's win.
+	_ticks(95.0, false)
 	assert_int(main.screen).is_equal(BoothFlow.Screen.ATTRACT)
-	var lines := FileAccess.get_file_as_string(LOG).strip_edges().split("\n")
-	assert_str(lines[1]).contains(",idle,")
+	assert_int(main.bosses.table.top(9).size()).is_equal(0)
 
 
-func test_a_lone_boss_who_walks_away_ends_the_day_as_idle() -> void:
+func test_a_lone_boss_out_of_cups_can_wait_the_day_out() -> void:
 	main.tick(DT, false, true)
 	_ticks(3.1, false)
-	assert_str(String(main.mode())).is_equal("boss_vs_bot")
-	_ticks(25.0, false)
-	assert_int(main.screen).is_equal(BoothFlow.Screen.ATTRACT)
+	main.run.boss.cups_left = 0
+	_ticks(30.0, false) # waits, presses nothing
+	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
 
 
 func test_losing_focus_lets_go_of_every_button() -> void:
@@ -339,3 +341,36 @@ func test_losing_focus_lets_go_of_every_button() -> void:
 	main._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	assert_bool(main._point_held(true)).is_false()
 	assert_bool(Controls.boss_held()).is_false()
+
+
+func _touch(index: int, x: float, pressed: bool) -> void:
+	var e := InputEventScreenTouch.new()
+	e.index = index
+	e.position = Vector2(x, 90)
+	e.pressed = pressed
+	main._input(e)
+
+
+func test_a_tap_shorter_than_a_frame_still_counts_for_one_frame() -> void:
+	_touch(0, 300.0, true)
+	_touch(0, 300.0, false) # down and up before the next frame
+	assert_bool(main._point_held(false)).is_true()
+	assert_bool(main._point_held(true)).is_false()
+	main._process(DT)
+	assert_bool(main._point_held(false)).is_false()
+
+
+func test_quick_taps_on_the_cat_half_start_a_day_and_count_in_it() -> void:
+	_ticks(0.6, false)
+	# What _process does with the touch points, without the global Input state.
+	_touch(0, 300.0, true)
+	_touch(0, 300.0, false)
+	main.tick(DT, main._point_held(false), main._point_held(true))
+	assert_int(main.screen).is_equal(BoothFlow.Screen.JOIN)
+	assert_bool(main.human_cat).is_true()
+	assert_bool(main.human_boss).is_false()
+
+
+func test_the_timesheet_says_where_a_press_goes() -> void:
+	assert_str(ResultTimesheet.prompt_text(true)).is_equal("PRESS TO SIGN THE BOARD")
+	assert_str(ResultTimesheet.prompt_text(false)).is_equal("PRESS TO SEE THE BOARD")

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
 <title>$GODOT_PROJECT_NAME · slack off before the boss turns around</title>
 <meta name="description" content="A two-player duel at the office: the cat taps to party, the bulldog boss holds to turn and look. Alone, a bot plays the other side.">
-<meta name="theme-color" content="#9ad1c9">
+<meta name="theme-color" content="#1f2430">
 <meta name="robots" content="noindex, nofollow">
 <style>
 /* Busy Cat loading screen. Source: web/shell.src.html; tools/make_web_shell.py inlines the
@@ -14,16 +14,16 @@
 @font-face { font-family: "Libre Franklin"; src: url(data:font/ttf;base64,{{FONT:LibreFranklin-Medium}}) format("truetype"); font-display: block; }
 
 :root {
-	--wall: #9ad1c9;
+	/* The office wall from room.png for the loading screen; the HUD's ink around the game. */
+	--wall: #d18630;
 	--ink: #1f2430;
 	--paper: #fbf6e9;
 	--accent: #ff8a3d;
-	--muted: #4f6b67;
 	/* One game pixel = --s screen pixels; JS keeps it a whole number. */
 	--s: 2;
 }
-html, body { margin: 0; padding: 0; height: 100%; background: var(--wall); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#canvas { display: block; margin: 0; border: 0; position: fixed; left: 0; top: 0; }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--ink); overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#canvas { display: block; margin: 0; border: 0; position: fixed; left: 0; top: 0; image-rendering: pixelated; }
 #canvas:focus { outline: none; }
 #boot { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--s) * 10px); background: var(--wall); color: var(--ink); z-index: 10; transition: opacity 0.25s; }
 #boot.gone { opacity: 0; pointer-events: none; }
@@ -32,18 +32,18 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--wall); overf
 #card .row { display: flex; justify-content: space-between; }
 #bar { margin-top: calc(var(--s) * 6px); height: calc(var(--s) * 6px); border: calc(var(--s) * 1px) solid var(--ink); background: var(--paper); }
 #fill { height: 100%; width: 0%; background: var(--accent); }
-#sub { font: calc(var(--s) * 7px) / 1.3 "Libre Franklin", sans-serif; color: var(--muted); text-align: center; max-width: calc(var(--s) * 280px); }
+#sub { font: calc(var(--s) * 7px) / 1.3 "Libre Franklin", sans-serif; color: var(--ink); text-align: center; max-width: calc(var(--s) * 280px); }
 #cat { width: calc(var(--s) * 64px); height: calc(var(--s) * 64px); background: url({{IMG:cat_party}}) 0 0 / 800% 100% no-repeat; image-rendering: pixelated; animation: party 0.8s steps(7) infinite alternate; }
 @keyframes party { to { background-position: 100% 0; } }
 @media (prefers-reduced-motion: reduce) { #cat { animation: none; } }
-#rotate { display: none; position: fixed; left: 0; right: 0; bottom: 8vh; text-align: center; font: 600 18px / 1.3 "Libre Franklin", sans-serif; color: var(--ink); pointer-events: none; }
+#rotate { display: none; position: fixed; left: 0; right: 0; bottom: 8vh; text-align: center; font: 600 18px / 1.3 "Libre Franklin", sans-serif; color: var(--paper); pointer-events: none; z-index: 11; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: block; } }
-#boot.failed #sub { color: #c2362b; }
+#boot.failed #sub { font-weight: 700; }
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
 <body>
-<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<canvas id="canvas" role="img" aria-label="Busy Cat: a two-player office duel. Left half of the screen is the boss, right half is the cat.">Your browser does not support the canvas tag.</canvas>
 <noscript><p style="font-family:monospace;padding:2rem">Busy Cat needs JavaScript to run.</p></noscript>
 <div id="rotate">Turn your phone sideways ↻</div>
 <div id="boot">
@@ -51,9 +51,9 @@ $GODOT_HEAD_INCLUDE
 	<h1>BUSY CAT</h1>
 	<div id="card">
 		<div class="row"><span>CLOCKING IN</span><span id="clock">08:00</span></div>
-		<div id="bar"><div id="fill"></div></div>
+		<div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div></div>
 	</div>
-	<div id="sub">cat: tap to party · boss: hold to look · alone? a bot plays the other</div>
+	<div id="sub" aria-live="polite">cat: tap to party · boss: hold to look · alone? a bot plays the other</div>
 </div>
 <script src="$GODOT_URL"></script>
 <script>
@@ -73,6 +73,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	function progress(k) {
 		k = Math.max(0, Math.min(1, k));
 		fill.style.width = (k * 100).toFixed(1) + "%";
+		$("bar").setAttribute("aria-valuenow", Math.round(k * 100));
 		const minutes = Math.min(59, Math.floor(k * 60));
 		clock.textContent = k >= 1 ? "09:00" : "08:" + String(minutes).padStart(2, "0");
 	}
@@ -85,12 +86,23 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		sub.textContent = "Could not start: " + (err && err.message ? err.message : err);
 	}
 
+	// ---------- what the page asks of the game ----------
+	// ?hold: the boss's button latches (a press holds, the next lets go), for players who cannot
+	// hold a button; on a phone the operator menu that also sets this is out of reach.
+	if (params.has("hold")) GODOT_CONFIG.args = (GODOT_CONFIG.args || []).concat(["--toggle-boss"]);
+	if (matchMedia("(prefers-reduced-motion: reduce)").matches) GODOT_CONFIG.args = (GODOT_CONFIG.args || []).concat(["--no-shake"]);
+
 	// ---------- the game's canvas ----------
 	// Godot scales the 320×180 field by a whole number; the canvas is sized to exactly that, centred.
+	// On a touch screen the field instead fills the screen at any scale: a phone's few hundred CSS
+	// pixels lose up to half the width to whole-number steps, and at DPR 2–3 the uneven pixels do not show.
+	const COARSE = matchMedia("(pointer: coarse)").matches;
 	function fieldRect() {
 		const dpr = window.devicePixelRatio || 1;
-		const k = Math.max(1, Math.floor(Math.min(innerWidth * dpr / 320, innerHeight * dpr / 180)));
-		const fw = 320 * k / dpr, fh = 180 * k / dpr;
+		const fit = Math.min(innerWidth / 320, innerHeight / 180);
+		const k = Math.max(1, COARSE ? Math.ceil(fit * dpr) : Math.floor(fit * dpr));
+		const css = COARSE ? fit : k / dpr;
+		const fw = 320 * css, fh = 180 * css;
 		return { k: k, w: fw, h: fh, x: Math.round((innerWidth - fw) / 2), y: Math.round((innerHeight - fh) / 2) };
 	}
 	function fitCanvas() {

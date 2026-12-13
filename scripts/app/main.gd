@@ -62,6 +62,9 @@ var _exit_score := 0
 var _mark_name := ""
 ## Mouse and touch points held down, by id: true for the boss's (left) half.
 var _points := {}
+## A side pressed since the last frame, even if already let go: a quick tap on
+## a phone can go down and up between two frames, and must still count.
+var _tapped := {true: false, false: false}
 var _seed := 0
 ## Bot levels; --cat=novice|calm|expert and --boss=weak|average|strong set them
 ## (handy for checking a moment, such as the ×5 party, in the demo).
@@ -71,6 +74,8 @@ var _boss_skill := &"average"
 ## --qa (web only): the state below goes to window.__busycat every frame, so
 ## tools/web_play.cjs can check what the browser build is doing.
 var _qa := false
+## --no-shake: the web page asks for this when the viewer prefers reduced motion.
+var _no_shake := false
 
 
 func _ready() -> void:
@@ -84,6 +89,7 @@ func _ready() -> void:
 	demo = demo or "--demo" in args
 	_toggle_flag = "--toggle-boss" in args
 	_qa = "--qa" in args and OS.has_feature("web")
+	_no_shake = "--no-shake" in args
 	SpriteBook.grey = "--grey" in args
 	_seed = int(Time.get_unix_time_from_system())
 	for a in args:
@@ -170,10 +176,13 @@ func _process(delta: float) -> void:
 		float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
 	var select := Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_SPACE)
-	var cat_held := Controls.cat_held() or _point_held(false)
-	var boss_held := Controls.boss_held() or _point_held(true)
+	# just_pressed too: a key tapped down and up within one frame still counts.
+	var cat_held := Controls.cat_held() or Input.is_action_just_pressed(&"cat") or _point_held(false)
+	var boss_held := Controls.boss_held() or Input.is_action_just_pressed(&"boss") or _point_held(true)
 	if not operator_input(delta, Input.is_physical_key_pressed(KEY_ESCAPE), arrows, select):
 		tick(delta, cat_held, boss_held)
+	_tapped[true] = false
+	_tapped[false] = false
 	if _qa:
 		var state := qa_state()
 		state.cat_held = cat_held
@@ -204,11 +213,13 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			_points[event.index] = event.position.x < half
+			_tapped[event.position.x < half] = true
 		else:
 			_points.erase(event.index)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_points[-1] = event.position.x < half
+			_tapped[event.position.x < half] = true
 		else:
 			_points.erase(-1)
 
@@ -219,11 +230,15 @@ func _input(event: InputEvent) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_points.clear()
+		_tapped[true] = false
+		_tapped[false] = false
 		Input.action_release(&"cat")
 		Input.action_release(&"boss")
 
 
 func _point_held(boss_side: bool) -> bool:
+	if _tapped[boss_side]:
+		return true
 	for id in _points:
 		if _points[id] == boss_side:
 			return true
@@ -300,7 +315,7 @@ func _apply_booth() -> void:
 		sound.volume = booth.volume
 		sound.music_enabled = booth.music
 	if _office != null:
-		_office.shake_enabled = booth.shake
+		_office.shake_enabled = booth.shake and not _no_shake
 	_apply_window()
 
 
@@ -363,8 +378,6 @@ func _tick_attract(dt: float) -> void:
 func _step_run(dt: float, cat_held: bool, boss_held: bool) -> void:
 	_office.bot_cat = not human_cat
 	_office.bot_boss = not human_boss
-	run.human_cat = human_cat and not demo
-	run.human_boss = human_boss and not demo
 	var cat_down := cat_held if human_cat else _cat_bot.decide(run, dt)
 	var boss_down := boss_held if human_boss else _boss_bot.decide(run, dt)
 	run.step(dt, cat_down, boss_down)
@@ -403,8 +416,6 @@ func _start(attract_demo := false) -> void:
 	_seed += 1
 	run = Run.new(_tuning)
 	if attract_demo:
-		run.human_cat = false
-		run.human_boss = false
 		_demo_script = DemoScript.new()
 	else:
 		run.finished.connect(_on_finished)
@@ -417,7 +428,7 @@ func _start(attract_demo := false) -> void:
 	add_child(_office)
 	move_child(_office, 0)
 	_office.setup(run, _seed)
-	_office.shake_enabled = booth.shake
+	_office.shake_enabled = booth.shake and not _no_shake
 	# The demo has its own strip; no "bot, press to play" tags over it.
 	_office.bot_cat = not human_cat and not attract_demo
 	_office.bot_boss = not human_boss and not attract_demo
@@ -485,7 +496,7 @@ func _draw_overlay() -> void:
 			_draw_title()
 		S.RESULT:
 			if run != null:
-				ResultTimesheet.paint(_overlay, run, _cause, flow.result_takes_press(), mode())
+				ResultTimesheet.paint(_overlay, run, _cause, flow.result_takes_press(), mode(), flow.signer() != &"")
 		S.NAME:
 			_draw_name()
 		S.BOARD:
@@ -522,12 +533,12 @@ func _draw_side(at: Vector2, name: String, verb: String, goal: String, joined: b
 	const W := 100.0
 	if not SpriteBook.draw_frame(_overlay, &"note", Rect2(at, Vector2(W, 64))):
 		_overlay.draw_rect(Rect2(at, Vector2(W, 64)), Style.PAPER)
-	Style.title(_overlay, at + Vector2(0, 16), name, 8, Style.ACCENT if joined else Style.INK, HORIZONTAL_ALIGNMENT_CENTER, W)
+	Style.title(_overlay, at + Vector2(0, 16), name, 8, Style.ACCENT_TEXT if joined else Style.INK, HORIZONTAL_ALIGNMENT_CENTER, W)
 	Style.text(_overlay, at + Vector2(0, 31), verb, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, W)
 	Style.text(_overlay, at + Vector2(0, 44), goal, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, W)
 	if screen == S.JOIN:
 		var tag := "READY" if joined else ("press to join" if blink else "")
-		Style.text(_overlay, at + Vector2(0, 58), tag, Style.ACCENT if joined else Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, W)
+		Style.text(_overlay, at + Vector2(0, 58), tag, Style.ACCENT_TEXT if joined else Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, W)
 
 
 ## The winner signs today's board: hold to spin a letter, let go to set it.
@@ -546,7 +557,7 @@ func _draw_name() -> void:
 	for i in NameSpin.SLOTS:
 		var x := 124 + i * 26
 		var current := i == spin.slot
-		Style.title(_overlay, Vector2(x, 96), name[i], 16, Style.ACCENT if current else Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 20)
+		Style.title(_overlay, Vector2(x, 96), name[i], 16, Style.ACCENT_TEXT if current else Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 20)
 		if current:
 			_overlay.draw_rect(Rect2(x + 2, 100, 16, 2), Style.ACCENT)
 			var bob := roundf(sin(flow.screen_time * 6.0))
@@ -556,7 +567,7 @@ func _draw_name() -> void:
 			if p > 0.0:
 				_overlay.draw_rect(Rect2(x + 2, 104, 16 * p, 2), Style.CALM)
 	Style.text(_overlay, Vector2(0, 122), "HOLD = spin the letter", Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
-	Style.text(_overlay, Vector2(0, 134), "let go = set  (%d)" % flow.name_seconds_left(), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	Style.text(_overlay, Vector2(0, 134), "let go = set  (%d s)" % flow.name_seconds_left(), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 
 
 ## Over the demo day: what is happening, and how to join.
@@ -564,8 +575,9 @@ func _draw_demo() -> void:
 	if run == null:
 		return
 	var blink := int(flow.screen_time * 2.0) % 2 == 0
-	SpriteBook.draw_frame(_overlay, &"note", Rect2(96, 2, 128, 14))
-	Style.text(_overlay, Vector2(0, 12), "DEMO – press to play" if blink else "DEMO", Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	# Under the HUD strip (12 px), so the cups and the quota bar stay in view.
+	SpriteBook.draw_frame(_overlay, &"note", Rect2(96, Hud.HEIGHT + 2, 128, 14))
+	Style.text(_overlay, Vector2(0, Hud.HEIGHT + 12), "DEMO – press to play" if blink else "DEMO", Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	var line := DemoScript.caption(run.boss.phase, run.pot.mult())
 	var w := Style.text_width(line) + 14
 	SpriteBook.draw_frame(_overlay, &"stamp" if run.boss.phase == BossMove.Phase.LOOK else &"note", Rect2(160 - w / 2, 158, w, 16))

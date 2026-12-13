@@ -70,6 +70,9 @@ var shake_enabled := true
 
 var _float_left := 0.0
 var _line_left := 0.0
+## The boss's last phase, to tell a hint that ran out of cups from a fake.
+var _boss_was: BossMove.Phase = P.AWAY
+const OUT_OF_COFFEE := "Out of coffee."
 var _clock := 0.0
 ## The cat animation clock; it stops while a catch freezes the cat.
 var _cat_clock := 0.0
@@ -175,7 +178,8 @@ func _on_caught(lost: int, strikes: int) -> void:
 	_vanish_left = 0.0
 	_trauma = 1.0
 	_stamp_age = 0.0
-	float_text = "CAUGHT! -%d FUN" % lost if lost > 0 else "CAUGHT!"
+	# The pot is lost, not the FUN already banked (which the HUD shows).
+	float_text = "CAUGHT! pot lost: %d" % lost if lost > 0 else "CAUGHT!"
 	stamp_text = Gags.warning(strikes)
 	boss_line = Gags.caught_line(run.caught_tier)
 	_float_left = run.tuning.catch_freeze + run.tuning.lecture_time
@@ -183,8 +187,15 @@ func _on_caught(lost: int, strikes: int) -> void:
 
 
 func _on_boss_phase(phase: BossMove.Phase) -> void:
+	var was := _boss_was
+	_boss_was = phase
 	if phase == P.TURN:
 		boss_turned = true
+	# Held through the hint with no cups left: he cannot turn, and says why.
+	if phase == P.AWAY and was == P.HINT and run.boss.cups_left == 0 and not run.is_over:
+		boss_line = OUT_OF_COFFEE
+		_line_left = LINE_TIME * 0.6
+		return
 	# A look that saw nothing ends with a remark.
 	if phase == P.RETURN and _line_left <= 0.0 and not run.is_over:
 		boss_line = Gags.NOTHING_SEEN[_rng.randi_range(0, Gags.NOTHING_SEEN.size() - 1)]
@@ -376,7 +387,7 @@ func _draw_labels() -> void:
 	if playing:
 		var k := tier_scale()
 		draw_set_transform(Vector2(4, 20), 0.0, Vector2(k, k))
-		_note(Vector2(0, 4), Gags.tier_label(run.pot.tier(), run.pot.mult()), Style.ACCENT)
+		_note(Vector2(0, 4), Gags.tier_label(run.pot.tier(), run.pot.mult()), Style.ACCENT_TEXT)
 		draw_set_transform(Vector2.ZERO)
 		_note(Vector2(4, 38), "pot %d" % roundi(run.pot.pot), Style.INK)
 	else:
@@ -386,16 +397,19 @@ func _draw_labels() -> void:
 		_note(Vector2(4, 54 - rise), float_text, Style.DANGER if float_text.begins_with("CAUGHT") else Style.INK)
 	var early := run.elapsed < HINT_TIME
 	# Each hint is for the person on that side, so none over a bot.
-	if early and not cat_started and not bot_cat:
-		_note(CAT_AT + Vector2(-16, -104), "TAP!", Style.ACCENT, true)
+	# While he turns or looks, the cat's hint is STOP!, never TAP!.
+	var turning := run.boss.tell_left() >= 0.0 or run.boss.sees()
+	if early and not cat_started and not bot_cat and not turning:
+		_note(CAT_AT + Vector2(-16, -104), "TAP!", Style.ACCENT_TEXT, true)
 	if early and not boss_turned and not bot_boss:
-		_note(BOSS_AT + HEAD + Vector2(-44, -36), "HOLD = LOOK", Style.ACCENT, true)
+		_note(BOSS_AT + HEAD + Vector2(-44, -36), "HOLD = LOOK", Style.ACCENT_TEXT, true)
+	# Bot strips sit 4 px inside the bottom edge (their frame spans y-11..y+4).
 	if bot_boss:
-		_note(Vector2(4, 177), bot_tag(&"boss", touch), Style.CALM)
+		_note(Vector2(4, 175), bot_tag(&"boss", touch), Style.CALM)
 	if bot_cat:
 		var tag := bot_tag(&"cat", touch)
-		_note(Vector2(316 - Style.text_width(tag), 177), tag, Style.CALM)
-	if not tutorial_done and playing and run.boss.tell_left() >= 0.0:
+		_note(Vector2(316 - Style.text_width(tag), 175), tag, Style.CALM)
+	if not tutorial_done and (playing or (early and not cat_started and not bot_cat)) and turning:
 		_note(CAT_AT + Vector2(-30, -98), "STOP!", Style.DANGER, true)
 	if _line_left > 0.0 and boss_line != "":
 		_bubble(BOSS_AT + HEAD + Vector2(-70, -14), boss_line)

@@ -189,7 +189,7 @@ const SCENARIOS = {
 		st = await s.state();
 		s.check(st.cups === 5 && st.looks === 0, "a turn called off spends a cup but is not a look", st);
 		let caught = 0;
-		for (let i = 0; i < 8 && st.screen === "play"; i++) {
+		for (let i = 0; i < 14 && st.screen === "play" && st.cups > 0; i++) {
 			await sleep(1600);
 			await s.down("z");
 			await sleep(1600);
@@ -200,8 +200,9 @@ const SCENARIOS = {
 			caught = st.strikes;
 		}
 		s.check(st.cups === 0 || st.screen !== "play", "the cups run out", st.cups);
+		await sleep(4000); // the last look plays out
 		await s.down("z"); await sleep(1000); st = await s.state(); await s.up("z");
-		s.check(!["turn", "look"].includes(st.boss), "no cups: holding does not turn", st.boss);
+		if (st.screen === "play") s.check(!["turn", "look"].includes(st.boss), "no cups: holding does not turn", st.boss);
 		await s.shot("no-cups");
 		st = await s.until((x) => x.screen === "result", 70, "timesheet");
 		await sleep(800);
@@ -265,11 +266,12 @@ const SCENARIOS = {
 		await s.close();
 	},
 
-	// Nobody touches anything mid-day: back to attract, no timesheet, nothing on the board.
+	// Both players of a duel walk away mid-day: back to attract, no timesheet, nothing on the board.
+	// (Alone against a bot, the bot keeps pressing and the day plays out instead.)
 	async idle(b, out) {
 		const s = await session(b, out, "idle");
 		await sleep(800);
-		await s.press("Enter");
+		await s.down("Enter"); await s.down("z"); await sleep(150); await s.up("Enter"); await s.up("z");
 		let st = await s.until((x) => x.screen === "play", 5, "play");
 		const t0 = Date.now();
 		st = await s.until((x) => x.screen !== "play", 30, "idle end");
@@ -369,6 +371,23 @@ const SCENARIOS = {
 			s.check(st.cat_held && !st.boss_held, "the right margin is the cat's button", st);
 			await s.touches("touchEnd", []);
 		}
+		await s.close();
+	},
+
+	// Quick taps (down and up within one frame), the way a cat player drums on a phone.
+	async phone_quick_taps(b, out) {
+		const s = await session(b, out, "phone_quick_taps", { size: "844x390", touch: true });
+		await sleep(800);
+		const f = await s.field();
+		const x = f.x + f.w * 0.8, y = f.y + f.h * 0.6;
+		await s.page.touchscreen.tap(x, y);
+		let st = await s.until((x) => x.screen === "join", 2, "a quick tap joins");
+		st = await s.until((x) => x.screen === "play", 5, "play");
+		await sleep(1500);
+		for (let i = 0; i < 12; i++) { await s.page.touchscreen.tap(x, y); await sleep(140); }
+		st = await s.state();
+		s.check(st.score + st.pot > 0, "quick taps fill the pot", { score: st.score, pot: st.pot, mult: st.mult });
+		await s.shot("after-quick-taps");
 		await s.close();
 	},
 
