@@ -48,3 +48,12 @@ func test_no_warnings_adds_ten_percent() -> void:
 	assert_int(DayStats.spotless_bonus(1000, 0, tuning)).is_equal(100)
 	assert_int(DayStats.spotless_bonus(1000, 1, tuning)).is_equal(0)
 	assert_int(DayStats.spotless_bonus(0, 0, tuning)).is_equal(0)
+
+
+func test_a_cat_fired_early_worked_only_until_he_was_fired() -> void:
+	var stats := DayStats.new()
+	stats.play_time = 1.0
+	# 60 s day, fired 2 s in (09:18): 18 minutes at the desk, 9 of them playing.
+	assert_int(stats.played_minutes(60.0)).is_equal(9)
+	assert_int(stats.worked_minutes(60.0, 2.0)).is_equal(9)
+	assert_int(stats.worked_minutes(60.0)).is_equal(531)

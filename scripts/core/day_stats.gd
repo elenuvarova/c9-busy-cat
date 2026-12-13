@@ -31,8 +31,11 @@ func played_minutes(run_length: float) -> int:
 	return roundi(clampf(play_time / maxf(run_length, 0.001), 0.0, 1.0) * DAY_MINUTES)
 
 
-func worked_minutes(run_length: float) -> int:
-	return DAY_MINUTES - played_minutes(run_length)
+## Workday minutes the cat was at the desk and not playing, up to the moment the
+## day ended (elapsed): a cat fired at 09:16 worked 16 minutes, not nine hours.
+func worked_minutes(run_length: float, elapsed := -1.0) -> int:
+	var day := DAY_MINUTES if elapsed < 0.0 else roundi(clampf(elapsed / maxf(run_length, 0.001), 0.0, 1.0) * DAY_MINUTES)
+	return maxi(day - played_minutes(run_length), 0)
 
 
 static func verdict(score: int, cause: StringName, fired_hour: int, tuning: Tuning) -> String:

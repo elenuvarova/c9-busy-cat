@@ -154,3 +154,14 @@ func test_a_fired_cat_walks_from_his_desk_to_the_door() -> void:
 func test_a_day_that_ends_otherwise_has_no_walk_out() -> void:
 	run._finish(&"clocked_out")
 	assert_bool(office.leaving()).is_false()
+
+
+func test_a_catch_with_an_empty_pot_says_only_caught() -> void:
+	office._on_caught(0, 1)
+	assert_str(office.float_text).is_equal("CAUGHT!")
+
+
+func test_a_bot_side_says_how_to_take_it_over_by_key_or_by_touch() -> void:
+	assert_str(Office.bot_tag(&"boss", false)).is_equal("BOSS: bot. press Z to play")
+	assert_str(Office.bot_tag(&"cat", false)).is_equal("CAT: bot. press M to play")
+	assert_str(Office.bot_tag(&"cat", true)).is_equal("CAT: bot. tap this side to play")

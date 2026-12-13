@@ -58,6 +58,8 @@ var work_pose := ""
 ## Which sides a bot is playing; Main keeps these current.
 var bot_cat := false
 var bot_boss := false
+## A touch screen: bot strips say "tap this side" instead of naming a key.
+var touch := DisplayServer.is_touchscreen_available()
 ## Whether each side has acted yet; the hint over it shows until then.
 var cat_started := false
 var boss_turned := false
@@ -173,7 +175,7 @@ func _on_caught(lost: int, strikes: int) -> void:
 	_vanish_left = 0.0
 	_trauma = 1.0
 	_stamp_age = 0.0
-	float_text = "CAUGHT! -%d FUN" % lost
+	float_text = "CAUGHT! -%d FUN" % lost if lost > 0 else "CAUGHT!"
 	stamp_text = Gags.warning(strikes)
 	boss_line = Gags.caught_line(run.caught_tier)
 	_float_left = run.tuning.catch_freeze + run.tuning.lecture_time
@@ -356,7 +358,7 @@ func _draw_boss() -> void:
 		P.TURN:
 			Style.title(self, head + Vector2(20, -16), "!", 16, Style.DANGER)
 		P.FAKE:
-			_bubble(head + Vector2(16, -24), "...")
+			_bubble(head + Vector2(16, -24), "…")
 
 
 func _draw_boss_shape(at: Vector2, pose: StringName) -> void:
@@ -383,14 +385,15 @@ func _draw_labels() -> void:
 		var rise := (1.0 - _float_left / FLOAT_TIME) * 10.0 if run.freeze_left <= 0.0 else 0.0
 		_note(Vector2(4, 54 - rise), float_text, Style.DANGER if float_text.begins_with("CAUGHT") else Style.INK)
 	var early := run.elapsed < HINT_TIME
-	if early and not cat_started:
+	# Each hint is for the person on that side, so none over a bot.
+	if early and not cat_started and not bot_cat:
 		_note(CAT_AT + Vector2(-16, -104), "TAP!", Style.ACCENT, true)
-	if early and not boss_turned:
+	if early and not boss_turned and not bot_boss:
 		_note(BOSS_AT + HEAD + Vector2(-44, -36), "HOLD = LOOK", Style.ACCENT, true)
 	if bot_boss:
-		_note(Vector2(4, 177), "BOSS: bot. press Z to play", Style.CALM)
+		_note(Vector2(4, 177), bot_tag(&"boss", touch), Style.CALM)
 	if bot_cat:
-		var tag := "CAT: bot. press M to play"
+		var tag := bot_tag(&"cat", touch)
 		_note(Vector2(316 - Style.text_width(tag), 177), tag, Style.CALM)
 	if not tutorial_done and playing and run.boss.tell_left() >= 0.0:
 		_note(CAT_AT + Vector2(-30, -98), "STOP!", Style.DANGER, true)
@@ -427,3 +430,12 @@ func _bubble(at: Vector2, s: String) -> void:
 		draw_rect(r, Style.PAPER)
 		draw_rect(r, Style.INK, false, 1.0)
 	Style.text(self, at, s)
+
+
+## The strip over a side a bot plays: how to take it over, by key on a
+## keyboard, by a tap on that half of the screen on a phone.
+static func bot_tag(side: StringName, on_touch: bool) -> String:
+	var who := "BOSS" if side == &"boss" else "CAT"
+	if on_touch:
+		return "%s: bot. tap this side to play" % who
+	return "%s: bot. press %s to play" % [who, "Z" if side == &"boss" else "M"]

@@ -6,18 +6,20 @@ extends Object
 
 ## Pale ruled lines under each row of the sheet.
 const RULE := Color(0.6, 0.72, 0.85, 0.6)
+## Width of the sheet left of the winner peeking in at its right corner.
+const PROMPT_WIDTH := 180.0
 
 
 ## The big line at the top: who won, and how.
 static func headline(run: Run, cause: StringName) -> String:
 	match cause:
 		&"fired":
-			return "BOSS WINS - the cat is fired"
+			return "BOSS WINS – the cat is fired"
 		&"under_quota":
-			return "BOSS WINS - FUN under quota"
+			return "BOSS WINS – FUN under quota"
 		&"clocked_out":
-			return "CAT WINS - quota reached"
-	return "NOBODY WINS - everyone went home"
+			return "CAT WINS – quota reached"
+	return "NOBODY WINS – everyone went home"
 
 
 ## Who played which side, e.g. "you (cat) vs bot (boss)".
@@ -34,7 +36,7 @@ static func players(mode: StringName) -> String:
 
 static func lines(run: Run) -> Array[String]:
 	var played := run.stats.played_minutes(run.tuning.day_length)
-	var worked := run.stats.worked_minutes(run.tuning.day_length)
+	var worked := run.stats.worked_minutes(run.tuning.day_length, run.elapsed)
 	var closest := "-" if run.stats.best_tell_left < 0.0 else "%.2f s" % run.stats.best_tell_left
 	var out: Array[String] = [
 		"Worked %d h %02d, played %d h %02d" % [worked / 60, worked % 60, played / 60, played % 60],
@@ -60,7 +62,7 @@ static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool,
 		canvas.draw_rect(sheet, Style.PAPER)
 		canvas.draw_rect(sheet, Style.INK, false, 2.0)
 	Style.title(canvas, Vector2(28, 26), headline(run, cause), 8, Style.ACCENT if cat_won else Style.DANGER)
-	Style.text(canvas, Vector2(28, 40), "TIMESHEET  -  " + players(mode), Style.CALM)
+	Style.text(canvas, Vector2(28, 40), "TIMESHEET – " + players(mode), Style.CALM)
 	var y := 56.0
 	for line in lines(run):
 		canvas.draw_line(Vector2(24, y + 3), Vector2(sheet.end.x - 6, y + 3), RULE)
@@ -79,4 +81,5 @@ static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool,
 	Style.text(canvas, Vector2(-w / 2.0, 0), verdict, ink)
 	canvas.draw_set_transform(Vector2.ZERO)
 	if prompt:
-		Style.text(canvas, Vector2(0, 166), "PRESS FOR A REMATCH", Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
+		# Centred on the sheet left of the winner, who stands over its right corner.
+		Style.text(canvas, Vector2(sheet.position.x, 166), "PRESS FOR A REMATCH", Style.INK, HORIZONTAL_ALIGNMENT_CENTER, PROMPT_WIDTH)

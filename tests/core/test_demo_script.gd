@@ -29,6 +29,6 @@ func test_the_demo_cat_has_fun_again_after_the_lecture() -> void:
 
 
 func test_captions_follow_the_boss() -> void:
-	assert_str(DemoScript.caption(BossMove.Phase.AWAY, 3)).contains("x3")
+	assert_str(DemoScript.caption(BossMove.Phase.AWAY, 3)).contains("×3")
 	assert_str(DemoScript.caption(BossMove.Phase.TURN, 1)).contains("STOP")
 	assert_str(DemoScript.caption(BossMove.Phase.LECTURE, 1)).contains("fired")

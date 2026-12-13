@@ -24,11 +24,11 @@ func decide(_run: Run, dt: float) -> Vector2:
 static func caption(phase: BossMove.Phase, mult: int) -> String:
 	match phase:
 		BossMove.Phase.HINT, BossMove.Phase.FAKE:
-			return "his ear twitches..."
+			return "his ear twitches…"
 		BossMove.Phase.TURN:
 			return "he turns round: STOP tapping!"
 		BossMove.Phase.LOOK:
 			return "too late: CAUGHT"
 		BossMove.Phase.LECTURE:
 			return "3 warnings = fired"
-	return "cat: tap tap tap  FUN x%d" % mult
+	return "cat: tap tap tap  FUN ×%d" % mult
