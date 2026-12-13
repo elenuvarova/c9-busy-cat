@@ -68,6 +68,9 @@ var _seed := 0
 var _cues: SoundCues
 var _cat_skill := &"calm"
 var _boss_skill := &"average"
+## --qa (web only): the state below goes to window.__busycat every frame, so
+## tools/web_play.cjs can check what the browser build is doing.
+var _qa := false
 
 
 func _ready() -> void:
@@ -80,6 +83,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
 	demo = demo or "--demo" in args
 	_toggle_flag = "--toggle-boss" in args
+	_qa = "--qa" in args and OS.has_feature("web")
 	SpriteBook.grey = "--grey" in args
 	_seed = int(Time.get_unix_time_from_system())
 	for a in args:
@@ -166,9 +170,33 @@ func _process(delta: float) -> void:
 		float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
 	var select := Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_SPACE)
-	if operator_input(delta, Input.is_physical_key_pressed(KEY_ESCAPE), arrows, select):
-		return
-	tick(delta, Controls.cat_held() or _point_held(false), Controls.boss_held() or _point_held(true))
+	var cat_held := Controls.cat_held() or _point_held(false)
+	var boss_held := Controls.boss_held() or _point_held(true)
+	if not operator_input(delta, Input.is_physical_key_pressed(KEY_ESCAPE), arrows, select):
+		tick(delta, cat_held, boss_held)
+	if _qa:
+		var state := qa_state()
+		state.cat_held = cat_held
+		state.boss_held = boss_held
+		JavaScriptBridge.eval("window.__busycat=" + JSON.stringify(state) + ";", true)
+
+
+## What the booth is doing, for checks from outside (tests, --qa in the browser).
+func qa_state() -> Dictionary:
+	var s := {
+		screen = String(S.keys()[screen]).to_lower(),
+		attract = String(BoothFlow.AttractPhase.keys()[flow.attract_phase(cats.today_start())]).to_lower(),
+		human_cat = human_cat, human_boss = human_boss, mode = String(mode()),
+		menu = _menu != null, cause = String(_cause), name_side = String(flow.name_side),
+		toggle = boss_toggle.enabled, day_length = _tuning.day_length,
+		cats = cats.table.top(99, cats.today_start()).size(), bosses = bosses.table.top(99, cats.today_start()).size(),
+	}
+	if run != null:
+		s.merge({score = run.score, pot = int(run.pot.pot), mult = run.pot.mult(), strikes = run.strikes,
+			elapsed = snappedf(run.elapsed, 0.01), clock = run.clock_text(), over = run.is_over,
+			boss = String(BossMove.Phase.keys()[run.boss.phase]).to_lower(), cups = run.boss.cups_left,
+			fakes = run.boss.fakes, looks = run.boss.looks})
+	return s
 
 
 func _input(event: InputEvent) -> void:
@@ -183,6 +211,16 @@ func _input(event: InputEvent) -> void:
 			_points[-1] = event.position.x < half
 		else:
 			_points.erase(-1)
+
+
+## Another app or tab took the focus: the key-up or finger-up that follows
+## never reaches us, so let go of everything now rather than leave a side
+## stuck down (the browser build does not do this by itself).
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
+		_points.clear()
+		Input.action_release(&"cat")
+		Input.action_release(&"boss")
 
 
 func _point_held(boss_side: bool) -> bool:
@@ -325,6 +363,8 @@ func _tick_attract(dt: float) -> void:
 func _step_run(dt: float, cat_held: bool, boss_held: bool) -> void:
 	_office.bot_cat = not human_cat
 	_office.bot_boss = not human_boss
+	run.human_cat = human_cat and not demo
+	run.human_boss = human_boss and not demo
 	var cat_down := cat_held if human_cat else _cat_bot.decide(run, dt)
 	var boss_down := boss_held if human_boss else _boss_bot.decide(run, dt)
 	run.step(dt, cat_down, boss_down)
@@ -363,6 +403,8 @@ func _start(attract_demo := false) -> void:
 	_seed += 1
 	run = Run.new(_tuning)
 	if attract_demo:
+		run.human_cat = false
+		run.human_boss = false
 		_demo_script = DemoScript.new()
 	else:
 		run.finished.connect(_on_finished)

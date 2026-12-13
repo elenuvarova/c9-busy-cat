@@ -106,26 +106,44 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 
 	// ---------- the whole screen is the button ----------
 	// Presses on the canvas reach the game as mouse or touch. Presses in the margin around it
-	// would not, so they are sent to the canvas as the Space key.
-	const held = new Set();
-	function key(down) {
-		const init = { key: " ", code: "Space", keyCode: 32, which: 32, bubbles: true, cancelable: true };
-		canvas.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", init));
+	// would not, so they are sent to the canvas as a key of the side they are on: left of the
+	// middle is the boss (Z), right of it the cat (Space), as on the canvas itself.
+	const KEYS = {
+		boss: { key: "z", code: "KeyZ", keyCode: 90, which: 90 },
+		cat: { key: " ", code: "Space", keyCode: 32, which: 32 },
+	};
+	const held = new Map(); // pointerId -> side
+	function key(side, down) {
+		canvas.dispatchEvent(new KeyboardEvent(down ? "keydown" : "keyup", { ...KEYS[side], bubbles: true, cancelable: true }));
 	}
+	function sideHeld(side) { for (const s of held.values()) if (s === side) return true; return false; }
 	addEventListener("pointerdown", (e) => {
 		if (e.target === canvas || !boot.classList.contains("gone")) return;
 		e.preventDefault();
-		if (held.size === 0) key(true);
-		held.add(e.pointerId);
+		const side = e.clientX < innerWidth / 2 ? "boss" : "cat";
+		if (!sideHeld(side)) key(side, true);
+		held.set(e.pointerId, side);
 		canvas.focus();
 	});
 	function lift(e) {
-		if (!held.delete(e.pointerId)) return;
-		if (held.size === 0) key(false);
+		const side = held.get(e.pointerId);
+		if (!side) return;
+		held.delete(e.pointerId);
+		if (!sideHeld(side)) key(side, false);
 	}
 	addEventListener("pointerup", lift);
 	addEventListener("pointercancel", lift);
-	function releaseAll() { if (held.size) { held.clear(); key(false); } }
+	// Keys held on the real keyboard, so that leaving the page can let go of them: the engine
+	// never hears the key-up that happens while another tab or app has the focus.
+	const down = new Map(); // code -> init
+	addEventListener("keydown", (e) => { if (e.isTrusted) down.set(e.code, { key: e.key, code: e.code, keyCode: e.keyCode, which: e.which }); }, true);
+	addEventListener("keyup", (e) => { if (e.isTrusted) down.delete(e.code); }, true);
+	function releaseAll() {
+		for (const side of new Set(held.values())) key(side, false);
+		held.clear();
+		for (const init of down.values()) canvas.dispatchEvent(new KeyboardEvent("keyup", { ...init, bubbles: true, cancelable: true }));
+		down.clear();
+	}
 	addEventListener("blur", releaseAll);
 	document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
 	addEventListener("contextmenu", (e) => e.preventDefault());

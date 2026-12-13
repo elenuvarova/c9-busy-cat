@@ -105,7 +105,7 @@ func test_back_on_attract_no_nodes_of_the_day_are_left() -> void:
 	main.tick(DT, true, false)
 	_ticks(3.1, false)
 	assert_int(main.get_child_count()).is_greater(before)
-	_ticks(120.0, false)
+	_ticks(25.0, false) # walked away: idle after 20 s, then 2 s into the title
 	await get_tree().process_frame
 	assert_int(main.screen).is_equal(BoothFlow.Screen.ATTRACT)
 	assert_int(main.get_child_count()).is_equal(before)
@@ -297,3 +297,45 @@ func test_a_fired_cat_walks_out_before_the_timesheet() -> void:
 	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
 	_ticks(Office.EXIT_TIME + 0.1, false)
 	assert_int(main.screen).is_equal(BoothFlow.Screen.RESULT)
+
+
+func test_qa_state_follows_the_booth_from_title_into_a_day() -> void:
+	var s := main.qa_state()
+	assert_str(s.screen).is_equal("attract")
+	assert_bool(s.has("score")).is_false()
+	_ticks(0.6, false)
+	_ticks(0.1, true)
+	_ticks(3.5, false)
+	s = main.qa_state()
+	assert_str(s.screen).is_equal("play")
+	assert_str(s.mode).is_equal("cat_vs_bot")
+	assert_str(s.boss).is_equal("away")
+	assert_int(s.cups).is_equal(main.run.tuning.cups)
+
+
+func test_a_lone_cat_who_walks_away_ends_the_day_as_idle_though_the_bot_boss_plays_on() -> void:
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	assert_str(String(main.mode())).is_equal("cat_vs_bot")
+	_ticks(25.0, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.ATTRACT)
+	var lines := FileAccess.get_file_as_string(LOG).strip_edges().split("\n")
+	assert_str(lines[1]).contains(",idle,")
+
+
+func test_a_lone_boss_who_walks_away_ends_the_day_as_idle() -> void:
+	main.tick(DT, false, true)
+	_ticks(3.1, false)
+	assert_str(String(main.mode())).is_equal("boss_vs_bot")
+	_ticks(25.0, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.ATTRACT)
+
+
+func test_losing_focus_lets_go_of_every_button() -> void:
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	main._points[0] = true
+	Input.action_press(&"boss")
+	main._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_bool(main._point_held(true)).is_false()
+	assert_bool(Controls.boss_held()).is_false()
