@@ -47,7 +47,8 @@ class Referee {
 			if (c.boss === "fake") { this.expect(c.elapsed - this.fakeAt >= D.fakeCooldown - slack, "a fake at most every 2 s", `two fakes ${(c.elapsed - this.fakeAt).toFixed(2)} s apart`, c); this.expect(lasted <= D.hint + slack, "a fake is a short press", `${lasted.toFixed(2)} s`, c); this.fakeAt = c.elapsed; }
 			if (p.boss === "look" && c.boss === "return") this.expect(lasted >= D.lookMin - slack && lasted <= D.lookMax + slack, "a look lasts 0.5 to 2 s", `${lasted.toFixed(2)} s`, c);
 			if (p.boss === "return") { this.expect(about(D.back), "turning back takes 0.3 s", `${lasted.toFixed(2)} s`, c); this.backAt = c.elapsed; }
-			if (p.boss === "lecture") this.expect(about(D.caught), "caught: 2.8 s of freeze and lecture", `${lasted.toFixed(2)} s`, c);
+			// The clock stands at 18:00 while a lecture that began before it is played out: no measuring by it.
+			if (p.boss === "lecture" && c.elapsed < c.day) this.expect(about(D.caught), "caught: 2.8 s of freeze and lecture", `${lasted.toFixed(2)} s`, c);
 			this.phaseAt = c.elapsed;
 		} else if (c.boss === "look") this.expect(c.elapsed - this.phaseAt <= D.lookMax + slack, "a look lasts 0.5 to 2 s", `${(c.elapsed - this.phaseAt).toFixed(2)} s and going`, c);
 		this.expect(c.cups >= 0 && c.cups <= p.cups, "cups only go down", `${p.cups} to ${c.cups}`, c);
@@ -73,7 +74,8 @@ class Referee {
 				this.expect(fresh || gap >= D.minGap - 0.025, "taps closer than 0.12 s add nothing", `FUN for a tap after ${gap.toFixed(3)} s`, c);
 				this.expect(gain === D.tap * c.mult || gain === D.tap * p.mult, "a tap adds 4 × the multiplier", `+${gain} at ×${c.mult}`, c);
 				this.counted = p.elapsed;
-			} else this.expect(gain === 0 && gap <= D.minGap + slack, "every tap in rhythm counts", `nothing for a tap after ${gap.toFixed(3)} s`, c);
+			} else if (c.over && c.pot === 0) this.count("every tap in rhythm counts"); // the last tap's pot was banked at 18:00 in the same frame
+			else this.expect(gain === 0 && gap <= D.minGap + slack, "every tap in rhythm counts", `nothing for a tap after ${gap.toFixed(3)} s`, c);
 			this.lastTap = p.elapsed; this.tapInTurn = c.boss === "turn" || c.boss === "look";
 		} else if (c.pot > p.pot) this.bad("FUN comes from taps", `pot ${p.pot} to ${c.pot} without one`, c);
 		if (this.streakAt !== null && c.pot > 0) {

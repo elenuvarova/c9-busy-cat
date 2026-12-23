@@ -6,7 +6,7 @@ A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Categ
 
 **Play:** <https://busycat.ontwrpn.com> (web build; on a phone each half of the screen is one player's button).
 
-**Status:** complete game with art and sound, checked for whether it can stand on a booth all day, [report](docs/qa-2026-12-23.md) (branch `proto/greybox`). Rules: [docs/design.md](docs/design.md). Plan: [docs/plan.md](docs/plan.md). Submission texts: [docs/devpost.md](docs/devpost.md).
+**Status:** complete game with art and sound, checked for whether it can stand on a booth all day, [report](docs/qa-2026-12-23.md), and for how it plays on each side, [report](docs/qa-2026-12-23-play.md) (branch `proto/greybox`). Rules: [docs/design.md](docs/design.md). Plan: [docs/plan.md](docs/plan.md). Submission texts: [docs/devpost.md](docs/devpost.md).
 
 ## Controls
 

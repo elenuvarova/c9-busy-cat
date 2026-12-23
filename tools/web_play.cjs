@@ -9,8 +9,8 @@
 //   WEB_ROOT=<folder> plays another export than build/web
 // Writes <out-dir>/<scenario>/NN-<label>.png, prints PASS/FAIL per check, exits 1 on any failure.
 // The scenarios here are the main modes and the hard cases of the controls. A visitor's paths through
-// the screens are in tools/web_flows.cjs, whole duels under a referee in tools/web_duels.cjs; all run
-// from here.
+// the screens are in tools/web_flows.cjs, whole duels under a referee in tools/web_duels.cjs, visits at a
+// person's pace and days of bot against bot in tools/web_humans.cjs; all run from here.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
@@ -26,7 +26,11 @@ function serve() {
 	const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/"args":\s*\[[^\]]*\]/, '"args":["--qa"]');
 	const server = http.createServer((req, res) => {
 		const url = decodeURIComponent(req.url.split("?")[0]);
-		if (url === "/" || url === "/index.html") { res.writeHead(200, { "Content-Type": "text/html" }); res.end(html); return; }
+		if (url === "/" || url === "/index.html") {
+			// ?args=--demo --seed=3: more arguments for the game, next to --qa.
+			const more = (new URL(req.url, "http://x").searchParams.get("args") || "").split(" ").filter(Boolean);
+			res.writeHead(200, { "Content-Type": "text/html" }); res.end(html.replace('"args":["--qa"]', () => '"args":' + JSON.stringify(["--qa", ...more]))); return;
+		}
 		const full = path.join(ROOT, url.slice(1));
 		if (!full.startsWith(ROOT) || !fs.existsSync(full)) { res.writeHead(404); res.end(); return; }
 		res.writeHead(200, { "Content-Type": TYPES[path.extname(full)] || "application/octet-stream" });
@@ -438,9 +442,9 @@ const SCENARIOS = {
 		let st = await s.until((x) => x.screen === "join", 2, "a quick tap joins");
 		st = await s.until((x) => x.screen === "play", 5, "play");
 		await sleep(1500);
-		for (let i = 0; i < 12; i++) { await s.page.touchscreen.tap(x, y); await sleep(140); }
-		st = await s.state();
-		s.check(st.score + st.pot > 0, "quick taps fill the pot", { score: st.score, pot: st.pot, mult: st.mult });
+		let most = 0; // the bot may turn round and catch these blind taps, which empties the pot
+		for (let i = 0; i < 12; i++) { await s.page.touchscreen.tap(x, y); await sleep(140); st = await s.state(); most = Math.max(most, st.score + st.pot); }
+		s.check(most > 4, "quick taps fill the pot", { most, strikes: st.strikes });
 		await s.shot("after-quick-taps");
 		await s.close();
 	},
@@ -479,7 +483,7 @@ const SCENARIOS = {
 };
 const LONG = [];
 module.exports = { MUTE, session, serve, sleep, ROOT, BROWSER };
-for (const file of ["./web_flows.cjs", "./web_duels.cjs"]) {
+for (const file of ["./web_flows.cjs", "./web_duels.cjs", "./web_humans.cjs"]) {
 	if (!fs.existsSync(path.join(__dirname, file))) continue;
 	const more = require(file);
 	Object.assign(SCENARIOS, more.SCENARIOS);
