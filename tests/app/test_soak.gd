@@ -60,6 +60,19 @@ func test_one_late_sound_then_flat_is_clean() -> void:
 	assert_array(Soak.leaks(Soak.warm_up(all, 1000), all[-1])).is_empty()
 
 
+## The counts of the 3000-run soak of 23 Dec: they tremble by two objects and do not grow.
+func test_a_count_that_trembles_is_not_a_leak_and_a_slow_one_is() -> void:
+	var tremble := [1742, 1835, 1837, 1835, 1837, 1835, 1835, 1836, 1835, 1836, 1834, 1837, 1835, 1834, 1837, 1837,
+		1836, 1835, 1835, 1836, 1834, 1835, 1835, 1835, 1836, 1835, 1837, 1835, 1835, 1837, 1838]
+	var still: Array[Dictionary] = []
+	var leaking: Array[Dictionary] = []
+	for i in tremble.size():
+		still.append(_sample(maxi(i * 100, 1), 16, tremble[i]))
+		leaking.append(_sample(maxi(i * 100, 1), 16, tremble[i] + i)) # one object lost in 100 runs
+	assert_array(Soak.leaks(Soak.warm_up(still, 3000), Soak.settled(still))).is_empty()
+	assert_array(Soak.leaks(Soak.warm_up(leaking, 3000), Soak.settled(leaking))).is_not_empty()
+
+
 func test_hours_mode_samples_often_enough_to_compare_halves() -> void:
 	# At normal speed two hours are only ~45 runs; sampling every 100 would
 	# leave the first run alone against the last one.

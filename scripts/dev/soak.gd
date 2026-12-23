@@ -74,6 +74,16 @@ static func warm_up(all: Array[Dictionary], total_runs: int) -> Array[Dictionary
 	return all.filter(func(s: Dictionary) -> bool: return int(s["run"]) <= limit)
 
 
+## The last sample, with the lowest count of the last three: a count trembles by an object
+## or two from one sample to the next, a leak lifts all of them.
+static func settled(all: Array[Dictionary]) -> Dictionary:
+	var out := all[-1].duplicate()
+	for s in all.slice(-3):
+		for key in ["nodes", "objects", "orphans"]:
+			out[key] = mini(int(out[key]), int(s[key]))
+	return out
+
+
 ## Counts in the last sample above the warm-up peak, e.g. "nodes 57 -> 60".
 static func leaks(warm: Array, last: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -262,7 +272,7 @@ func _sample() -> void:
 func _finish() -> void:
 	_done = true
 	var warm := warm_up(samples, runs_done)
-	leaks_found = leaks(warm, samples[-1]) if samples.size() > warm.size() else PackedStringArray()
+	leaks_found = leaks(warm, settled(samples)) if samples.size() > warm.size() else PackedStringArray()
 	if leaks_found.is_empty():
 		_write("RESULT clean after %d runs" % runs_done)
 	else:
