@@ -17,7 +17,8 @@ func _sample(run: int, nodes: int, objects: int, orphans := 0) -> Dictionary:
 func after_test() -> void:
 	get_tree().paused = false
 	for path in [LOG, SCORES, SCORES + ".tmp", BOSSES, BOSSES + ".tmp", SESSIONS, BOOTH]:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		for ending in ["", ".bak", ".tmp"]:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path + ending))
 
 
 func test_equal_first_and_last_samples_are_clean() -> void:

@@ -124,7 +124,8 @@ func _ready() -> void:
 		booth_path = "user://%s_booth.cfg" % prefix
 	_started_usec = Time.get_ticks_usec()
 	for path in [log_path, scores_path, bosses_path, sessions_path, booth_path]:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		for ending in ["", ".bak", ".tmp"]: # the boards keep copies beside them
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path + ending))
 	_write("START %s runs=%d hours=%.2f" % [Time.get_datetime_string_from_system(), runs_target, hours])
 	main = load("res://scenes/main.tscn").instantiate() as Main
 	main.cats_path = scores_path

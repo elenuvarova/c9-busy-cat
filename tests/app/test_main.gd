@@ -11,8 +11,7 @@ var main: Main
 
 
 func before_test() -> void:
-	for path in [LOG, CATS, BOSSES, BOOTH]:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	_remove_files()
 	main = auto_free(load("res://scenes/main.tscn").instantiate())
 	main.session_path = LOG
 	main.cats_path = CATS
@@ -24,8 +23,14 @@ func before_test() -> void:
 
 
 func after_test() -> void:
+	_remove_files()
+
+
+## The boards keep copies beside them (.bak, .tmp); a clean start has none.
+func _remove_files() -> void:
 	for path in [LOG, CATS, BOSSES, BOOTH]:
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+		for ending in ["", ".bak", ".tmp"]:
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path + ending))
 
 
 func _ticks(seconds: float, cat: bool, boss := false) -> void:
