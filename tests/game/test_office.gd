@@ -222,3 +222,8 @@ func test_the_stamp_comes_down_and_does_not_bounce() -> void:
 		assert_float(office.stamp_scale()).is_less_equal(was)
 		was = office.stamp_scale()
 	assert_float(was).is_equal(1.0)
+
+
+func test_the_edge_a_jolt_uncovers_has_the_colour_of_the_top_strip() -> void:
+	var behind: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")
+	assert_str(behind.to_html(false)).is_equal(Style.INK.to_html(false))

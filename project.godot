@@ -18,6 +18,7 @@ window/stretch/scale_mode="integer"
 window/subwindows/embed_subwindows=false
 
 [rendering]
+environment/defaults/default_clear_color=Color(0.12156863, 0.14117648, 0.1882353, 1)
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
 textures/canvas_textures/default_texture_filter=0
