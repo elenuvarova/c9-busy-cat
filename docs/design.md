@@ -64,9 +64,9 @@ Freeze frame 0.8 s, `CAUGHT! pot lost: 340`, a warning stamp, a 2-second lecture
 
 ## One player, two players, nobody
 
-- On the title, each side is drawn above its own button. Press yours to play it. The other side has 3 s to press; then a bot takes it. Pressing the bot's button at any time takes that side over.
+- On the title, each side is drawn above its own button. Press yours to play it. The other side has 3 s to press; then a bot takes it. Pressing the bot's button at any time takes that side over. Taking the cat over while the boss turns or looks costs nothing: the cat's button is off and `STOP!` stands over him until the boss turns back.
 - Playing the boss against a cat bot is a mode neither Quack nor Moo has.
-- After 20 s with neither button pressed the run ends quietly.
+- After 20 s with neither button pressed the run ends quietly, unless the cat has made the quota: he may be sitting still on purpose, so that day runs to 18:00 and he wins it.
 - The attract screen plays a scripted day. `--demo` is bot against bot, for soak runs and filming.
 
 ## Result: the timesheet

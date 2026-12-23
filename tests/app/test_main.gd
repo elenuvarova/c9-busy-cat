@@ -581,3 +581,22 @@ func test_closing_the_menu_with_enter_on_the_title_does_not_join() -> void:
 	main.operator_input(DT, false, Vector2.ZERO, true)
 	main.tick(DT, true, false) # Enter is still down
 	assert_int(main.screen).is_equal(BoothFlow.Screen.ATTRACT)
+
+
+func test_taking_the_cat_over_during_a_look_is_no_warning() -> void:
+	main.tick(DT, false, true)
+	_ticks(3.1, false)
+	main.set("_cat_bot", CatBot.new(1, &"novice"))
+	var guard := 0
+	while not main.run.boss.sees() and guard < 600:
+		main.tick(DT, false, true)
+		guard += 1
+	assert_bool(main.run.boss.sees()).is_true()
+	assert_bool(main.human_cat).is_false()
+	var before := main.run.strikes
+	main.tick(DT, true, true)
+	assert_bool(main.human_cat).is_true()
+	assert_int(main.run.strikes).is_equal(before)
+	main.tick(DT, false, true)
+	main.tick(DT, true, true)
+	assert_int(main.run.strikes).is_equal(before)

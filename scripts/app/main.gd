@@ -441,7 +441,10 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 	var boss_down := boss_toggle.filter(boss_held) if screen in [S.PLAY, S.NAME] else boss_held
 	# While the fired cat walks out the day is over: a press then takes no side over.
 	if screen != S.PLAY or run == null or not run.is_over:
+		var newcomer := screen == S.PLAY and not human_cat
 		flow.tick(dt, cat_held, boss_down)
+		if newcomer and human_cat and run != null:
+			run.spare_newcomer()
 	if screen == S.PLAY and run != null:
 		_step_run(dt, cat_held, boss_down)
 		# The look is over, or never began: the next press starts a new one.

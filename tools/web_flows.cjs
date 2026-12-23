@@ -266,6 +266,33 @@ const SCENARIOS = {
 		}
 	},
 
+	// The cat has made the quota and both sit still: the day runs to 18:00 and the win counts.
+	async quiet_winner(open) {
+		const s = await open({ ...auto, files: { "booth.cfg": boothFile({ day_length: 90 }) } }); await sleep(600);
+		await s.down("z"); await s.down("m"); await sleep(120); await s.up("z"); await s.up("m");
+		await s.until((x) => x.mode === "duel" && x.screen === "play", 2, "a duel");
+		await s.page.evaluate(() => window.__auto({ cat: "win" })); await s.speed(FAST);
+		await s.until((x) => x.score + x.pot >= x.quota, 40, "enough in the pot"); await s.page.evaluate(() => window.__auto(null));
+		const made = await s.until((x) => x.score >= x.quota, 3, "the quota");
+		s.check(made.elapsed < 65, "with more than 20 s of the day left", made.elapsed);
+		const end = await s.until((x) => x.screen !== "play", 40, "the day ends");
+		s.check(end.screen === "result" && end.cause === "clocked_out", "a quiet cat with the quota made still wins", [end.screen, end.cause]);
+		await s.close();
+	},
+
+	// Somebody takes the cat over while the boss is looking, drumming on the button.
+	async newcomer(open) {
+		const s = await open(); await sleep(600);
+		await s.press("z"); await s.until((x) => x.screen === "play", 5, "play"); await s.down("z");
+		await s.until((x) => x.sees, 3, "a look"); const before = await s.state(); await s.press("m");
+		await s.shot("under-the-look"); await s.press("m"); await s.press("m"); const st = await s.state();
+		s.check(st.human_cat && before.sees && !before.human_cat, "the cat is taken over under a look", [before.sees, st.human_cat]);
+		await s.until((x) => x.boss === "away", 4, "he turns back");
+		s.check((await s.state()).strikes === before.strikes, "and it costs no warning", [before.strikes, (await s.state()).strikes]);
+		await s.up("z"); const taps = (await s.state()).taps; await s.press("m"); await sleep(150);
+		s.check((await s.state()).taps > taps, "then the button works", taps); await s.close();
+	},
+
 	// ---------------------------------------------------------------- a button that never comes up
 	async held_through(open) {
 		for (const key of ["m", "z"]) {

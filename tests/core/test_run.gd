@@ -334,3 +334,59 @@ func test_a_press_swallowed_by_the_menu_is_not_a_tap() -> void:
 	run.step(DT, false, false)
 	run.step(DT, true, false)
 	assert_int(run.stats.taps).is_equal(1)
+
+
+func test_a_quiet_day_with_the_quota_made_runs_to_six_and_is_won() -> void:
+	var run := Run.new(tuning)
+	run.score = tuning.quota
+	run.strikes = 2 # one more warning and he is fired: he stops tapping on purpose
+	_wait(run, tuning.day_length + 0.1)
+	assert_str(String(run.winner)).is_equal("cat")
+
+
+func test_the_spotless_bonus_counts_towards_a_quota_already_made() -> void:
+	var run := Run.new(tuning)
+	run.score = ceili(tuning.quota / (1.0 + tuning.spotless_share))
+	_wait(run, tuning.day_length + 0.1)
+	assert_str(String(run.winner)).is_equal("cat")
+	var warned := Run.new(tuning)
+	warned.score = run.score - run.spotless
+	warned.strikes = 1 # no bonus, so the quota is not made and the quiet ends the day
+	_wait(warned, tuning.day_length + 0.1)
+	assert_str(String(warned.winner)).is_equal("")
+
+
+func test_a_newcomer_is_safe_until_he_turns_back() -> void:
+	for phase in [P.TURN, P.LOOK]:
+		var run := Run.new(tuning)
+		_boss_to(run, phase)
+		if phase == P.LOOK:
+			_wait(run, tuning.look_grace + 0.05, false, true)
+		run.spare_newcomer()
+		var guard := 0
+		while run.boss.phase in [P.TURN, P.LOOK] and guard < 300:
+			run.step(DT, guard % 6 == 0, true) # drumming, as people do when they join
+			guard += 1
+		assert_int(run.strikes).is_equal(0)
+		assert_int(run.stats.taps).is_equal(0)
+		_wait(run, 0.5)
+		_tap(run, 0.5)
+		assert_int(run.stats.taps).is_greater(0)
+
+
+func test_a_newcomer_is_spared_one_look_only() -> void:
+	var run := Run.new(tuning)
+	_boss_to(run, P.LOOK)
+	run.spare_newcomer()
+	_wait(run, 6.0)
+	_boss_to(run, P.LOOK)
+	_wait(run, tuning.look_grace + 0.05, false, true)
+	run.step(DT, true, true)
+	assert_int(run.strikes).is_equal(1)
+
+
+func test_a_newcomer_with_the_boss_turned_away_taps_at_once() -> void:
+	var run := Run.new(tuning)
+	run.spare_newcomer()
+	run.step(DT, true, false)
+	assert_int(run.stats.taps).is_equal(1)

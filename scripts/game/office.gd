@@ -424,7 +424,7 @@ func _draw_labels() -> void:
 	if bot_cat and not leaving():
 		var tag := bot_tag(&"cat", touch, Controls.has_pad(), Controls.shared_pad())
 		_note(Vector2(316 - Style.text_width(tag), 175), tag, Style.CALM)
-	if not tutorial_done and (playing or (early and not cat_started and not bot_cat)) and turning:
+	if shows_stop():
 		_note(CAT_AT + Vector2(-30, -98), "STOP!", Style.DANGER, true)
 	if _line_left > 0.0 and boss_line != "":
 		_bubble(BOSS_AT + HEAD + MOUTH, boss_line, _line_age, _line_left)
@@ -436,6 +436,16 @@ func _draw_labels() -> void:
 			draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.DANGER, false, 2.0)
 		Style.title(self, Vector2(-w / 2, 0), stamp_text, 8, Style.DANGER)
 		draw_set_transform(Vector2.ZERO)
+
+
+## STOP! over the cat while the boss turns or looks: until the first time he stopped in
+## time, and for somebody who took the cat over under a look (the button is off till it ends).
+func shows_stop() -> bool:
+	if run.cat_spared:
+		return true
+	if tutorial_done or not (run.boss.tell_left() >= 0.0 or run.boss.sees()):
+		return false
+	return run.is_playing() or (run.elapsed < HINT_TIME and not cat_started and not bot_cat)
 
 
 ## A label on a paper strip, so it reads over the painted room.

@@ -227,3 +227,13 @@ func test_the_stamp_comes_down_and_does_not_bounce() -> void:
 func test_the_edge_a_jolt_uncovers_has_the_colour_of_the_top_strip() -> void:
 	var behind: Color = ProjectSettings.get_setting("rendering/environment/defaults/default_clear_color")
 	assert_str(behind.to_html(false)).is_equal(Style.INK.to_html(false))
+
+
+func test_a_newcomer_under_a_look_reads_stop_even_after_the_tutorial() -> void:
+	office.tutorial_done = true
+	assert_bool(office.shows_stop()).is_false()
+	while run.boss.phase != BossMove.Phase.LOOK:
+		run.step(1.0 / 60.0, false, true)
+	assert_bool(office.shows_stop()).is_false()
+	run.spare_newcomer()
+	assert_bool(office.shows_stop()).is_true()

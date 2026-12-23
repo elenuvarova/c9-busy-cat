@@ -20,6 +20,7 @@ Check whether the duel is clear, funny and makes people ask for a rematch before
 ## What to watch for
 
 - **Does the cat's hand stop by itself when the shoulders turn?**
+- **Does a boss who only fakes win?** Bots say it depends on how fast the cat taps again after a "?": within 0.3 s the cat always wins, waiting out every "?" he never does.
 - Does the boss player use fakes, or only long presses? Does anyone call a turn off on purpose?
 - Do people read the "?" as "maybe" and the turning shoulders as "for sure"?
 - Do people laugh, at the party, at the catch, at the boss's lines?

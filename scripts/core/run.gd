@@ -32,6 +32,8 @@ var fired_hour := 0
 var spotless := 0
 var pot: FunPot
 var boss: Boss
+## Somebody took the cat over under a look: the button is off until the boss turns back.
+var cat_spared := false
 var stats := DayStats.new()
 
 var tuning: Tuning
@@ -76,7 +78,8 @@ func step(dt: float, cat_down: bool, boss_down: bool) -> void:
 		_hour = hour()
 		hour_changed.emit(_hour)
 
-	var press := cat_down and not _cat_was
+	cat_spared = cat_spared and _looking_round()
+	var press := cat_down and not _cat_was and not cat_spared
 	_cat_was = cat_down
 	# A bot's presses count too: a lone person who stops pressing may be
 	# waiting the day out on purpose (no cups left, the quota already made),
@@ -104,8 +107,24 @@ func step(dt: float, cat_down: bool, boss_down: bool) -> void:
 
 	if elapsed >= tuning.day_length - 0.00001 and not lecturing:
 		_end_day()
-	elif _idle + 0.00001 >= tuning.idle_limit:
+	elif _idle + 0.00001 >= tuning.idle_limit and not quota_made():
 		_finish(&"idle")
+
+
+## Whether the cat wins if nothing more happens. Such a cat may rightly sit still (two
+## warnings, nothing to gain), so the quiet does not end his day.
+func quota_made() -> bool:
+	return score + DayStats.spotless_bonus(score, strikes, tuning) >= tuning.quota
+
+
+## A person has just taken the cat over from the bot. Their press means "me!", not a tap, and
+## people drum on the button as they join: a look already under way does not count against them.
+func spare_newcomer() -> void:
+	cat_spared = _looking_round()
+
+
+func _looking_round() -> bool:
+	return boss.phase == P.TURN or boss.phase == P.LOOK
 
 
 ## Treat the cat's button as already down: a press used up elsewhere (the
@@ -117,8 +136,7 @@ func swallow_press() -> void:
 func _tap() -> void:
 	if not pot.live():
 		play_started.emit()
-	var turning := boss.phase == P.TURN or boss.phase == P.LOOK
-	_last_progress = boss.tell_progress() if turning else 0.0
+	_last_progress = boss.tell_progress() if _looking_round() else 0.0
 	_last_tell = boss.tell_left()
 	stats.taps += 1
 	tapped.emit(pot.tap())
