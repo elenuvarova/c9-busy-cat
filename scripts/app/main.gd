@@ -381,6 +381,8 @@ func close_operator_menu() -> void:
 	sound.hushed = false
 	# The press that closed the menu must not reach the game as well.
 	flow.swallow_press()
+	if run != null:
+		run.swallow_press()
 
 
 func is_operator_menu_open() -> bool:
@@ -437,7 +439,9 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 	# "Press to hold" is for the two screens where the boss holds; elsewhere a
 	# press is a press.
 	var boss_down := boss_toggle.filter(boss_held) if screen in [S.PLAY, S.NAME] else boss_held
-	flow.tick(dt, cat_held, boss_down)
+	# While the fired cat walks out the day is over: a press then takes no side over.
+	if screen != S.PLAY or run == null or not run.is_over:
+		flow.tick(dt, cat_held, boss_down)
 	if screen == S.PLAY and run != null:
 		_step_run(dt, cat_held, boss_down)
 		# The look is over, or never began: the next press starts a new one.
@@ -481,6 +485,7 @@ func _on_screen(next: BoothFlow.Screen) -> void:
 		sound.play(&"confirm")
 	match next:
 		S.PLAY:
+			_mark_name = "" # the name signed after an earlier day
 			_start()
 		S.ATTRACT:
 			_clear_run()

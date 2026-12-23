@@ -537,3 +537,37 @@ func test_qa_windows_is_plain_json_without_a_board_window() -> void:
 	assert_array(state["board"]).is_empty()
 	assert_int(int(state["board_screen"])).is_equal(-1)
 	assert_int((state["window"] as Array).size()).is_equal(4)
+
+
+func test_a_press_while_the_fired_cat_walks_out_takes_no_side_over() -> void:
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	main.run.strikes = main.run.tuning.strikes_to_fire
+	main.run._finish(&"fired")
+	main.tick(DT, false, false)
+	main.tick(DT, false, true)
+	_ticks(0.3, false)
+	assert_bool(main.human_boss).is_false()
+	_ticks(3.0, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.RESULT)
+	assert_str(String(main.flow.signer())).is_equal("")
+
+
+func test_the_board_marks_only_a_name_signed_after_this_day() -> void:
+	main.set("_mark_name", "MIA")
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	assert_str(main.get("_mark_name")).is_equal("")
+
+
+func test_closing_the_menu_with_enter_is_not_a_tap() -> void:
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	var taps := main.run.stats.taps
+	main.open_operator_menu()
+	main.operator_input(DT, false, Vector2.ZERO, false)
+	main.menu_select(OperatorMenu.Item.CLOSE)
+	main.operator_input(DT, false, Vector2.ZERO, true)
+	assert_bool(main.is_operator_menu_open()).is_false()
+	main.tick(DT, true, false) # Enter is still down
+	assert_int(main.run.stats.taps).is_equal(taps)

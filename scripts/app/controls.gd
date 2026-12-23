@@ -11,8 +11,10 @@ extends Object
 ## hand (A B X Y, R1, R2, Start) the cat.
 
 const SIDES: Array[StringName] = [&"boss", &"cat"]
+## No Shift: on Windows five presses in a row open the Sticky Keys dialog, which
+## takes the keyboard away from the game.
 const KEYS := {
-	&"boss": [KEY_Z, KEY_A, KEY_LEFT, KEY_SHIFT],
+	&"boss": [KEY_Z, KEY_A, KEY_LEFT],
 	&"cat": [KEY_M, KEY_L, KEY_RIGHT, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE],
 }
 ## One hand's buttons and trigger on a shared pad.

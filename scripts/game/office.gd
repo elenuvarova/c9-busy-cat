@@ -420,9 +420,9 @@ func _draw_labels() -> void:
 	if early and not boss_turned and not bot_boss:
 		_note(BOSS_AT + HEAD + Vector2(-44, -42), "HOLD = LOOK", Style.ACCENT_TEXT, true)
 	# Bot strips sit 4 px inside the bottom edge (their frame spans y-11..y+4).
-	if bot_boss:
+	if bot_boss and not leaving():
 		_note(Vector2(4, 175), bot_tag(&"boss", touch, Controls.has_pad(), Controls.shared_pad()), Style.CALM)
-	if bot_cat:
+	if bot_cat and not leaving():
 		var tag := bot_tag(&"cat", touch, Controls.has_pad(), Controls.shared_pad())
 		_note(Vector2(316 - Style.text_width(tag), 175), tag, Style.CALM)
 	if not tutorial_done and (playing or (early and not cat_started and not bot_cat)) and turning:

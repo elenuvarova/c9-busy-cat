@@ -217,3 +217,23 @@ func test_the_name_countdown_tells_the_time_really_left() -> void:
 	_to_name()
 	_ticks(5.0, true) # held without a change: the seconds run down
 	assert_int(flow.name_seconds_left()).is_between(10, 11)
+
+
+func test_a_bot_boss_who_fires_the_cat_signs_nothing() -> void:
+	_to_play(true, false)
+	flow.run_finished(500, &"fired", 400, 0)
+	assert_str(String(flow.signer())).is_equal("")
+
+
+func test_a_rested_press_during_the_lock_does_not_skip_the_result() -> void:
+	_to_play()
+	flow.run_finished(500, &"under_quota", 0, 0)
+	_ticks(tuning.press_rest + 0.1)
+	flow.tick(DT, true, false)
+	assert_int(flow.screen).is_equal(F.RESULT)
+
+
+func test_office_minutes_left_count_only_at_a_firing() -> void:
+	_to_play()
+	flow.run_finished(500, &"under_quota", 7, 0)
+	assert_int(flow.last_minutes_left).is_equal(0)

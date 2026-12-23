@@ -108,3 +108,15 @@ func test_ticking_without_a_streak_does_nothing() -> void:
 	pot.tick(10.0)
 	assert_float(pot.streak_time).is_equal(0.0)
 	assert_bool(pot.ended()).is_false()
+
+
+func test_the_pause_before_a_bank_does_not_count_as_streak() -> void:
+	pot.tap()
+	pot.tick(tuning.streak_gap - 0.1)
+	pot.tick(5.0)
+	assert_float(pot.streak_time).is_equal_approx(tuning.streak_gap - 0.1, 0.001)
+
+
+func test_the_close_call_bonus_is_never_more_than_half() -> void:
+	pot.tap()
+	assert_int(pot.bank(3.0)).is_equal(6)

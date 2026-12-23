@@ -108,6 +108,12 @@ func step(dt: float, cat_down: bool, boss_down: bool) -> void:
 		_finish(&"idle")
 
 
+## Treat the cat's button as already down: a press used up elsewhere (the
+## operator menu) is not a tap.
+func swallow_press() -> void:
+	_cat_was = true
+
+
 func _tap() -> void:
 	if not pot.live():
 		play_started.emit()

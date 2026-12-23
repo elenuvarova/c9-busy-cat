@@ -246,3 +246,91 @@ func test_a_catch_at_the_end_of_the_day_is_shown_before_clocking_out() -> void:
 
 func test_one_step_never_eats_the_whole_grace() -> void:
 	assert_float(tuning.max_step).is_less_equal(tuning.look_grace / 2.0)
+
+
+## Runs until the boss sees, then taps once: one catch.
+func _get_caught(run: Run) -> void:
+	var guard := 0
+	while not run.boss.sees() and guard < 1200:
+		run.step(DT, false, run.boss.phase != P.AWAY or guard % 2 == 0)
+		guard += 1
+	run.step(DT, true, true)
+	run.step(DT, false, false)
+
+
+func test_the_third_catch_fires_not_the_second_or_the_fourth() -> void:
+	var run := Run.new(tuning)
+	for strikes in [1, 2, 3]:
+		_get_caught(run)
+		assert_int(run.strikes).is_equal(strikes)
+		assert_bool(run.is_over).override_failure_message("over after %d" % strikes).is_equal(strikes == 3)
+
+
+func test_exactly_the_quota_is_enough_and_one_less_is_not() -> void:
+	for missing in [0, 1]:
+		var run := Run.new(tuning)
+		run.strikes = 1 # no spotless bonus
+		run.score = tuning.quota - missing
+		run.elapsed = tuning.day_length - DT / 2.0
+		run.step(DT, false, false)
+		assert_str(String(run.winner)).is_equal("boss" if missing else "cat")
+
+
+func test_a_day_without_a_warning_adds_a_tenth_to_the_score() -> void:
+	var run := Run.new(tuning)
+	run.score = 1500
+	run.elapsed = tuning.day_length - DT / 2.0
+	run.step(DT, false, false)
+	assert_int(run.spotless).is_equal(150)
+	assert_int(run.score).is_equal(1650)
+	assert_str(String(run.winner)).is_equal("cat")
+
+
+func test_the_bonus_is_only_for_a_tap_while_he_turns_and_only_once() -> void:
+	var run := Run.new(tuning)
+	var bonuses: Array = []
+	run.banked.connect(func(_amount, bonus, _tell_left): bonuses.append(bonus))
+	# A tap as he turns back (not a close call), then a pause.
+	_boss_to(run, P.LOOK)
+	while run.boss.phase != P.RETURN:
+		run.step(DT, false, false)
+	_wait(run, 0.2)
+	run.step(DT, true, false)
+	_wait(run, 0.6)
+	assert_array(bonuses).is_equal([0])
+	# A real close call, then a plain streak: its bank carries no bonus.
+	_wait(run, 1.6)
+	_boss_to(run, P.TURN)
+	_wait(run, 0.4, false, true)
+	run.step(DT, true, true)
+	_wait(run, 1.2)
+	_tap(run, 0.5)
+	_wait(run, 0.6)
+	assert_array(bonuses).has_size(3)
+	assert_int(bonuses[1]).is_greater(0)
+	assert_int(bonuses[2]).is_equal(0)
+
+
+func test_a_catch_forgets_the_close_call_before_it() -> void:
+	var run := Run.new(tuning)
+	var tells: Array = []
+	run.banked.connect(func(_amount, _bonus, tell_left): tells.append(tell_left))
+	_boss_to(run, P.TURN)
+	_wait(run, 0.4, false, true)
+	run.step(DT, true, true) # close
+	while not run.boss.sees():
+		run.step(DT, false, true)
+	run.step(DT, true, true) # caught
+	assert_int(run.strikes).is_equal(1)
+	assert_float(run.get("_last_tell")).is_equal(-1.0)
+	assert_float(run.get("_last_progress")).is_equal(0.0)
+
+
+func test_a_press_swallowed_by_the_menu_is_not_a_tap() -> void:
+	var run := Run.new(tuning)
+	run.swallow_press()
+	run.step(DT, true, false)
+	assert_int(run.stats.taps).is_equal(0)
+	run.step(DT, false, false)
+	run.step(DT, true, false)
+	assert_int(run.stats.taps).is_equal(1)
