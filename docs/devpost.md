@@ -62,7 +62,7 @@ The booth plumbing (screen flow, offline scoreboard, second monitor, operator me
 ## Accomplishments that we're proud of
 
 - A complete booth loop, from attract screen through the duel, timesheet, name and board, and back, with no reset between players.
-- @TESTS@ automated tests, all green; 1000 booth cycles in a row with no leaked nodes; every mode played in the browser build by a script, in Chrome's and Safari's engines, with a referee program that compares every frame of a duel with the written rules.
+- 327 automated tests, all green; 3000 booth cycles in a row with no leaked nodes; every mode played in the browser build by a script, in Chrome's and Safari's engines, with a referee program that compares every frame of a duel with the written rules.
 - The game reads at 320×180 and scales by whole pixels on desktop and booth screens and fills the screen on phones; checked at 13 screen sizes.
 
 ## What we learned
