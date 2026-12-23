@@ -4,7 +4,7 @@ extends RefCounted
 
 const MAX_ENTRIES := 100
 const SECONDS_PER_DAY := 24 * 60 * 60
-## Names the public board never shows: they are saved as PAW instead. English
+## Names the public board never shows: they are saved as CAT instead. English
 ## swear words and slurs, a few in Dutch and French; the same list as Quack's
 ## and Moo's. Short on purpose: three letters cannot say much.
 const BLOCKED := [
@@ -12,7 +12,7 @@ const BLOCKED := [
 	"KKK", "NAZ", "NGR", "NIG", "SEX", "SHT", "TIT", "WTF",
 	"KUT", "PIK", "LUL",
 ]
-const CLEAN_NAME := "PAW"
+const CLEAN_NAME := "CAT"
 
 var _entries: Array[Dictionary] = []
 
