@@ -421,9 +421,9 @@ func _draw_labels() -> void:
 		_note(BOSS_AT + HEAD + Vector2(-44, -42), "HOLD = LOOK", Style.ACCENT_TEXT, true)
 	# Bot strips sit 4 px inside the bottom edge (their frame spans y-11..y+4).
 	if bot_boss:
-		_note(Vector2(4, 175), bot_tag(&"boss", touch), Style.CALM)
+		_note(Vector2(4, 175), bot_tag(&"boss", touch, Controls.has_pad(), Controls.shared_pad()), Style.CALM)
 	if bot_cat:
-		var tag := bot_tag(&"cat", touch)
+		var tag := bot_tag(&"cat", touch, Controls.has_pad(), Controls.shared_pad())
 		_note(Vector2(316 - Style.text_width(tag), 175), tag, Style.CALM)
 	if not tutorial_done and (playing or (early and not cat_started and not bot_cat)) and turning:
 		_note(CAT_AT + Vector2(-30, -98), "STOP!", Style.DANGER, true)
@@ -490,9 +490,16 @@ func _cut_rect(r: Rect2, c: Color) -> void:
 
 
 ## The strip over a side a bot plays: how to take it over, by key on a
-## keyboard, by a tap on that half of the screen on a phone.
-static func bot_tag(side: StringName, on_touch: bool) -> String:
-	var who := "BOSS" if side == &"boss" else "CAT"
+## keyboard, by a tap on that half of the screen on a phone. With gamepads the
+## free one plays it; with a single, shared one, that hand's buttons do.
+static func bot_tag(side: StringName, on_touch: bool, pad := false, shared := false) -> String:
+	var boss := side == &"boss"
+	var who := "BOSS" if boss else "CAT"
 	if on_touch:
 		return "%s: bot. tap this side to play" % who
-	return "%s: bot. press %s to play" % [who, "Z" if side == &"boss" else "M"]
+	var button := "Z" if boss else "M"
+	if pad and shared:
+		button += " or the D-pad" if boss else " or gamepad A"
+	elif pad:
+		button += " or its gamepad"
+	return "%s: bot. press %s to play" % [who, button]

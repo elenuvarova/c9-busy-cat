@@ -165,6 +165,10 @@ func test_a_bot_side_says_how_to_take_it_over_by_key_or_by_touch() -> void:
 	assert_str(Office.bot_tag(&"boss", false)).is_equal("BOSS: bot. press Z to play")
 	assert_str(Office.bot_tag(&"cat", false)).is_equal("CAT: bot. press M to play")
 	assert_str(Office.bot_tag(&"cat", true)).is_equal("CAT: bot. tap this side to play")
+	# Two gamepads: the free one belongs to this side. One: its hand does.
+	assert_str(Office.bot_tag(&"boss", false, true)).is_equal("BOSS: bot. press Z or its gamepad to play")
+	assert_str(Office.bot_tag(&"boss", false, true, true)).is_equal("BOSS: bot. press Z or the D-pad to play")
+	assert_str(Office.bot_tag(&"cat", false, true, true)).is_equal("CAT: bot. press M or gamepad A to play")
 
 
 func test_holding_with_no_cups_left_says_out_of_coffee() -> void:
