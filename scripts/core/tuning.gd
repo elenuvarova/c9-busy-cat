@@ -3,6 +3,8 @@ extends Resource
 ## Every balance number in the duel. The live values are in res://data/tuning.tres;
 ## the defaults here are the design's starting values (docs/design.md).
 
+const CUP_SECONDS := 15.0
+
 @export_group("Cat")
 ## FUN per counted tap at ×1.
 @export var tap_fun: float = 4.0
@@ -88,3 +90,12 @@ extends Resource
 @export var attract_title_time: float = 7.0
 @export var attract_demo_time: float = 8.0
 @export var attract_board_time: float = 5.0
+
+
+## Sets the workday length, with the quota and the cups that keep it as fair as
+## the base day (docs/design.md): the same FUN per minute, and a cup more or
+## less for every CUP_SECONDS.
+func set_workday(seconds: float, base: Tuning) -> void:
+	day_length = seconds
+	quota = roundi(base.quota * seconds / base.day_length / 10.0) * 10
+	cups = maxi(base.cups + roundi((seconds - base.day_length) / CUP_SECONDS), 1)

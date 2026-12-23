@@ -504,3 +504,29 @@ func test_a_flickering_key_does_not_hold_the_operator_menu() -> void:
 	for i in 185:
 		main.operator_input(1.0, false, Vector2.DOWN if i % 2 == 0 else Vector2.ZERO, false)
 	assert_bool(main.is_operator_menu_open()).is_false()
+
+
+func test_a_new_workday_length_starts_with_the_next_day() -> void:
+	# The operator changes it in the menu while someone is playing.
+	main.tick(DT, true, true)
+	main.run.elapsed = 50.0
+	main.booth.day_length = 45.0
+	main.call("_apply_booth")
+	main.tick(DT, false, false)
+	assert_bool(main.run.is_over).is_false()
+	assert_float(main.run.tuning.day_length).is_equal(60.0)
+	main.flow.to_attract()
+	main.flow.start_play()
+	assert_float(main.run.tuning.day_length).is_equal(45.0)
+
+
+func test_the_quota_and_the_cups_follow_the_workday_length() -> void:
+	# 1:00 is the balanced day; the others keep its FUN per minute, and he gets
+	# a cup more or less for every 15 s.
+	for row in [[45.0, 1240, 5], [60.0, 1650, 6], [75.0, 2060, 7], [90.0, 2480, 8], [60.0, 1650, 6]]:
+		main.booth.day_length = row[0]
+		main.call("_apply_booth")
+		main.flow.to_attract()
+		main.flow.start_play()
+		assert_int(main.run.tuning.quota).override_failure_message("quota at %s" % row[0]).is_equal(row[1])
+		assert_int(main.run.boss.cups_left).override_failure_message("cups at %s" % row[0]).is_equal(row[2])

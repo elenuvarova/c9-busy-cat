@@ -110,6 +110,8 @@ func _ready() -> void:
 			_cat_skill = StringName(a.trim_prefix("--cat="))
 		if a.begins_with("--boss=") and StringName(a.trim_prefix("--boss=")) in BossBot.SKILLS:
 			_boss_skill = StringName(a.trim_prefix("--boss="))
+	if not OS.has_feature("web"):
+		Input.mouse_mode = Input.MOUSE_MODE_HIDDEN # no arrow over a full-screen booth
 	sound = Sound.new()
 	sound.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(sound)
@@ -202,6 +204,11 @@ func _process(delta: float) -> void:
 		state.cat_held = cat_held
 		state.boss_held = boss_held
 		JavaScriptBridge.eval("window.__busycat=" + JSON.stringify(state) + ";", true)
+
+
+## The live balance numbers with the operator's settings applied.
+func tuning_now() -> Tuning:
+	return _tuning
 
 
 ## What the booth is doing, for checks from outside (tests, --qa in the browser).
@@ -344,7 +351,7 @@ func menu_select(item: OperatorMenu.Item) -> void:
 ## Puts the booth settings into effect; the workday length from the next day on.
 func _apply_booth() -> void:
 	boss_toggle.enabled = booth.toggle_boss or _toggle_flag
-	_tuning.day_length = booth.day_length
+	_tuning.set_workday(booth.day_length, load(TUNING_PATH))
 	if sound != null:
 		sound.volume = booth.volume
 		sound.music_enabled = booth.music
@@ -453,7 +460,8 @@ func _clear_run() -> void:
 func _start(attract_demo := false) -> void:
 	_clear_run()
 	_seed += 1
-	run = Run.new(_tuning)
+	# A copy: a workday length changed in the menu is for the next day, not this one.
+	run = Run.new(_tuning.duplicate())
 	if attract_demo:
 		_demo_script = DemoScript.new()
 	else:
