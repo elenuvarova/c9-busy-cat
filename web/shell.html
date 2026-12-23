@@ -83,9 +83,14 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		progress(1);
 		setTimeout(() => { boot.classList.add("gone"); canvas.focus(); }, 300);
 	}
-	function fail(err) {
+	let started = false, failed = false;
+	function fail(err, advice) {
+		if (failed) return;
+		failed = true;
+		console.error(err);
 		boot.classList.add("failed");
-		sub.textContent = "Could not start: " + (err && err.message ? err.message : err);
+		const why = String(err && err.message ? err.message : err || "unknown error").replace(/[.\s]+$/, "");
+		sub.textContent = "Could not start: " + why + ". " + (advice || "Reload the page to try again.");
 	}
 
 	// ---------- what the page asks of the game ----------
@@ -159,8 +164,32 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		down.clear();
 	}
 	addEventListener("blur", releaseAll);
-	document.addEventListener("visibilitychange", () => { if (document.hidden) releaseAll(); });
+	addEventListener("pagehide", releaseAll);
 	addEventListener("contextmenu", (e) => e.preventDefault());
+
+	// ---------- sound ----------
+	// The game stands still in a hidden tab, so its sound does too.
+	const audio = [];
+	if (window.AudioContext) {
+		const Real = window.AudioContext;
+		window.AudioContext = class extends Real {
+			constructor(options) {
+				super(options);
+				audio.push(this);
+			}
+		};
+	}
+	let hushed = [];
+	document.addEventListener("visibilitychange", () => {
+		if (document.hidden) {
+			releaseAll();
+			hushed = audio.filter((c) => c.state === "running");
+			for (const c of hushed) c.suspend();
+		} else {
+			for (const c of hushed) c.resume();
+			hushed = [];
+		}
+	});
 
 	// ---------- the engine ----------
 	if (SIM) {
@@ -176,14 +205,17 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	const engine = new Engine(GODOT_CONFIG);
 	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
 	if (missing.length !== 0) {
-		fail(new Error("this browser lacks " + missing.join(", ")));
+		fail(new Error("this browser lacks " + missing.join(", ")), "Try Chrome, Edge, Firefox or Safari on a\u00a0computer.");
 		return;
 	}
+	// The engine loses some download errors: startGame() never settles when index.wasm does not
+	// arrive or any file breaks off half-way. They still surface as unhandled rejections.
+	addEventListener("unhandledrejection", (e) => { if (!started) fail(e.reason); });
 	engine.startGame({
 		onProgress: function (current, total) {
 			if (current > 0 && total > 0) progress(current / total);
 		},
-	}).then(done, fail);
+	}).then(() => { started = true; done(); }, (err) => fail(err));
 }());
 </script>
 </body>

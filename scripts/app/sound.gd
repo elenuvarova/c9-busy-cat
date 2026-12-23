@@ -71,8 +71,8 @@ func _ready() -> void:
 
 
 ## Without it the ×5 party with a catch on top crackles on loud speakers.
-## Effects do not run in the browser build: web/shell.src.html rounds the peaks
-## off there.
+## Effects do not run in the browser build; its peak, measured per channel, is
+## 0.92 of full scale (tools/web_flows.cjs, loudness).
 static func _limit_master() -> void:
 	var bus := AudioServer.get_bus_index(&"Master")
 	for i in AudioServer.get_bus_effect_count(bus):
