@@ -134,10 +134,11 @@ def leave():
         time.sleep(0.1)
         key("q", False, Quartz.kCGEventFlagMaskCommand)
     try:
-        return proc.wait(10)
+        code = proc.wait(10)
     except subprocess.TimeoutExpired:
         proc.kill()
-        return None
+        code = "still running"
+    check(code == 0, "the quit keys close it cleanly", code)
 
 
 def fresh_start():
@@ -260,8 +261,7 @@ def visit():
         return
     short_days()
     full_circle(Keys(), "keyboard")
-    code = leave()
-    check(code is not None, "the quit keys close it", code)
+    leave()
     s = launch()
     check(s["bosses"] == 1, "the board survives a restart", s["bosses"])
     check(s["day_length"] == 45, "the setting survives a restart", s["day_length"])
@@ -432,5 +432,8 @@ for name in sys.argv[4:] or ["visit"]:
         if proc and proc.poll() is None:
             proc.kill()
             proc.wait(10)
+with open(os.path.join(OUT, "game.log"), encoding="utf-8", errors="replace") as f:
+    errors = [line.strip() for line in f if "SCRIPT ERROR" in line or "Parse Error" in line]
+check(not errors, "no script errors in the game's log", errors[:5])
 print("%d failed" % failures)
 sys.exit(1 if failures else 0)

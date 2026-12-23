@@ -43,6 +43,7 @@ if [ -n "$(git -C "$GAME" status --porcelain)" ]; then
 fi
 
 REV="$(git -C "$GAME" rev-parse --short HEAD)"
+"$GAME/tools/test.sh" >/dev/null || { echo "Tests fail at $REV: run tools/test.sh" >&2; exit 1; }
 rm -rf "$GAME/build/web"
 "$GAME/tools/export.sh" web
 # Godot can exit 0 after logging errors (a missing export template, say): check the files that matter.

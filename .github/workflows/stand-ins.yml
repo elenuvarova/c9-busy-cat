@@ -6,7 +6,7 @@ name: Stand-ins
 on:
   push:
     branches: ["proto/**"]
-    paths: ["tools/hands/**", ".github/workflows/stand-ins.yml"]
+    paths: ["tools/hands/**", "tools/export.sh", "export_presets.cfg", ".github/workflows/stand-ins.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -65,7 +65,8 @@ jobs:
         timeout-minutes: 3
         run: |
           # vgamepad's own setup opens an installer window: unpack it and install its driver quietly.
-          curl -fsSL -o vg.tgz "$(python -c "import json,urllib.request as u;print([f['url'] for f in json.load(u.urlopen('https://pypi.org/pypi/vgamepad/json'))['urls'] if f['packagetype']=='sdist'][0])")"
+          curl -fsSL -o vg.tgz https://files.pythonhosted.org/packages/06/a5/990701a89ea8d7528a269c2be1ba71d888de38a762a1b0f8d8eae4c2be62/vgamepad-0.2.0.tar.gz
+          echo "6ac247e6441e194a0277b46f6f9abc02d7995de5ed8dc495b67eddd214364a88 *vg.tgz" | sha256sum -c
           mkdir -p vg && tar xzf vg.tgz -C vg --strip-components=1
           msi="$(find vg -name '*x64*.msi' | head -1)"; echo "$msi"
           powershell -Command "exit (Start-Process -Wait -PassThru msiexec -ArgumentList '/i','$(cygpath -w "$PWD/$msi")','/qn','/norestart').ExitCode"
@@ -76,6 +77,8 @@ jobs:
         run: |
           Invoke-WebRequest https://github.com/VirtualDrivers/Virtual-Display-Driver/releases/download/26.12.3/VirtualDisplayDriver-x64.Driver.Only.zip -OutFile vdd.zip
           Invoke-WebRequest https://github.com/nefarius/nefcon/releases/download/v1.21.1/nefcon_v1.21.1.zip -OutFile nef.zip
+          if ((Get-FileHash vdd.zip).Hash -ne "9238068c6288e05445381e7bfb111d71e1a554d44f5f9293d5156d181c83c066") { throw "vdd.zip is not the file that was checked" }
+          if ((Get-FileHash nef.zip).Hash -ne "28292f4b1417484db6ad23c47ffc18ea99d3de3bdb3bbbe60c8ed11703a3780a") { throw "nef.zip is not the file that was checked" }
           Expand-Archive vdd.zip vdd; Expand-Archive nef.zip nef
           New-Item -ItemType Directory -Force C:/VirtualDisplayDriver | Out-Null
           Copy-Item vdd/vdd_settings.xml C:/VirtualDisplayDriver/
@@ -128,6 +131,14 @@ jobs:
           # What Open Anyway amounts to.
           xattr -dr com.apple.quarantine "down/Busy Cat.app"
           (open "down/Busy Cat.app" &) ; sleep 8; pgrep -fl "Busy Cat.app" || echo 'did not start'; screencapture -x shots/00-allowed.png || true; pkill -f "Busy Cat.app" || true
+      - name: Signed, and opens once allowed
+        timeout-minutes: 3
+        run: |
+          codesign --verify --deep --strict "down/Busy Cat.app"
+          xattr -dr com.apple.quarantine "down/Busy Cat.app"
+          open "down/Busy Cat.app"; sleep 8
+          pgrep -f "Contents/MacOS/Busy Cat"
+          pkill -f "Contents/MacOS/Busy Cat"; sleep 2
       - name: Play
         timeout-minutes: 10
         run: |

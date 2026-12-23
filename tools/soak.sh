@@ -19,7 +19,7 @@ is_number() { case "$1" in ""|*[!0-9]*) return 1 ;; esac; }
 
 # guarded <seconds of silence allowed> <scene> <args...>: runs the scene, prints its results.
 guarded() {
-	local stall="$1" scene="$2" fifo pid line last="" code=0
+	local stall="$1" scene="$2" fifo pid line last="" code=0 errors=0
 	shift 2
 	fifo="$(mktemp -u)"
 	mkfifo "$fifo"
@@ -34,6 +34,7 @@ guarded() {
 				START*|run=*|RESULT*|*"SCRIPT ERROR"*|*"ERROR:"*) echo "$line" ;;
 				beat*) last="$line" ;;
 			esac
+			case "$line" in *"SCRIPT ERROR"*) errors=$((errors + 1)) ;; esac
 			# A scene whose script does not load would sit there idle.
 			case "$line" in *"Failed to load script"*) kill -9 "$pid" 2>/dev/null; echo "RESULT broken: a script did not load"; code=1; break ;; esac
 		else
@@ -48,6 +49,8 @@ guarded() {
 	done
 	exec 3<&-
 	if [ "$code" = 0 ]; then wait "$pid" || code=$?; else wait "$pid" 2>/dev/null || true; fi
+	# Godot drops the function that failed and plays on, so the scene itself may still say "clean".
+	if [ "$errors" -gt 0 ]; then echo "RESULT broken: $errors script error(s)"; [ "$code" != 0 ] || code=1; fi
 	return "$code"
 }
 
