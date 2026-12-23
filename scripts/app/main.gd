@@ -60,7 +60,7 @@ var _cause := &""
 var _exit_left := 0.0
 var _exit_score := 0
 var _mark_name := ""
-## Mouse and touch points held down, by id: true for the boss's (left) half.
+## Mouse and touch points held down, by id: [on the boss's (left) half, since when (msec)].
 var _points := {}
 ## A side pressed since the last frame, even if already let go: a quick tap on
 ## a phone can go down and up between two frames, and must still count.
@@ -80,6 +80,7 @@ var _no_shake := false
 
 func _ready() -> void:
 	Controls.ensure()
+	Input.joy_connection_changed.connect(_on_pads_changed)
 	# A copy: the operator menu changes the workday without touching the
 	# shared resource the tests and bots load.
 	_tuning = (load(TUNING_PATH) as Tuning).duplicate()
@@ -176,9 +177,11 @@ func _process(delta: float) -> void:
 		float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
 	var select := Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_SPACE)
-	# just_pressed too: a key tapped down and up within one frame still counts.
-	var cat_held := Controls.cat_held() or Input.is_action_just_pressed(&"cat") or _point_held(false)
-	var boss_held := Controls.boss_held() or Input.is_action_just_pressed(&"boss") or _point_held(true)
+	# Both asked every frame, before the "or", so a stuck button is noticed.
+	var cat_held := Controls.held(&"cat")
+	var boss_held := Controls.held(&"boss")
+	cat_held = _point_held(false) or cat_held
+	boss_held = _point_held(true) or boss_held
 	if not operator_input(delta, Input.is_physical_key_pressed(KEY_ESCAPE), arrows, select):
 		tick(delta, cat_held, boss_held)
 	_tapped[true] = false
@@ -212,35 +215,41 @@ func _input(event: InputEvent) -> void:
 	var half := get_viewport().get_visible_rect().size.x / 2.0
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			_points[event.index] = event.position.x < half
+			_points[event.index] = [event.position.x < half, Time.get_ticks_msec()]
 			_tapped[event.position.x < half] = true
 		else:
 			_points.erase(event.index)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			_points[-1] = event.position.x < half
+			_points[-1] = [event.position.x < half, Time.get_ticks_msec()]
 			_tapped[event.position.x < half] = true
 		else:
 			_points.erase(-1)
 
 
 ## Another app or tab took the focus: the key-up or finger-up that follows
-## never reaches us, so let go of everything now rather than leave a side
-## stuck down (the browser build does not do this by itself).
+## never reaches us, so let go of the keys and touches now rather than leave a
+## side stuck down (the browser build does not do this by itself).
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_points.clear()
 		_tapped[true] = false
 		_tapped[false] = false
-		Input.action_release(&"cat")
-		Input.action_release(&"boss")
+		Controls.release_keys()
 
 
-func _point_held(boss_side: bool) -> bool:
+## A method, not a lambda: Input outlives this scene, a lambda would stay connected.
+func _on_pads_changed(_pad: int, _connected: bool) -> void:
+	Controls.ensure()
+
+
+## Whether a finger or the mouse holds this half. One that has not moved off
+## for STUCK_MSEC (a palm, a bag on a tablet) is no player, like a stuck key.
+func _point_held(boss_side: bool, now := Time.get_ticks_msec()) -> bool:
 	if _tapped[boss_side]:
 		return true
 	for id in _points:
-		if _points[id] == boss_side:
+		if _points[id][0] == boss_side and now - int(_points[id][1]) < Controls.STUCK_MSEC:
 			return true
 	return false
 

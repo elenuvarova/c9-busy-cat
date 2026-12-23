@@ -336,11 +336,12 @@ func test_a_lone_boss_out_of_cups_can_wait_the_day_out() -> void:
 func test_losing_focus_lets_go_of_every_button() -> void:
 	main.tick(DT, true, false)
 	_ticks(3.1, false)
-	main._points[0] = true
+	_touch(0, 20.0, true)
+	main._process(DT)
 	Input.action_press(&"boss")
 	main._notification(NOTIFICATION_APPLICATION_FOCUS_OUT)
 	assert_bool(main._point_held(true)).is_false()
-	assert_bool(Controls.boss_held()).is_false()
+	assert_bool(Input.is_action_pressed(&"boss")).is_false()
 
 
 func _touch(index: int, x: float, pressed: bool) -> void:
@@ -374,3 +375,13 @@ func test_quick_taps_on_the_cat_half_start_a_day_and_count_in_it() -> void:
 func test_the_timesheet_says_where_a_press_goes() -> void:
 	assert_str(ResultTimesheet.prompt_text(true)).is_equal("PRESS TO SIGN THE BOARD")
 	assert_str(ResultTimesheet.prompt_text(false)).is_equal("PRESS TO SEE THE BOARD")
+
+
+func test_a_finger_resting_on_the_glass_does_not_block_the_side() -> void:
+	_touch(0, 20.0, true)
+	main._process(DT)
+	assert_bool(main._point_held(true)).is_true()
+	var later := Time.get_ticks_msec() + Controls.STUCK_MSEC
+	assert_bool(main._point_held(true, later)).is_false()
+	_touch(1, 30.0, true) # a player's finger beside it
+	assert_bool(main._point_held(true, later)).is_true()

@@ -3,7 +3,13 @@ extends GdUnitTestSuite
 
 
 func before_test() -> void:
-	Controls.ensure()
+	Controls.forget_pads()
+	Controls.ensure([])
+
+
+func after_test() -> void:
+	Controls.forget_pads()
+	Controls.ensure([])
 
 
 func _keys(action: StringName) -> Array:
@@ -11,14 +17,6 @@ func _keys(action: StringName) -> Array:
 	for e in InputMap.action_get_events(action):
 		if e is InputEventKey:
 			out.append(e.physical_keycode)
-	return out
-
-
-func _pads(action: StringName) -> Array:
-	var out: Array = []
-	for e in InputMap.action_get_events(action):
-		if e is InputEventJoypadButton:
-			out.append(e.device)
 	return out
 
 
@@ -35,15 +33,141 @@ func test_no_key_belongs_to_both() -> void:
 		assert_array(_keys(&"cat")).not_contains([key])
 
 
-func test_the_first_gamepad_is_the_boss_and_the_second_the_cat() -> void:
-	for device in _pads(&"boss"):
-		assert_int(device).is_equal(Controls.BOSS_PAD)
-	for device in _pads(&"cat"):
-		assert_int(device).is_equal(Controls.CAT_PAD)
-	assert_array(_pads(&"cat")).is_not_empty()
-
-
 func test_ensure_twice_does_not_duplicate_events() -> void:
 	var before := InputMap.action_get_events(&"cat").size()
-	Controls.ensure()
+	Controls.ensure([])
 	assert_int(InputMap.action_get_events(&"cat").size()).is_equal(before)
+
+
+func _pad(device: int, button: JoyButton, pressed: bool) -> InputEventJoypadButton:
+	var e := InputEventJoypadButton.new()
+	e.device = device
+	e.button_index = button
+	e.pressed = pressed
+	return e
+
+
+func _key(code: Key, pressed: bool) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.physical_keycode = code
+	e.keycode = code
+	e.pressed = pressed
+	return e
+
+
+## Which sides a pad's button plays.
+func _sides_of(device: int, button: JoyButton) -> Array:
+	var out: Array = []
+	for side in [&"boss", &"cat"]:
+		if InputMap.event_is_action(_pad(device, button, true), side):
+			out.append(side)
+	return out
+
+
+const ANY: Array[JoyButton] = [
+	JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_START,
+	JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_DOWN]
+
+
+func test_with_two_gamepads_every_button_of_the_first_is_the_boss_and_of_the_second_the_cat() -> void:
+	# Whichever input the big booth button is wired to.
+	Controls.ensure([0, 1])
+	for button in ANY:
+		assert_array(_sides_of(0, button)).override_failure_message("pad 0, button %d" % button).is_equal([&"boss"])
+		assert_array(_sides_of(1, button)).override_failure_message("pad 1, button %d" % button).is_equal([&"cat"])
+
+
+func test_gamepads_need_not_be_devices_0_and_1() -> void:
+	Controls.ensure([2, 5])
+	assert_array(_sides_of(2, JOY_BUTTON_A)).is_equal([&"boss"])
+	assert_array(_sides_of(5, JOY_BUTTON_A)).is_equal([&"cat"])
+
+
+func test_an_odd_device_among_the_pads_leaves_both_sides_playable() -> void:
+	# A headset or an encoder that calls itself gamepad 0: the two real pads
+	# still cover both sides.
+	Controls.ensure([0, 1, 2])
+	assert_array(_sides_of(1, JOY_BUTTON_A) + _sides_of(2, JOY_BUTTON_A)).contains([&"boss", &"cat"])
+
+
+func test_one_gamepad_plays_both_sides_by_hand() -> void:
+	Controls.ensure([0])
+	for button: JoyButton in [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER]:
+		assert_array(_sides_of(0, button)).override_failure_message("left hand %d" % button).is_equal([&"boss"])
+	for button: JoyButton in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_START]:
+		assert_array(_sides_of(0, button)).override_failure_message("right hand %d" % button).is_equal([&"cat"])
+
+
+func test_a_pad_that_drops_out_and_comes_back_keeps_its_side() -> void:
+	Controls.ensure([0, 1])
+	Controls.ensure([1]) # the boss's cable comes loose
+	assert_array(_sides_of(1, JOY_BUTTON_A)).is_equal([&"cat"])
+	Controls.ensure([0, 1])
+	assert_array(_sides_of(0, JOY_BUTTON_A)).is_equal([&"boss"])
+	Controls.ensure([0]) # now the cat's
+	assert_array(_sides_of(0, JOY_BUTTON_A)).is_equal([&"boss"])
+
+
+func test_a_second_pad_plugged_in_takes_the_cat() -> void:
+	Controls.ensure([0])
+	Controls.ensure([0, 1])
+	assert_array(_sides_of(0, JOY_BUTTON_A)).is_equal([&"boss"])
+	assert_array(_sides_of(1, JOY_BUTTON_A)).is_equal([&"cat"])
+
+
+func _send(e: InputEvent) -> void:
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+func _two_frames() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_a_button_held_down_all_day_does_not_block_the_side() -> void:
+	# The boss's pad lies face down on the table.
+	Controls.ensure([0, 1])
+	_send(_pad(0, JOY_BUTTON_LEFT_SHOULDER, true))
+	await _two_frames()
+	assert_bool(Controls.held(&"boss", 1000)).is_true()
+	assert_bool(Controls.held(&"boss", 1000 + Controls.STUCK_MSEC)).is_false()
+	_send(_key(KEY_Z, true)) # somebody plays the boss by keyboard
+	assert_bool(Controls.held(&"boss", 20000)).is_true()
+	_send(_key(KEY_Z, false))
+	await _two_frames()
+	assert_bool(Controls.held(&"boss", 20100)).is_false()
+	_send(_pad(0, JOY_BUTTON_LEFT_SHOULDER, false))
+	Controls.held(&"boss", 20200)
+	_send(_pad(0, JOY_BUTTON_LEFT_SHOULDER, true)) # picked up again
+	assert_bool(Controls.held(&"boss", 20300)).is_true()
+	_send(_pad(0, JOY_BUTTON_LEFT_SHOULDER, false))
+	Controls.held(&"boss", 20400)
+
+
+func test_the_longest_useful_hold_is_never_taken_for_a_stuck_button() -> void:
+	var t := Tuning.new()
+	assert_float(Controls.STUCK_MSEC / 1000.0).is_greater(t.hint_time + t.turn_time + t.look_max)
+	assert_float(Controls.STUCK_MSEC / 1000.0).is_greater(t.name_step * NameSpin.LETTERS.length())
+
+
+func test_a_pad_pulled_out_with_its_button_down_lets_go() -> void:
+	Controls.ensure([0, 1])
+	_send(_pad(0, JOY_BUTTON_A, true))
+	await _two_frames()
+	assert_bool(Input.is_action_pressed(&"boss")).is_true()
+	Controls.ensure([1])
+	assert_bool(Input.is_action_pressed(&"boss")).is_false()
+	_send(_pad(0, JOY_BUTTON_A, false))
+
+
+func test_losing_focus_keeps_what_a_gamepad_holds() -> void:
+	Controls.ensure([0, 1])
+	_send(_pad(0, JOY_BUTTON_A, true))
+	_send(_key(KEY_M, true))
+	Controls.release_keys()
+	assert_bool(Controls.held(&"boss")).is_true()
+	assert_bool(Input.is_action_pressed(&"cat")).is_false()
+	_send(_pad(0, JOY_BUTTON_A, false))
+	_send(_key(KEY_M, false))
+	Controls.held(&"boss")
