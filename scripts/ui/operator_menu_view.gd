@@ -4,6 +4,7 @@ extends Node2D
 
 
 var menu: OperatorMenu
+var build := OperatorMenu.read_build_label()
 
 
 func _draw() -> void:
@@ -29,4 +30,5 @@ func _draw() -> void:
 			var danger := i == OperatorMenu.Item.RESET and menu.reset_armed
 			var shown := "< %s >" % value if active and i < OperatorMenu.Item.RESET else value
 			Style.text(self, Vector2(140, y), shown, Style.DANGER if danger else Style.INK, HORIZONTAL_ALIGNMENT_RIGHT, 118)
+	Style.text(self, Vector2(0, 155), build, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	Style.text(self, Vector2(0, 166), "arrows: choose and change   esc: close", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)

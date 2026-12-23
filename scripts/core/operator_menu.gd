@@ -40,9 +40,10 @@ func tick(move: Vector2, pressed: bool) -> StringName:
 	return &""
 
 
-## Treat the select key as held until let go, so a key already down when the
-## menu opens selects nothing.
-func swallow_press() -> void:
+## What is already held as the menu opens is not a choice in it: these arrows,
+## and the select key until it is let go.
+func ignore_held(arrows := Vector2.ZERO) -> void:
+	_previous_move = arrows
 	_was_pressed = true
 
 
@@ -109,8 +110,20 @@ func rows() -> Array:
 		["Volume", "%d%%" % roundi(c.volume * 100.0)],
 		["Music", "on" if c.music else "off"],
 		["Screen shake", "on" if c.shake else "off"],
-		["Display", "screen %d of %d" % [c.screen + 1, screen_count]],
+		["Display", "screen %d of %d" % [c.screen + 1, screen_count] if c.screen < screen_count else "screen %d (not connected)" % (c.screen + 1)],
 		["Fullscreen", "on" if c.fullscreen else "off"],
 		["Reset boards", "press again" if reset_armed else "all scores"],
 		["Close", ""],
 	]
+
+
+## Which commit this booth runs: tools/export.sh writes res://build.txt
+## ("<commit> <date>") into every export; the editor and tests have none.
+static func build_label(text: String) -> String:
+	var line := text.strip_edges()
+	return "build " + line if line != "" else "not an exported build"
+
+
+static func read_build_label() -> String:
+	var path := "res://build.txt"
+	return build_label(FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else "")

@@ -390,3 +390,117 @@ func test_a_finger_resting_on_the_glass_does_not_block_the_side() -> void:
 	assert_bool(main._point_held(true, later)).is_false()
 	_touch(1, 30.0, true) # a player's finger beside it
 	assert_bool(main._point_held(true, later)).is_true()
+
+
+func test_an_operator_menu_left_open_closes_by_itself() -> void:
+	# Someone held Esc and walked away: the booth must not stay paused all day.
+	main.open_operator_menu()
+	for i in 59:
+		main.operator_input(1.0, false, Vector2.ZERO, false)
+	assert_bool(main.is_operator_menu_open()).is_true()
+	main.operator_input(2.1, false, Vector2.ZERO, false)
+	assert_bool(main.is_operator_menu_open()).is_false()
+	assert_bool(main.get_tree().paused).is_false()
+
+
+func test_using_the_operator_menu_keeps_it_open() -> void:
+	main.open_operator_menu()
+	for i in 170:
+		main.operator_input(1.0, false, Vector2.DOWN if i % 10 == 0 else Vector2.ZERO, false)
+	assert_bool(main.is_operator_menu_open()).is_true()
+	main.close_operator_menu()
+
+
+func test_an_arrow_held_as_the_menu_opens_changes_nothing() -> void:
+	# The arrows are game buttons too: a player may be tapping one.
+	main.operator_input(DT, false, Vector2.RIGHT, false)
+	main.open_operator_menu()
+	for i in 5:
+		main.operator_input(DT, false, Vector2.RIGHT, false)
+	assert_bool(main.booth.toggle_boss).is_false()
+	main.close_operator_menu()
+
+
+func test_esc_held_after_closing_the_menu_does_not_open_it_again() -> void:
+	main.open_operator_menu()
+	for i in 50:
+		main.operator_input(0.1, true, Vector2.ZERO, false)
+	assert_bool(main.is_operator_menu_open()).is_false()
+
+
+func test_the_operator_menu_holds_the_music() -> void:
+	main.tick(DT, true, true)
+	assert_bool(main.sound.music_playing()).is_true()
+	main.open_operator_menu()
+	assert_bool(main.sound.music_playing()).is_false()
+	main.close_operator_menu()
+	assert_bool(main.sound.music_playing()).is_true()
+
+
+func test_music_switched_off_and_on_in_the_menu_comes_back_to_the_day() -> void:
+	main.tick(DT, true, true)
+	main.open_operator_menu()
+	for on in [false, true]:
+		main.booth.music = on
+		main.call("_apply_booth")
+	main.close_operator_menu()
+	assert_bool(main.sound.music_playing()).is_true()
+
+
+## A day with a person on each side, the boss with "press = hold".
+func _toggle_day() -> void:
+	main.tick(DT, true, true)
+	main.boss_toggle.enabled = true
+	_ticks(2.5, false) # the press that joined was already a fake; its cooldown is 2 s
+	main.run.boss.fakes = 0
+	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
+
+
+func _boss_press() -> void:
+	main.tick(DT, false, true)
+	main.tick(DT, false, false)
+
+
+func test_with_press_to_hold_every_look_takes_one_press() -> void:
+	_toggle_day()
+	for look in 3:
+		_boss_press()
+		_ticks(6.0, false) # the look runs its full 2 s, then he may turn again
+		assert_int(main.run.boss.looks).is_equal(look + 1)
+
+
+func test_with_press_to_hold_a_press_during_the_cooldown_is_not_kept() -> void:
+	_toggle_day()
+	_boss_press()
+	_ticks(0.25 + 0.6 + 2.0 + 0.3 + 0.2, false) # back turned, 1.5 s before he may turn again
+	_boss_press()
+	_ticks(2.0, false)
+	assert_int(main.run.boss.looks).is_equal(1)
+	_boss_press()
+	_ticks(1.0, false)
+	assert_int(main.run.boss.looks).is_equal(2)
+
+
+func test_with_press_to_hold_two_quick_presses_are_a_fake() -> void:
+	_toggle_day()
+	_boss_press()
+	_boss_press()
+	assert_int(main.run.boss.fakes).is_equal(1)
+
+
+func test_with_press_to_hold_one_press_moves_on_from_the_timesheet() -> void:
+	_toggle_day()
+	main.run._finish(&"under_quota")
+	_ticks(0.3, false)
+	_boss_press() # too early, during the lock
+	_ticks(1.2, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.RESULT)
+	_boss_press()
+	assert_int(main.screen).is_equal(BoothFlow.Screen.BOARD)
+
+
+func test_a_flickering_key_does_not_hold_the_operator_menu() -> void:
+	main.open_operator_menu()
+	for i in 185:
+		main.operator_input(1.0, false, Vector2.DOWN if i % 2 == 0 else Vector2.ZERO, false)
+	assert_bool(main.is_operator_menu_open()).is_false()

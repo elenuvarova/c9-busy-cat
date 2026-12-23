@@ -11,6 +11,11 @@ const TUNING_PATH := "res://data/tuning.tres"
 const DEMO_SCORE_TIME := 3.0
 ## Seconds Esc must be held to open the operator menu.
 const OPERATOR_HOLD := 2.0
+## Seconds without a change of input before a forgotten operator menu closes
+## (it pauses the game, and nobody may be there to notice), and the longest it
+## stays open without a press of the select key, whatever a faulty key does.
+const OPERATOR_IDLE := 60.0
+const OPERATOR_IDLE_MAX := 180.0
 const S = BoothFlow.Screen
 
 var flow: BoothFlow
@@ -49,6 +54,11 @@ var _menu: OperatorMenu
 var _menu_view: OperatorMenuView
 var _esc_held := 0.0
 var _esc_was := false
+var _menu_idle := 0.0
+var _menu_unpressed := 0.0
+var _menu_input := []
+## The arrows as last read, so one held while the menu opens is not a choice.
+var _arrows := Vector2.ZERO
 var _office: Office
 var _overlay: Node2D
 var _cat_bot: CatBot
@@ -123,6 +133,7 @@ func _ready() -> void:
 	# the editor, the tests and the soak never puts one on screen.
 	board.window_allowed = (OS.has_feature("template") or board.force_window) \
 		and not OS.has_feature("web") and DisplayServer.get_name() != "headless"
+	board.screens_changed.connect(_apply_window)
 	add_child(board)
 	_overlay = Node2D.new()
 	_overlay.z_index = 10
@@ -261,11 +272,19 @@ func operator_input(dt: float, esc: bool, arrows: Vector2, select: bool) -> bool
 	var esc_pressed := esc and not _esc_was
 	_esc_was = esc
 	_esc_held = _esc_held + dt if esc else 0.0
+	_arrows = arrows
 	if _menu == null:
 		if _esc_held >= OPERATOR_HOLD:
 			open_operator_menu()
 			_esc_held = -INF # do not reopen until Esc is released
 		return _menu != null
+	var now := [arrows, select, esc]
+	_menu_idle = _menu_idle + dt if now == _menu_input else 0.0
+	_menu_input = now
+	_menu_unpressed = 0.0 if select else _menu_unpressed + dt
+	if _menu_idle > OPERATOR_IDLE or _menu_unpressed > OPERATOR_IDLE_MAX:
+		close_operator_menu()
+		return true
 	match _menu.tick(arrows, select):
 		&"changed":
 			_apply_booth()
@@ -278,6 +297,7 @@ func operator_input(dt: float, esc: bool, arrows: Vector2, select: bool) -> bool
 			close_operator_menu()
 	if esc_pressed and _menu != null:
 		close_operator_menu()
+		_esc_held = -INF # still held: do not open it again
 	if is_instance_valid(_menu_view):
 		_menu_view.queue_redraw()
 	return true
@@ -288,12 +308,16 @@ func open_operator_menu() -> void:
 	_menu = OperatorMenu.new(booth, 1 if web else DisplayServer.get_screen_count())
 	if web:
 		_menu.hidden = [OperatorMenu.Item.SCREEN, OperatorMenu.Item.FULLSCREEN]
-	_menu.swallow_press()
+	_menu.ignore_held(_arrows)
+	_menu_idle = 0.0
+	_menu_unpressed = 0.0
+	_menu_input = [_arrows, false, false]
 	_menu_view = OperatorMenuView.new()
 	_menu_view.menu = _menu
 	_menu_view.z_index = 20
 	add_child(_menu_view)
 	get_tree().paused = true
+	sound.hushed = true # sound runs while the tree is paused, so hold the music by hand
 
 
 func close_operator_menu() -> void:
@@ -303,6 +327,7 @@ func close_operator_menu() -> void:
 	_menu = null
 	_menu_view = null
 	get_tree().paused = false
+	sound.hushed = false
 	# The press that closed the menu must not reach the game as well.
 	flow.swallow_press()
 
@@ -358,10 +383,15 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 		_overlay.queue_redraw()
 		return
 	_boss_raw = boss_held
-	var boss_down := boss_toggle.filter(boss_held)
+	# "Press to hold" is for the two screens where the boss holds; elsewhere a
+	# press is a press.
+	var boss_down := boss_toggle.filter(boss_held) if screen in [S.PLAY, S.NAME] else boss_held
 	flow.tick(dt, cat_held, boss_down)
 	if screen == S.PLAY and run != null:
 		_step_run(dt, cat_held, boss_down)
+		# The look is over, or never began: the next press starts a new one.
+		if run != null and not run.boss.follows_button():
+			boss_toggle.reset(boss_held)
 		_tick_exit(dt)
 		if run != null: # a day that just ended may have gone back to attract
 			sound.mix(run.is_playing(), run.pot.tier())

@@ -138,6 +138,11 @@ func lecture(seconds: float) -> void:
 	_enter(P.LECTURE)
 
 
+## True while what he does depends on the button staying down.
+func follows_button() -> bool:
+	return phase == P.HINT or phase == P.TURN or phase == P.LOOK
+
+
 ## True when a fresh press now would start an action.
 func ready() -> bool:
 	return phase == P.AWAY and _look_cool <= 0.0
