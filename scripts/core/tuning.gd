@@ -71,8 +71,10 @@ extends Resource
 @export var phew_margin: float = 0.25
 ## After one player joins, the other has this long to join before a bot takes the role (s).
 @export var join_wait: float = 3.0
-## Seconds before a quiet name screen saves the letters shown.
+## Seconds without a change of the button before the name screen saves the letters shown.
 @export var screen_idle_limit: float = 15.0
+## Longest a name screen stays open whatever the button does (s).
+@export var name_time_max: float = 60.0
 ## Name entry: a held button steps the letter this often (s).
 @export var name_step: float = 0.14
 ## Name entry: a letter is set after the button has been up this long (s).

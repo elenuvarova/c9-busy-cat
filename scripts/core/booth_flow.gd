@@ -44,6 +44,8 @@ var _cats: ScoreTable
 var _bosses: ScoreTable
 var _today_start := 0
 var _idle_time := 0.0
+## The winner's button as last seen on the name screen.
+var _name_held := false
 var _was := {cat = true, boss = true}
 ## Seconds each button has been up on this screen, and whether it is taken yet.
 var _rest := {cat = 0.0, boss = 0.0}
@@ -84,9 +86,13 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 			if screen_time + _EPS >= _tuning.result_time or cat or boss:
 				_finish_result()
 		Screen.NAME:
+			# Only a change of the button is a player. One held down (a bag on it, a
+			# pad lying face down, a latched "press = hold") is not, so it cannot keep
+			# the booth here; name_time_max ends even one that flickers.
 			var held := cat_held if name_side == &"cat" else boss_held
-			_idle_time = 0.0 if held else _idle_time + delta
-			if spin.tick(delta, held) or _idle_time + _EPS >= _tuning.screen_idle_limit:
+			_idle_time = 0.0 if held != _name_held else _idle_time + delta
+			_name_held = held
+			if spin.tick(delta, held) or name_seconds_left() <= 0:
 				_finish_name()
 		Screen.BOARD:
 			if cat or boss or screen_time + _EPS >= _tuning.board_time:
@@ -126,11 +132,13 @@ func result_takes_press() -> bool:
 	return screen == Screen.RESULT and (_armed.cat or _armed.boss)
 
 
-## Whole seconds before a quiet name screen saves the letters shown; 0 elsewhere.
+## Whole seconds before the name screen saves the letters shown by itself (no
+## change of the button, or open for name_time_max); 0 elsewhere.
 func name_seconds_left() -> int:
 	if screen != Screen.NAME:
 		return 0
-	return maxi(ceili(_tuning.screen_idle_limit - _idle_time - _EPS), 0)
+	var left := minf(_tuning.screen_idle_limit - _idle_time, _tuning.name_time_max - screen_time)
+	return maxi(ceili(left - _EPS), 0)
 
 
 func run_finished(score: int, cause: StringName, minutes_left: int, today_start: int) -> void:
@@ -190,6 +198,7 @@ func _show(next: Screen) -> void:
 	screen = next
 	screen_time = 0.0
 	_idle_time = 0.0
+	_name_held = false
 	_rest = {cat = 0.0, boss = 0.0}
 	_armed = {cat = false, boss = false}
 	if next == Screen.NAME:

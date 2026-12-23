@@ -181,3 +181,39 @@ func test_three_set_letters_save_the_name() -> void:
 		_ticks(tuning.name_lock + 0.05)
 	assert_int(flow.screen).is_equal(F.BOARD)
 	assert_array(saved).is_equal(["BBB"])
+
+
+## A person's cat has won and the name screen is open, nothing pressed yet.
+func _to_name() -> void:
+	_to_play()
+	flow.run_finished(2000, &"clocked_out", 0, 0)
+	_ticks(tuning.result_time + 0.1)
+	assert_int(flow.screen).is_equal(F.NAME)
+
+
+func test_a_button_held_down_does_not_hold_the_name_screen() -> void:
+	# A bag on the button, a pad lying face down, or a latched "press = hold"
+	# whose player walked away: nobody is choosing letters.
+	_to_name()
+	_ticks(tuning.screen_idle_limit + 0.5, true)
+	assert_int(flow.screen).is_not_equal(F.NAME)
+
+
+func test_a_flickering_button_cannot_hold_the_name_screen_for_ever() -> void:
+	_to_name()
+	for i in int((tuning.name_time_max + 1.0) / DT):
+		flow.tick(DT, i % 10 < 5, false)
+	assert_int(flow.screen).is_not_equal(F.NAME)
+
+
+func test_choosing_letters_slowly_keeps_the_name_screen_open() -> void:
+	_to_name()
+	for i in int(40.0 / DT): # a short press every second: no letter ever locks
+		flow.tick(DT, i % 60 < 10, false)
+	assert_int(flow.screen).is_equal(F.NAME)
+
+
+func test_the_name_countdown_tells_the_time_really_left() -> void:
+	_to_name()
+	_ticks(5.0, true) # held without a change: the seconds run down
+	assert_int(flow.name_seconds_left()).is_between(10, 11)
