@@ -56,4 +56,4 @@ At `b05386e`: 65 commits from 8 to 13 Dec, all with Claude as co-author; 260 tes
 
 ## Re-check 23 Dec 2026
 
-The table above and the case on the site are true as of 13 Dec. Since then: 101 commits from 8 to 23 Dec, all with Claude as co-author; 337 test cases, 0 failures; the 1:00 day keeps its 1650 FUN and 56 %, and the other day lengths now have their own quota (`docs/design.md`). "How it differs from Moo" and the README line about the shared shell have moved: search for the words, not the line numbers of E2 and E14. Claims 10, 11 and 17 need the new numbers if the case is updated.
+The table above and the case on the site are true as of 13 Dec. Since then: 102 commits from 8 to 23 Dec, all with Claude as co-author; 337 test cases, 0 failures; the 1:00 day keeps its 1650 FUN and 56 %, and the other day lengths now have their own quota (`docs/design.md`). "How it differs from Moo" and the README line about the shared shell have moved: search for the words, not the line numbers of E2 and E14. Claims 10, 11 and 17 need the new numbers if the case is updated.
