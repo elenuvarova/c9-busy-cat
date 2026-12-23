@@ -2,20 +2,20 @@ class_name Style
 extends Object
 ## The palette and the fonts. WALL and FLOOR are the room art's own colours,
 ## for the grey shapes drawn when a sprite is missing (or with --grey).
-## Text on paper notes keeps at least 4.5:1 contrast (WCAG AA): INK, CALM,
-## DANGER and ACCENT_TEXT do; ACCENT itself is for fills and the dark HUD only.
+## Text keeps at least 4.5:1 contrast (WCAG AA) on the note paper (#efe9d3): INK,
+## CALM, DANGER and ACCENT_TEXT do; ACCENT itself is for fills and the dark HUD only.
 
 const WALL := Color("#d18630")
 const FLOOR := Color("#493b41")
 const INK := Color("#1f2430")
 const PAPER := Color("#fbf6e9")
 const ACCENT := Color("#ff8a3d")
-## ACCENT darkened for words on paper: 5.0:1 on PAPER.
-const ACCENT_TEXT := Color("#b24a00")
-## 5.0:1 on PAPER.
-const DANGER := Color("#c0392f")
-## 5.7:1 on PAPER.
-const CALM := Color("#2f6b64")
+## ACCENT darkened for words on paper: 4.7:1.
+const ACCENT_TEXT := Color("#ad4700")
+## 5.6:1, and 4.7:1 on the menu's selected row.
+const DANGER := Color("#a82e25")
+## 5.4:1, and 4.7:1 on the whiteboard.
+const CALM := Color("#2c665f")
 const CAT := Color("#f0a04b")
 const SUIT := Color("#4a5068")
 const SKIN := Color("#d9b48f")
