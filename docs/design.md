@@ -17,9 +17,18 @@ A duel at the office, two buttons, two players. The bulldog boss stands with his
   BOSS: hold Z / left half              CAT: tap M / right half
 ```
 
-Each button sits under its character: **the boss on the left** (Z, A, ←, the first gamepad, the left half of the screen) and **the cat on the right** (M, L, →, Enter, Space, the second gamepad, the right half).
+Each button sits under its character: **the boss on the left** (Z, A, ←, Shift, the first gamepad, the left half of the screen) and **the cat on the right** (M, L, →, Enter, Space, the second gamepad, the right half). Two people can share a single gamepad: the left hand (D-pad, L1, L2) is the boss, the right hand (A B X Y, R1, R2) the cat.
 
 **Winning.** The boss wins if he catches the cat three times (fired), or if at 18:00 the cat has less FUN than the quota (1650: "Model employee. HR is concerned."). The cat wins by reaching 18:00 with the quota.
+
+**Other day lengths.** The operator can make the day 0:45 to 1:30. The quota and the coffee follow it, so the duel stays even; a change starts with the next day.
+
+| Workday | Quota | Cups |
+|---|---|---|
+| 0:45 | 1240 | 5 |
+| 1:00 | 1650 | 6 |
+| 1:15 | 2060 | 7 |
+| 1:30 | 2480 | 8 |
 
 ## The cat: tap for FUN
 
@@ -41,7 +50,7 @@ Each button sits under its character: **the boss on the left** (Z, A, ←, the f
 
 - **Every press** first shows the ear and "?" (0.25 s).
 - **A short press is a fake:** let go within 0.25 s and the ear drops. Free, but at most once every 2 s. Its job is to make the cat stop and lose the multiplier.
-- **A long press is a turn:** he drinks a coffee cup (6 a day, shown in the HUD) and turns his shoulders for 0.6 s, then looks for as long as the button stays down, at least 0.5 s and at most 2 s. Then he turns back and cannot turn again for 1.5 s. Each new action needs a fresh press.
+- **A long press is a turn:** he drinks a coffee cup (6 in a 1:00 day, shown in the HUD) and turns his shoulders for 0.6 s, then looks for as long as the button stays down, at least 0.5 s and at most 2 s. Then he turns back and cannot turn again for 1.5 s. Each new action needs a fresh press.
 - **Letting go during the turn calls it off:** no look, but the cup is spent.
 
 One reading rule: **ear and "?" mean "maybe"; turning shoulders mean "for sure"**. From the first frame of the turn to the boss seeing there are always 0.6 s plus 0.1 s of grace in the cat's favour, however the button is played. A brute-force test of 200 random button sequences guards this.
@@ -78,7 +87,7 @@ A day with no warnings adds `Spotless record +10 %`.
 
 ## Balance
 
-Bots that react only to what a person would see play each other (`tools/balance.sh`). The quota is set so an average cat beats an average boss in about half the days. With the quota at 1650 the average cat wins 56 % against the average boss, 86 % against a weak one and 15 % against a strong one. Between the novice and expert cat bots the gap is too wide for any quota (0 % to 100 %). The bots are guesses: real numbers come from the playtest log, which records the mode and the winner of every day.
+Bots that react only to what a person would see play each other (`tools/balance.sh`). The quota is set so an average cat beats an average boss in about half the days. With the quota at 1650 the average cat wins 56 % against the average boss, 86 % against a weak one and 15 % against a strong one. Between the novice and expert cat bots the gap is too wide for any quota (0 % to 100 %). On the other day lengths the same pair stays between 50 % and 52 % (400 days each). The bots are guesses: real numbers come from the playtest log, which records the mode and the winner of every day.
 
 ## How it differs from Moo
 
@@ -106,4 +115,4 @@ The freeze-when-watched rule is the playground game Red Light, Green Light (Gran
 
 ## Booth screens
 
-`TITLE → JOIN → PLAY → TIMESHEET → (rematch)`. The booth shell from Quack (name entry, board, second monitor, operator menu) is adapted in stage 2: the winner signs the board with their own button; the board lists the best cats of the day by FUN and, on its own line, the "boss of the day" (fastest firing). For people who cannot tap or hold: holding the cat's button taps 4 times a second, and the boss's button toggles the look.
+`TITLE → JOIN → PLAY → TIMESHEET → (rematch)`. The booth shell from Quack (name entry, board, second monitor, operator menu) is adapted in stage 2: the winner signs the board with their own button; the board lists the best cats of the day by FUN and, on its own line, the "boss of the day" (fastest firing). For people who cannot hold a button: with "press = hold" in the operator menu (or `?hold` in the web address) one press holds the boss's button until the look is over. There is no such help for the cat: a held button is one tap.

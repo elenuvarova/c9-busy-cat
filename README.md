@@ -6,7 +6,7 @@ A booth mini-game for the Cloud9 × JetBrains "Sky's The Limit" hackathon (Categ
 
 **Play:** <https://busycat.ontwrpn.com> (web build; on a phone each half of the screen is one player's button).
 
-**Status:** complete game with art and sound, in final polish (branch `proto/greybox`). Rules: [docs/design.md](docs/design.md). Plan: [docs/plan.md](docs/plan.md). Submission texts: [docs/devpost.md](docs/devpost.md).
+**Status:** complete game with art and sound, checked for a day on a booth, [report](docs/qa-2026-12-23.md) (branch `proto/greybox`). Rules: [docs/design.md](docs/design.md). Plan: [docs/plan.md](docs/plan.md). Submission texts: [docs/devpost.md](docs/devpost.md).
 
 ## Controls
 
@@ -14,6 +14,8 @@ Two buttons, each under its character:
 
 - **Boss (left):** Z, A, ←, the first gamepad, or the left half of the screen. Hold to turn and look; a short press is a fake.
 - **Cat (right):** M, L, →, Enter, Space, the second gamepad, or the right half of the screen. Tap to party; stop before he looks.
+
+With a single gamepad two people share it: left hand boss, right hand cat.
 
 Flags: `--demo` (bot against bot), `--grey` (shapes instead of sprites), `--seed=N`, `--cat=novice|calm|expert` and `--boss=weak|average|strong` (bot levels).
 
@@ -40,6 +42,8 @@ godot --path .
 tools/test.sh                 # all tests, headless; exit code 0 = green
 node tools/web_play.cjs <dir> # plays build/web in headless Chromium: every mode, keys, mouse, touch (needs playwright-core)
 tools/export.sh web           # or macos, windows, all; output in build/
+tools/soak.sh 1000            # 1000 bot days on the booth's own screens; --monkey N C for senseless input
+BROWSER=webkit node tools/web_play.cjs <dir> # the same paths in Safari's engine, or firefox; always muted
 tools/balance.sh              # cat bots × boss bots: cat wins, median FUN, catches
 ```
 

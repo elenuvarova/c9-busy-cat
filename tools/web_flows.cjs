@@ -291,7 +291,8 @@ const SCENARIOS = {
 		await s.speed(3); await s.until((x) => x.name_left <= 4, 6, "the countdown"); await s.speed(1); await sleep(60); await s.shot("auto-save");
 		let [last, st] = await wait(s);
 		s.check(Math.abs(last.screen_time - 15) < 0.6 && st.screen === "board", "a quiet name screen saves after 15 s", last.screen_time);
-		s.check((await entries(s, "cats.json")).map((e) => e.name).join() === "AAA", "with the letters shown");
+		const kept = (await entries(s, "cats.json")).map((e) => e.name).join();
+		s.check(kept === last.name, "with the letters shown", [kept, last.name]);
 		await toTitle(s); await toName(s); await sleep(200); await s.down("m");
 		[last, st] = await wait(s); await s.up("m");
 		s.check(st.screen === "board" && last.screen_time < 32, "a button lying on it does not hold the booth", last.screen_time);
