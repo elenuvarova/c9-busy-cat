@@ -1,19 +1,23 @@
 class_name Juice
 extends Object
-## Pure motion helpers for game feel: screen shake, pops and easing.
+## Pure motion helpers for game feel: a screen jolt, pops and easing.
 ## No nodes, so they are easy to test.
 
-## Screen shake offset for a trauma level 0..1 at time t. Trauma is squared so
-## small hits barely move the screen and big ones really do.
-static func shake(trauma: float, t: float, max_offset := 3.0) -> Vector2:
+## Screen jolt for a trauma level 0..1: down at once, then one slide back. A room that
+## trembles seven times a second flashes under WCAG 2.3.1: every edge goes light and dark.
+static func jolt(trauma: float, max_offset := 3.0) -> Vector2:
 	var k := clampf(trauma, 0.0, 1.0)
-	k *= k
-	return Vector2(sin(t * 47.0) + 0.5 * sin(t * 83.0), cos(t * 53.0) + 0.5 * cos(t * 71.0)) * (max_offset * k / 1.5)
+	return Vector2(0.5, 1.0) * (max_offset * k * k)
 
 
 ## Trauma after `dt` seconds of decay.
 static func decay(trauma: float, dt: float, per_second := 3.0) -> float:
 	return maxf(0.0, trauma - per_second * dt)
+
+
+## Scale of a rubber stamp coming down on the paper: from large to 1, with no bounce.
+static func press(t: float) -> float:
+	return 1.0 + 0.4 * pow(1.0 - clampf(t, 0.0, 1.0), 2.0)
 
 
 ## Pop-in scale for text and stickers: overshoots, then settles at 1.

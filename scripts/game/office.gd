@@ -43,7 +43,7 @@ const CONFETTI_COUNT := 24
 const CONFETTI_COLORS: Array[Color] = [Style.ACCENT, Style.SCREEN_GAME, Style.PAPER, Color("#ffd23f")]
 ## The party vanishes in two frames when the cat stops: one poof frame each.
 const VANISH_FRAME := 0.08
-## A catch shakes the room by at most this many pixels; nothing else shakes.
+## A catch jolts the room once, by at most this many pixels; nothing else shakes.
 const SHAKE_MAX := 2.0
 ## Seconds for the stamp and a new tier label to pop in.
 const POP_TIME := 0.35
@@ -140,12 +140,11 @@ func vanish_frame() -> int:
 func shake_offset() -> Vector2:
 	if not shake_enabled or _trauma <= 0.0:
 		return Vector2.ZERO
-	var o := Juice.shake(_trauma, _clock, SHAKE_MAX * 1.5).round()
-	return o.clamp(Vector2(-SHAKE_MAX, -SHAKE_MAX), Vector2(SHAKE_MAX, SHAKE_MAX))
+	return Juice.jolt(_trauma, SHAKE_MAX).round()
 
 
 func stamp_scale() -> float:
-	return Juice.pop(_stamp_age / POP_TIME)
+	return Juice.press(_stamp_age / POP_TIME)
 
 
 func tier_scale() -> float:

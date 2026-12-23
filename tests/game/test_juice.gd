@@ -2,14 +2,13 @@ extends GdUnitTestSuite
 ## Game-feel helpers: shake, squash and pop stay within sane bounds.
 
 
-func test_no_trauma_means_no_shake() -> void:
-	for t in [0.0, 0.3, 1.7]:
-		assert_vector(Juice.shake(0.0, t)).is_equal(Vector2.ZERO)
+func test_no_trauma_means_no_jolt() -> void:
+	assert_vector(Juice.jolt(0.0)).is_equal(Vector2.ZERO)
 
 
-func test_shake_stays_within_its_maximum() -> void:
+func test_a_jolt_stays_within_its_maximum() -> void:
 	for i in 200:
-		var offset := Juice.shake(1.0, i * 0.013, 3.0)
+		var offset := Juice.jolt(i * 0.01, 3.0)
 		assert_float(absf(offset.x)).is_less_equal(3.0)
 		assert_float(absf(offset.y)).is_less_equal(3.0)
 

@@ -29,7 +29,7 @@ Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and ri
 | Workday | 0:45, 1:00 (default), 1:15 or 1:30, from the next day on. Shorter days move a long queue faster. The FUN quota and the boss's coffee follow the length, so the duel stays as even. The board compares plain FUN, so after a change of length reset the boards, or cats of the shorter day will hardly get on. |
 | Volume | 0–100 % in steps of 10 (default 80 %). The attract demo is always silent; sound starts with a real day. |
 | Music | on (default) or off. Effects stay on. |
-| Screen shake | on (default) or off. Only a catch shakes the room, by 2 pixels at most. |
+| Screen shake | on (default) or off. Only a catch moves the room: one jolt, 2 pixels at most. |
 | Display | Which monitor the game uses, when more than one is connected. Desktop builds only. |
 | Fullscreen | On by default. Off gives a window, e.g. to reach the desktop. Desktop builds only. |
 | Reset boards | Clears both boards. Press twice to confirm. |

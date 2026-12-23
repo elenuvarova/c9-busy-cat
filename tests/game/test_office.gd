@@ -195,3 +195,30 @@ func test_a_bubble_near_the_edge_stays_on_screen() -> void:
 	var box := Office.bubble_box(Vector2(316, 30), 120.0)
 	assert_float(box.end.x).is_less_equal(318.0)
 	assert_float(box.position.y).is_greater_equal(Hud.HEIGHT + 2.0)
+
+
+## Every reversal of the picture under a pixel is half a flash; WCAG 2.3.1 allows three flashes a second.
+func test_a_catch_jolts_the_room_once_and_never_trembles() -> void:
+	run.caught.emit(100, 1)
+	var turns := 0
+	var way := 0.0
+	var was := 0.0
+	for i in 60:
+		office._process(1.0 / 60.0)
+		var y := office.shake_offset().length()
+		if y != was and signf(y - was) != way:
+			way = signf(y - was)
+			turns += 1
+		was = y
+	assert_int(turns).is_less_equal(2)
+
+
+func test_the_stamp_comes_down_and_does_not_bounce() -> void:
+	run.caught.emit(100, 1)
+	var was := office.stamp_scale()
+	assert_float(was).is_greater(1.0)
+	for i in 60:
+		office._process(1.0 / 60.0)
+		assert_float(office.stamp_scale()).is_less_equal(was)
+		was = office.stamp_scale()
+	assert_float(was).is_equal(1.0)
