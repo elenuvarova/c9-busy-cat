@@ -1,42 +1,33 @@
 #!/usr/bin/env node
-// Plays build/web in headless Chromium (no window on screen) through scripted scenarios:
-// keys, mouse, multi-touch and the page margins, on desktop and phone sizes. The game runs
-// with --qa, so each step can read window.__busycat (Main.qa_state) and check the booth.
-// Needs playwright-core on NODE_PATH and a cached Playwright Chromium (or CHROME_BIN).
+// Plays build/web in headless browsers (no window on screen) through scripted scenarios: keys,
+// mouse, multi-touch and the page margins, on desktop and phone sizes. The game runs with --qa, so
+// each step reads window.__busycat (Main.qa_state) and checks the booth.
+// Needs playwright-core on NODE_PATH (1.66 matches the cached browsers) and its browsers.
 //
-// Usage: node tools/web_play.cjs <out-dir> [scenario ...]   (no names = all)
-// Writes <out-dir>/<scenario>/NN-<label>.png and prints PASS/FAIL per check;
-// exits 1 if any check fails or the console shows an error.
+// Usage: node tools/web_play.cjs <out-dir> [scenario ...]        (no names = all but the long ones)
+//   BROWSER=chromium|webkit|firefox   JOBS=N scenarios at once (default 4)
+//   WEB_ROOT=<folder> plays another export than build/web
+// Writes <out-dir>/<scenario>/NN-<label>.png, prints PASS/FAIL per check, exits 1 on any failure.
+// The scenarios here are the main modes and the hard cases of the controls. A visitor's paths through
+// the screens are in tools/web_flows.cjs, whole duels under a referee in tools/web_duels.cjs; all run
+// from here.
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const os = require("os");
-const { chromium } = require("playwright-core");
+const playwright = require("playwright-core");
 
-const ROOT = path.resolve(__dirname, "..", "build", "web");
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".pck": "application/octet-stream", ".png": "image/png" };
+const ROOT = process.env.WEB_ROOT ? path.resolve(process.env.WEB_ROOT) : path.resolve(__dirname, "..", "build", "web");
+const BROWSER = process.env.BROWSER || "chromium";
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".pck": "application/octet-stream", ".png": "image/png", ".txt": "text/plain" };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failures = 0;
 
-function findChrome() {
-	if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
-	const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
-	const dirs = fs.readdirSync(cache).filter((d) => d.startsWith("chromium_headless_shell-")).sort().reverse();
-	for (const d of dirs) {
-		for (const sub of ["chrome-headless-shell-mac-arm64", "chrome-headless-shell-mac-x64"]) {
-			const bin = path.join(cache, d, sub, "chrome-headless-shell");
-			if (fs.existsSync(bin)) return bin;
-		}
-	}
-	throw new Error("no headless Chromium found; set CHROME_BIN");
-}
-
-function serve(args) {
-	let html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-	html = html.replace(/"args":\s*\[[^\]]*\]/, '"args":' + JSON.stringify(args));
+function serve() {
+	const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/"args":\s*\[[^\]]*\]/, '"args":["--qa"]');
 	const server = http.createServer((req, res) => {
 		const url = decodeURIComponent(req.url.split("?")[0]);
-		const file = url === "/" ? "index.html" : url.slice(1);
-		if (file === "index.html") { res.writeHead(200, { "Content-Type": "text/html" }); res.end(html); return; }
-		const full = path.join(ROOT, file);
+		if (url === "/" || url === "/index.html") { res.writeHead(200, { "Content-Type": "text/html" }); res.end(html); return; }
+		const full = path.join(ROOT, url.slice(1));
 		if (!full.startsWith(ROOT) || !fs.existsSync(full)) { res.writeHead(404); res.end(); return; }
 		res.writeHead(200, { "Content-Type": TYPES[path.extname(full)] || "application/octet-stream" });
 		fs.createReadStream(full).pipe(res);
@@ -44,49 +35,118 @@ function serve(args) {
 	return new Promise((r) => server.listen(0, "127.0.0.1", () => r(server)));
 }
 
-let failures = 0;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// The game's user:// folder in the browser: an IndexedDB the engine reads at start. `putFiles` sets
+// it up before the game loads ({"cats.json": text}), `readFiles` tells what the game has saved.
+const USER_DIR = "/userfs/godot/app_userdata/Busy Cat";
+const putFiles = new Function("files", `return new Promise((done, fail) => {
+	const r = indexedDB.open("/userfs", 21);
+	r.onupgradeneeded = () => r.result.createObjectStore("FILE_DATA").createIndex("timestamp", "timestamp", { unique: false });
+	r.onerror = () => fail(r.error);
+	r.onsuccess = () => {
+		const tx = r.result.transaction("FILE_DATA", "readwrite"), store = tx.objectStore("FILE_DATA"), dir = "${USER_DIR}";
+		for (let i = dir.indexOf("/", 9); ; i = dir.indexOf("/", i + 1)) {
+			store.put({ timestamp: new Date(), mode: 16877 }, i < 0 ? dir : dir.slice(0, i));
+			if (i < 0) break;
+		}
+		for (const [name, text] of Object.entries(files)) store.put({ timestamp: new Date(), mode: 33188, contents: new TextEncoder().encode(text) }, dir + "/" + name);
+		tx.oncomplete = () => { r.result.close(); done(); };
+	};
+});`);
+const readFiles = new Function(`return new Promise((done, fail) => {
+	const r = indexedDB.open("/userfs"), out = {};
+	r.onerror = () => fail(r.error);
+	r.onsuccess = () => {
+		const c = r.result.transaction("FILE_DATA").objectStore("FILE_DATA").openCursor();
+		c.onsuccess = () => {
+			if (!c.result) { r.result.close(); return done(out); }
+			if (c.result.value.contents) out[c.result.key] = new TextDecoder().decode(c.result.value.contents);
+			c.result.continue();
+		};
+	};
+});`);
 
-// One browser page with the game, plus the helpers every scenario uses.
-async function session(browser, out, name, opts = {}) {
+// Checks run on someone's computer: whatever would reach the speakers goes through a closed tap.
+// In every browser, because only Chromium has a flag for it.
+const MUTE = () => {
+	const real = AudioNode.prototype.connect;
+	AudioNode.prototype.connect = function (to, ...a) {
+		if (!(to instanceof AudioDestinationNode)) return real.call(this, to, ...a);
+		const tap = this.context.createGain(); tap.gain.value = 0;
+		real.call(tap, to); real.call(this, tap);
+		return to;
+	};
+};
+
+// One page with the game, plus the helpers every scenario uses.
+async function session(browser, port, out, name, opts = {}) {
 	const dir = path.join(out, name);
 	fs.mkdirSync(dir, { recursive: true });
-	const server = await serve(["--qa", ...(opts.args || [])]);
 	const [w, h] = (opts.size || "1280x720").split("x").map(Number);
 	const touch = !!opts.touch;
-	const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch,
-		deviceScaleFactor: opts.dpr || (touch ? 3 : 1) });
+	const context = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch,
+		...(BROWSER === "firefox" ? {} : { isMobile: touch }), deviceScaleFactor: opts.dpr || (touch ? 3 : 1),
+		...(opts.video ? { recordVideo: { dir, size: { width: w, height: h } } } : {}), ...(opts.context || {}) });
 	const page = await context.newPage();
+	await page.addInitScript(MUTE);
+	// Lets a scenario ask what every AudioContext is doing.
+	await page.addInitScript(() => {
+		const all = [], Real = window.AudioContext;
+		window.AudioContext = class extends Real { constructor(o) { super(o); all.push(this); } };
+		window.__audio = () => all.map((c) => c.state);
+	});
+	// Every state the game reports, not only the one a scenario happens to ask for: the game sets
+	// window.__busycat once a frame, and the duel's referee (tools/web_duels.cjs) wants them all.
+	await page.addInitScript(() => {
+		let last, on = false, kept = [];
+		Object.defineProperty(window, "__busycat", { configurable: true, get: () => last,
+			set: (v) => { last = v; if (on) { kept.push(v); if (kept.length > 9000) kept.shift(); } } });
+		window.__rec = (yes) => { on = yes; kept = []; };
+		window.__frames = () => { const out = kept; kept = []; return out; };
+	});
+	// The game's clocks, so a 60-second timer need not take a minute to check (at most 8 times faster:
+	// the engine takes no more than 8 steps a frame), and so midnight can come when a check wants it.
+	await page.addInitScript(() => {
+		const tick = performance.now.bind(performance), date = Date.now.bind(Date);
+		let k = 1, from = 0, at = 0, shift = 0;
+		performance.now = () => at + (tick() - from) * k;
+		window.__speed = (next) => { const t = performance.now(); from = tick(); at = t; k = next; };
+		Date.now = () => date() + shift;
+		window.__shift = (ms) => { shift = ms; };
+	});
+	for (const [fn, arg] of opts.init || []) await page.addInitScript(fn, arg);
 	const errors = [];
 	page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 	page.on("pageerror", (e) => errors.push(String(e)));
-	const url = `http://127.0.0.1:${server.address().port}/`;
-	await page.goto(url);
-	await page.waitForSelector("#boot.gone", { timeout: 90000, state: "attached" });
-	await page.waitForFunction(() => window.__busycat, null, { timeout: 30000 });
-	const cdp = touch ? await context.newCDPSession(page) : null;
-	let shotN = 0;
+	const ready = async () => {
+		await page.waitForSelector("#boot.gone", { timeout: 90000, state: "attached" });
+		await page.waitForFunction(() => window.__busycat, null, { timeout: 10000 });
+	};
+	if (opts.files) { await page.goto(`http://127.0.0.1:${port}/NOTICES.txt`); await page.evaluate(putFiles, opts.files); }
+	if (opts.before) await opts.before(page, context);
+	await page.goto(`http://127.0.0.1:${port}/${opts.query || ""}`);
+	if (!opts.unready) await ready();
+	const cdp = touch && BROWSER === "chromium" ? await context.newCDPSession(page) : null;
+	let shots = 0;
 	const s = {
-		page, dir, errors,
+		page, context, dir, cdp, errors, ready, name, port, browser: BROWSER,
 		state: () => page.evaluate(() => window.__busycat),
-		async shot(label) {
-			shotN += 1;
-			await page.screenshot({ path: path.join(dir, `${String(shotN).padStart(2, "0")}-${label}.png`) });
-		},
+		speed: (k) => page.evaluate((x) => window.__speed(x), k),
+		files: () => page.evaluate(readFiles),
+		record: (yes) => page.evaluate((y) => window.__rec(y), yes),
+		frames: () => page.evaluate(() => window.__frames()),
+		async shot(label) { shots += 1; await page.screenshot({ path: path.join(dir, `${String(shots).padStart(2, "0")}-${label}.png`) }); },
 		check(ok, what, detail) {
-			console.log(`${ok ? "PASS" : "FAIL"} ${name}: ${what}${detail === undefined ? "" : "  (" + JSON.stringify(detail) + ")"}`);
+			console.log(`${ok ? "PASS" : "FAIL"} ${name}: ${what}${detail === undefined ? "" : "  " + JSON.stringify(detail)}`);
 			if (!ok) failures += 1;
-			return ok;
 		},
 		async until(pred, seconds, what) {
-			const t0 = Date.now();
-			let st;
-			while (Date.now() - t0 < seconds * 1000) {
+			const end = Date.now() + seconds * 1000;
+			let st = await s.state();
+			while (!pred(st)) {
+				if (Date.now() > end) { s.check(false, "timed out waiting: " + what, st); throw new Error("stopped"); }
+				await sleep(40);
 				st = await s.state();
-				if (st && pred(st)) return st;
-				await sleep(50);
 			}
-			s.check(false, "timed out waiting: " + what, st);
 			return st;
 		},
 		down: (k) => page.keyboard.down(k),
@@ -94,20 +154,13 @@ async function session(browser, out, name, opts = {}) {
 		async press(k, ms = 120) { await page.keyboard.down(k); await sleep(ms); await page.keyboard.up(k); },
 		// Field rectangle of the canvas in CSS pixels.
 		field: () => page.evaluate(() => { const r = document.getElementById("canvas").getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }),
-		// Multi-touch through CDP: points is the full list of fingers now down, [{x, y, id}].
-		async touches(type, points) {
-			await cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((p) => ({ x: p.x, y: p.y, id: p.id, radiusX: 4, radiusY: 4, force: 1 })) });
-		},
-		async reload() {
-			await page.reload();
-			await page.waitForSelector("#boot.gone", { timeout: 90000, state: "attached" });
-			await page.waitForFunction(() => window.__busycat, null, { timeout: 30000 });
-		},
+		touches: (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map((p) => ({ ...p, radiusX: 4, radiusY: 4, force: 1 })) }),
+		async reload() { await page.reload(); await ready(); },
 		async close() {
 			await context.close();
-			server.close();
-			for (const e of errors) console.log(`console error (${name}): ${e}`);
-			s.check(errors.length === 0, "clean console", errors.length);
+			// Firefox says this when a reload interrupts the decoding of a sound; the page is gone by then.
+			const real = errors.filter((e) => !(BROWSER === "firefox" && String(e).includes("InvalidStateError: Navigated away from page")));
+			s.check(real.length === 0, "clean console", real.length ? real.slice(0, 3) : undefined);
 		},
 	};
 	return s;
@@ -136,8 +189,8 @@ async function signName(s, key) {
 
 const SCENARIOS = {
 	// Title → join → cat against the bot boss, a whole day, timesheet, maybe a name, the board, attract.
-	async cat_alone(b, out) {
-		const s = await session(b, out, "cat_alone");
+	async cat_alone(open) {
+		const s = await open();
 		await sleep(1000);
 		await s.shot("title");
 		let st = await s.state();
@@ -173,8 +226,8 @@ const SCENARIOS = {
 	},
 
 	// The boss against the bot cat: fakes, a called-off turn, looks until the cups run out.
-	async boss_alone(b, out) {
-		const s = await session(b, out, "boss_alone");
+	async boss_alone(open) {
+		const s = await open();
 		await sleep(800);
 		await s.press("z");
 		let st = await s.until((x) => x.screen === "play", 5, "the bot takes the cat");
@@ -212,8 +265,8 @@ const SCENARIOS = {
 	},
 
 	// Both buttons together: a duel at once. A greedy cat gets fired; the boss signs his board; it survives a reload.
-	async duel_fired(b, out) {
-		const s = await session(b, out, "duel_fired");
+	async duel_fired(open) {
+		const s = await open();
 		await sleep(800);
 		await s.down("z"); await s.down("m"); await sleep(150); await s.up("z"); await s.up("m");
 		let st = await s.until((x) => x.screen === "play", 2, "duel starts at once");
@@ -251,8 +304,8 @@ const SCENARIOS = {
 	},
 
 	// A lone cat; the second person takes the bot's side mid-day with one press.
-	async takeover(b, out) {
-		const s = await session(b, out, "takeover");
+	async takeover(open) {
+		const s = await open();
 		await sleep(800);
 		await s.press("ArrowRight");
 		let st = await s.until((x) => x.screen === "play", 5, "play");
@@ -268,8 +321,8 @@ const SCENARIOS = {
 
 	// Both players of a duel walk away mid-day: back to attract, no timesheet, nothing on the board.
 	// (Alone against a bot, the bot keeps pressing and the day plays out instead.)
-	async idle(b, out) {
-		const s = await session(b, out, "idle");
+	async idle(open) {
+		const s = await open();
 		await sleep(800);
 		await s.down("Enter"); await s.down("z"); await sleep(150); await s.up("Enter"); await s.up("z");
 		let st = await s.until((x) => x.screen === "play", 5, "play");
@@ -281,8 +334,8 @@ const SCENARIOS = {
 	},
 
 	// The operator menu on the web: Esc held 2 s, workday changed, closing does not start a day.
-	async operator(b, out) {
-		const s = await session(b, out, "operator");
+	async operator(open) {
+		const s = await open();
 		await sleep(800);
 		await s.down("Escape"); await sleep(2300);
 		let st = await s.state();
@@ -307,8 +360,8 @@ const SCENARIOS = {
 	},
 
 	// A held key when the page loses focus (another tab, a notification): the boss must not stay stuck.
-	async focus_loss(b, out) {
-		const s = await session(b, out, "focus_loss");
+	async focus_loss(open) {
+		const s = await open();
 		await sleep(800);
 		await s.press("z");
 		let st = await s.until((x) => x.screen === "play", 5, "play");
@@ -327,8 +380,9 @@ const SCENARIOS = {
 	},
 
 	// Phone held sideways: right half is the cat, left half the boss, two thumbs at once, and the margins.
-	async phone_touch(b, out) {
-		const s = await session(b, out, "phone_touch", { size: "844x390", touch: true });
+	async phone_touch(open) {
+		const s = await open({ size: "844x390", touch: true });
+		if (!s.cdp) return s.close(); // two fingers at once need Chromium's DevTools
 		await sleep(800);
 		const f = await s.field();
 		console.log(`info phone_touch: field ${JSON.stringify(f)}`);
@@ -375,8 +429,8 @@ const SCENARIOS = {
 	},
 
 	// Quick taps (down and up within one frame), the way a cat player drums on a phone.
-	async phone_quick_taps(b, out) {
-		const s = await session(b, out, "phone_quick_taps", { size: "844x390", touch: true });
+	async phone_quick_taps(open) {
+		const s = await open({ size: "844x390", touch: true });
 		await sleep(800);
 		const f = await s.field();
 		const x = f.x + f.w * 0.8, y = f.y + f.h * 0.6;
@@ -392,8 +446,8 @@ const SCENARIOS = {
 	},
 
 	// A phone held upright: the turn-sideways line shows.
-	async phone_portrait(b, out) {
-		const s = await session(b, out, "phone_portrait", { size: "390x844", touch: true });
+	async phone_portrait(open) {
+		const s = await open({ size: "390x844", touch: true });
 		await sleep(800);
 		await s.shot("portrait");
 		const shown = await s.page.evaluate(() => getComputedStyle(document.getElementById("rotate")).display !== "none");
@@ -402,8 +456,8 @@ const SCENARIOS = {
 	},
 
 	// Mouse on a laptop: left half boss, right half cat; a drag off the page must not leave a press stuck.
-	async mouse(b, out) {
-		const s = await session(b, out, "mouse");
+	async mouse(open) {
+		const s = await open();
 		await sleep(800);
 		const f = await s.field();
 		await s.page.mouse.move(f.x + f.w * 0.8, f.y + f.h / 2);
@@ -423,21 +477,42 @@ const SCENARIOS = {
 		await s.close();
 	},
 };
+const LONG = [];
+module.exports = { MUTE, session, serve, sleep, ROOT, BROWSER };
+for (const file of ["./web_flows.cjs", "./web_duels.cjs"]) {
+	if (!fs.existsSync(path.join(__dirname, file))) continue;
+	const more = require(file);
+	Object.assign(SCENARIOS, more.SCENARIOS);
+	LONG.push(...(more.LONG || []));
+}
 
 async function main() {
 	const out = process.argv[2];
 	if (!out) { console.error("usage: node tools/web_play.cjs <out-dir> [scenario ...]"); process.exit(2); }
-	const names = process.argv.slice(3).length ? process.argv.slice(3) : Object.keys(SCENARIOS);
-	const browser = await chromium.launch({ executablePath: findChrome(), args: ["--use-angle=metal", "--autoplay-policy=no-user-gesture-required"] });
-	for (const n of names) {
-		if (!SCENARIOS[n]) { console.log(`FAIL unknown scenario ${n}`); failures += 1; continue; }
-		const t0 = Date.now();
-		try { await SCENARIOS[n](browser, out); } catch (e) { console.log(`FAIL ${n}: ${e.message}`); failures += 1; }
-		console.log(`---- ${n} ${((Date.now() - t0) / 1000).toFixed(0)} s`);
-	}
+	const names = process.argv.length > 3 ? process.argv.slice(3) : Object.keys(SCENARIOS).filter((n) => !LONG.includes(n));
+	const server = await serve();
+	const args = BROWSER === "chromium" ? ["--mute-audio", "--use-angle=metal", "--autoplay-policy=no-user-gesture-required"] : [];
+	const browser = await playwright[BROWSER].launch({ args });
+	const queue = [...names];
+	const worker = async () => {
+		for (let n = queue.shift(); n; n = queue.shift()) {
+			const t0 = Date.now();
+			let s = null;
+			try {
+				if (!SCENARIOS[n]) throw new Error("unknown scenario");
+				await SCENARIOS[n](async (opts) => (s = await session(browser, server.address().port, out, n, opts)));
+			} catch (e) {
+				console.log(`FAIL ${n}: ${e.message.split("\n")[0]}`); failures += 1;
+				if (s) await s.context.close().catch(() => {});
+			}
+			console.log(`---- ${n} ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+		}
+	};
+	await Promise.all(Array.from({ length: Number(process.env.JOBS || 4) }, worker));
 	await browser.close();
-	console.log(failures ? `${failures} check(s) failed` : "all checks passed");
+	server.close();
+	console.log(failures ? `${failures} check(s) failed in ${BROWSER}` : `all checks passed in ${BROWSER}`);
 	process.exit(failures ? 1 : 0);
 }
 
-main().catch((e) => { console.error(e); process.exit(1); });
+if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

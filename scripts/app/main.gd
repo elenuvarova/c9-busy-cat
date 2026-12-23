@@ -220,12 +220,21 @@ func qa_state() -> Dictionary:
 		menu = _menu != null, cause = String(_cause), name_side = String(flow.name_side),
 		toggle = boss_toggle.enabled, day_length = _tuning.day_length,
 		cats = cats.table.top(99, cats.today_start()).size(), bosses = bosses.table.top(99, cats.today_start()).size(),
+		screen_time = snappedf(flow.screen_time, 0.01), takes_press = flow.result_takes_press(),
+		name = flow.name_text if screen == S.NAME else _mark_name, slot = flow.spin.slot if screen == S.NAME else -1,
+		name_left = flow.name_seconds_left(), last_score = flow.last_score, minutes_left = flow.last_minutes_left,
+		menu_item = _menu.selected if _menu != null else -1, reset_armed = _menu != null and _menu.reset_armed,
+		volume = booth.volume, music = booth.music, shake = booth.shake, music_on = sound.music_playing(),
+		sfx = sound.played.slice(-6), pads = Input.get_connected_joypads().size(),
+		objects = int(Performance.get_monitor(Performance.OBJECT_COUNT)), nodes = int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)),
+		fps = int(Performance.get_monitor(Performance.TIME_FPS)),
 	}
 	if run != null:
 		s.merge({score = run.score, pot = int(run.pot.pot), mult = run.pot.mult(), strikes = run.strikes,
 			elapsed = snappedf(run.elapsed, 0.01), clock = run.clock_text(), over = run.is_over,
 			boss = String(BossMove.Phase.keys()[run.boss.phase]).to_lower(), cups = run.boss.cups_left,
-			fakes = run.boss.fakes, looks = run.boss.looks})
+			fakes = run.boss.fakes, looks = run.boss.looks, sees = run.boss.sees(), taps = run.stats.taps,
+			quota = run.tuning.quota, day = run.tuning.day_length, winner = String(run.winner)})
 	return s
 
 

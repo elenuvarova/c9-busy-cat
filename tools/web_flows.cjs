@@ -1,0 +1,581 @@
+// A visitor's paths through the booth's screens, for tools/web_play.cjs (which runs them): loading
+// and its failures, the title's three parts, joining, walking away, the timesheet, the name, the
+// board, the day turning over, the operator menu from every screen, gamepads, phone, a hidden tab.
+// Each scenario gets `open(opts)`, which loads the game in a fresh browser profile.
+const { sleep } = require("./web_play.cjs");
+
+const DAY = 24 * 3600;
+// A board file with [name, score, seconds ago] records, and booth.cfg with the settings given.
+const boardFile = (rows) => JSON.stringify({ version: 1, entries: rows.map(([name, score, ago]) => ({ name, score, time: Math.floor(Date.now() / 1000) - (ago || 0) })) });
+const boothFile = (o) => "[booth]\n\n" + Object.entries(o).map(([k, v]) => `${k}=${typeof v === "number" && Number.isInteger(v) ? v + ".0" : v}`).join("\n") + "\n";
+const SHORT = { "booth.cfg": boothFile({ day_length: 45 }) }; // the shortest day, for scenarios about what comes after it
+const SAVED = "/userfs/godot/app_userdata/Busy Cat/";
+const FIVE = [["ANN", 99990], ["BOB", 99980], ["DAN", 99970], ["EVE", 99960], ["FAY", 99950]];
+// A day takes at most 0.05 s a frame, so three times faster is as fast as it goes; timers take more.
+const FAST = 3, TIMERS = 6;
+const entries = async (s, file) => JSON.parse((await s.files())[SAVED + file] || '{"entries":[]}').entries;
+
+// Plays inside the page, frame by frame, so a day can be played fast. Sides: cat "win" (stops for
+// the turn), "mash" (never stops), "lazy" (a tap now and then); boss "hold" (looks whenever he can).
+const AUTO = () => {
+	const KEYS = { cat: ["m", "KeyM", 77], boss: ["z", "KeyZ", 90] }, down = {};
+	let plan = null, n = 0;
+	const send = (side, on) => {
+		if (!!down[side] === on) return;
+		down[side] = on;
+		const [key, code, keyCode] = KEYS[side];
+		document.getElementById("canvas").dispatchEvent(new KeyboardEvent(on ? "keydown" : "keyup", { key, code, keyCode, which: keyCode, bubbles: true, cancelable: true }));
+	};
+	window.__auto = (p) => { plan = p; if (!p) { send("cat", false); send("boss", false); } };
+	(function step() {
+		requestAnimationFrame(step);
+		const s = window.__busycat;
+		if (!plan || !s) return;
+		n += 1;
+		const on = s.screen === "play" && !s.over;
+		const danger = s.boss === "turn" || s.boss === "look";
+		if (plan.cat) send("cat", on && n % (plan.cat === "lazy" ? 40 : 3) === 0 && !(plan.cat !== "mash" && danger));
+		if (plan.boss) send("boss", on && ["away", "hint", "turn", "look"].includes(s.boss) && !(s.boss === "away" && n % 2));
+	})();
+};
+const BOTH = { cat: "mash", boss: "hold" }; // the quickest firing there is
+
+// One whole day at speed, from the title; stops on the first frame after it.
+async function quickDay(s, plan) {
+	await sleep(600);
+	if (plan.cat) await s.down("m");
+	if (plan.boss) await s.down("z");
+	await sleep(120);
+	if (plan.cat) await s.up("m");
+	if (plan.boss) await s.up("z");
+	await s.speed(FAST);
+	await s.until((x) => x.screen === "play", 4, "the day starts");
+	await s.page.evaluate((p) => window.__auto(p), plan);
+	const st = await s.until((x) => x.screen !== "play", 45, "the day ends");
+	await s.page.evaluate(() => window.__auto(null));
+	await s.speed(1);
+	return st;
+}
+// Press the winner's button once the timesheet takes it.
+async function next(s, want, key = "m") {
+	const from = (await s.state()).screen;
+	await sleep(from === "result" ? 1500 : 700);
+	await s.press(key);
+	return s.until((x) => (want ? x.screen === want : x.screen !== from), 3, `${from} gives way${want ? " to " + want : ""}`);
+}
+async function toName(s) { await quickDay(s, { cat: "win" }); return next(s, "name"); }
+// Three quick presses, each letter left to set itself: AAA.
+async function saveName(s, key = "m") {
+	await sleep(400);
+	for (let i = 0; i < 3; i++) { await s.press(key, 60); await sleep(1450); }
+	return s.until((x) => x.screen === "board", 3, "the board");
+}
+async function toTitle(s) { await s.speed(TIMERS); await s.until((x) => x.screen === "attract", 25, "back to the title"); await s.speed(1); }
+async function openMenu(s) { await s.down("Escape"); await s.until((x) => x.menu, 4, "the menu opens"); await s.up("Escape"); await sleep(150); }
+const auto = { init: [[AUTO]] };
+
+// Two gamepads the page believes in.
+const PADS = () => {
+	const list = [0, 1].map((index) => ({ id: "Stand-in pad (STANDARD GAMEPAD)", index, connected: false, mapping: "standard", timestamp: 0,
+		axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), vibrationActuator: null }));
+	navigator.getGamepads = () => [...list.map((p) => (p.connected ? p : null)), null, null];
+	window.__pad = {
+		plug(i, yes) {
+			list[i].connected = yes;
+			const e = new Event(yes ? "gamepadconnected" : "gamepaddisconnected"); e.gamepad = list[i]; window.dispatchEvent(e);
+		},
+		set(i, buttons) {
+			list[i].timestamp = performance.now();
+			list[i].buttons = list[i].buttons.map((_, b) => { const on = buttons.includes(b); return { pressed: on, touched: on, value: on ? 1 : 0 }; });
+		},
+	};
+};
+
+async function failures(open, labels) {
+	const noWebgl = () => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { return kind === "webgl2" ? null : real.call(this, kind, ...a); }; };
+	// The connection drops after the first megabyte.
+	const breakOff = (ending) => { const real = window.fetch; window.fetch = async (url, ...a) => {
+		const r = await real(url, ...a); if (!String(url).endsWith(ending)) return r;
+		const from = r.body.getReader(); let sent = 0;
+		return new Response(new ReadableStream({ async pull(c) { const { value, done } = await from.read(); if (done || sent > 1e6) return c.error(new TypeError("network error")); sent += value.length; c.enqueue(value); } }), { status: 200, headers: r.headers });
+	}; };
+	const cases = [
+		["wasm missing", { before: (p) => p.route("**/*.wasm", (r) => r.fulfill({ status: 404, body: "" })) }],
+		["pck missing", { before: (p) => p.route("**/*.pck", (r) => r.fulfill({ status: 404, body: "" })) }],
+		["network cut", { before: (p) => p.route("**/*.wasm", (r) => r.abort("connectionreset")) }],
+		["wasm breaks off", { init: [[breakOff, ".wasm"]] }],
+		["pck breaks off", { init: [[breakOff, ".pck"]] }],
+		["no WebGL 2", { init: [[noWebgl]] }],
+	];
+	for (const [label, opts] of cases.filter(([l]) => labels.includes(l))) {
+		const s = await open({ ...opts, unready: true });
+		const failed = await s.page.waitForSelector("#boot.failed", { timeout: 15000 }).then(() => true, () => false);
+		const text = await s.page.evaluate(() => document.getElementById("sub").textContent);
+		s.check(failed, `${label}: the page says it failed`, text);
+		s.check(text.includes(label === "no WebGL 2" ? "Try Chrome" : "Reload the page"), `${label}: and what to do about it`);
+		await s.shot(label.replace(/ /g, "-"));
+		await s.context.close(); // its console is meant to be red
+	}
+}
+
+const SCENARIOS = {
+	// ---------------------------------------------------------------- loading
+	// A file that does not arrive, a browser without WebGL 2: the page must say so and offer a way out.
+	async loading_fail(open) { await failures(open, ["wasm missing", "pck missing", "network cut", "no WebGL 2"]); },
+	async loading_breaks_off(open) { await failures(open, ["wasm breaks off", "pck breaks off"]); },
+
+	// A slow line: the office clock follows the real download and never goes back.
+	async loading_slow(open) {
+		const s = await open({ unready: true, before: async (page, context) => {
+			if (context.browser().browserType().name() !== "chromium") return;
+			const cdp = await context.newCDPSession(page);
+			await cdp.send("Network.enable");
+			await cdp.send("Network.emulateNetworkConditions", { offline: false, latency: 60, downloadThroughput: 5e6, uploadThroughput: 1e6 });
+		} });
+		const seen = []; const t0 = Date.now(); let shot = false;
+		while (Date.now() - t0 < 60000) {
+			const pct = await s.page.evaluate(() => { const b = document.getElementById("boot"); return b.classList.contains("gone") ? null : Number(document.getElementById("bar").getAttribute("aria-valuenow")); });
+			if (pct === null) break;
+			seen.push(pct);
+			if (!shot && pct >= 45) { shot = true; await s.shot("half-way"); }
+			await sleep(150);
+		}
+		s.check(seen.every((x, i) => i === 0 || x >= seen[i - 1]), "progress never goes back", [seen[0], seen[seen.length - 1]]);
+		if (s.browser === "chromium") s.check(new Set(seen).size > 8, "progress moves in small steps", new Set(seen).size);
+		await s.ready();
+		s.check((await s.state()).screen === "attract", `the title comes after ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+		await s.close();
+	},
+
+	// ---------------------------------------------------------------- the title
+	// Title 7 s, demo 8 s, and today's board 5 s only when someone has scored today.
+	async attract_cycle(open) {
+		for (const [label, files, want] of [
+			["no scores", {}, { title: 7, demo: 15 }],
+			["a cat today", { "cats.json": boardFile([["ELE", 2310], ["BOB", 1770, 60]]) }, { title: 7, demo: 15, board: 20 }],
+			["only a boss today", { "bosses.json": boardFile([["REX", 380]]) }, { title: 7, demo: 15, board: 20 }],
+			["only yesterday's", { "cats.json": boardFile([["ELE", 2310, DAY * 1.5]]) }, { title: 7, demo: 15 }],
+		]) {
+			const s = await open({ files });
+			await s.speed(4);
+			// A part ends somewhere between the last look at it and the first look at the next one.
+			const ends = {}, unseen = {}; let last = "title", at = 0, looked = Date.now(); const t0 = Date.now();
+			while (Date.now() - t0 < 12000) {
+				const asked = Date.now(), st = await s.state();
+				if (st.attract !== last) {
+					if (ends[last] !== undefined) break; // one whole cycle seen
+					ends[last] = +at.toFixed(1); unseen[last] = (Date.now() - looked) / 1000 * 4; last = st.attract;
+					await s.speed(1); await sleep(250); await s.shot(`${label.replace(/\W+/g, "-")}-${last}`); await s.speed(4);
+				}
+				at = st.screen_time; looked = asked; await sleep(15);
+			}
+			const names = Object.keys(ends);
+			s.check(JSON.stringify(names) === JSON.stringify(Object.keys(want)), `${label}: the title shows ${Object.keys(want).join(", ")}`, ends);
+			s.check(names.every((n) => ends[n] <= want[n] + 0.1 && ends[n] + unseen[n] >= want[n] - 0.1), `${label}: each part lasts as designed`, ends);
+			await s.close();
+		}
+	},
+
+	// A press starts a visit from the title, the demo and the board alike.
+	async attract_start(open) {
+		for (const [phase, key] of [["title", "z"], ["demo", "m"], ["board", "m"]]) {
+			const s = await open({ files: { "cats.json": boardFile([["ELE", 2310]]) } });
+			await s.speed(4); await s.until((x) => x.screen === "attract" && x.attract === phase, 12, "the " + phase); await s.speed(1);
+			await sleep(700);
+			await s.press(key);
+			await s.until((x) => x.screen === "join", 1, `a press on the ${phase} joins`);
+			await sleep(300); await s.shot("join-from-" + phase);
+			const st = await s.until((x) => x.screen === "play", 4, "the day starts");
+			s.check(st.strikes === 0 && st.score === 0 && st.elapsed < 0.4 && st.cups === 6, `from the ${phase}: a fresh day`, [st.score, st.strikes, st.elapsed, st.cups]);
+			await s.close();
+		}
+	},
+
+	// The second player has three seconds; a moment later the bot is in, and one press takes its place.
+	async join_timing(open) {
+		for (const [first, second] of [["m", "z"], ["z", "m"]]) for (const at of [2.6, 3.1]) {
+			const s = await open(); await sleep(600);
+			await s.press(first, 60);
+			await s.until((x) => x.screen === "join", 1, "join");
+			let st;
+			if (at < 3) { await s.until((x) => x.screen_time >= at, 4, "just in time"); st = await s.state(); s.check(st.screen === "join", `${first} waits at ${at} s`, st.screen_time); }
+			else { st = await s.until((x) => x.screen === "play", 4, "the bot steps in"); s.check(st.mode === (first === "m" ? "cat_vs_bot" : "boss_vs_bot"), `after 3 s a bot plays the other side`, st.mode); }
+			await s.press(second, 60);
+			st = await s.until((x) => x.screen === "play" && x.mode === "duel", 1, `${second} at ${at} s makes it a duel`);
+			s.check(st.elapsed < 1, `${first} then ${second} at ${at} s: a duel from the start`, st.elapsed);
+			await s.close();
+		}
+	},
+
+	// Two started, one walked off: the other plays the day to its end.
+	async one_leaves(open) {
+		for (const [stays, plan] of [["the cat", { cat: "win" }], ["the boss", { boss: "hold" }]]) {
+			const s = await open({ ...auto, files: SHORT }); await sleep(600);
+			await s.down("z"); await s.down("m"); await sleep(120); await s.up("z"); await s.up("m");
+			await s.until((x) => x.mode === "duel" && x.screen === "play", 2, "a duel");
+			await s.page.evaluate((p) => window.__auto(p), plan); await s.speed(FAST);
+			const st = await s.until((x) => x.screen !== "play", 45, "the day ends");
+			s.check(st.screen === "result" && st.cause === (plan.cat ? "clocked_out" : "under_quota"), `${stays} plays on alone to the timesheet`, [st.screen, st.cause]);
+			await s.close();
+		}
+	},
+
+	// ---------------------------------------------------------------- a button that never comes up
+	async held_through(open) {
+		for (const key of ["m", "z"]) {
+			const s = await open({ files: SHORT }); await sleep(600);
+			await s.down(key);
+			await s.until((x) => x.screen === "play", 5, "the day starts");
+			await s.speed(FAST);
+			await s.until((x) => x.screen !== "play", 45, "the day ends");
+			await s.speed(TIMERS);
+			await s.until((x) => x.screen === "attract", 20, "the booth gets back to the title by itself");
+			await sleep(1500); // nine seconds of booth time
+			let st = await s.state();
+			s.check(st.screen === "attract", `${key} lying on its button does not start the next day`, st.screen);
+			await s.speed(1); await s.up(key); await sleep(700);
+			await s.press(key); st = await s.until((x) => x.screen === "join", 1, "let go and pressed again, it plays");
+			s.check(true, `${key} works again once let go`);
+			await s.close();
+		}
+	},
+
+	// ---------------------------------------------------------------- after a day
+	async timesheet(open) {
+		const s = await open({ ...auto, files: SHORT });
+		let st = await quickDay(s, { cat: "win" });
+		s.check(st.screen === "result" && !st.takes_press, "the timesheet comes up and does not take the button yet", [st.screen, st.takes_press]);
+		s.check(st.cause === "clocked_out" && st.winner === "cat", "the quota made: the cat wins", [st.cause, st.score, st.quota]);
+		await s.press("m", 60); await sleep(150);
+		s.check((await s.state()).screen === "result", "a press in the first second does not skip it");
+		st = await s.until((x) => x.takes_press, 3, "the timesheet takes the button");
+		s.check(st.screen_time >= 1 && st.screen_time < 1.7, "the prompt appears after about a second", st.screen_time);
+		await sleep(200); await s.shot("clocked-out");
+		await s.press("m"); await s.until((x) => x.screen === "name", 1, "a press goes on to the name");
+		await toTitle(s);
+		// Again without touching anything: it moves on by itself.
+		await quickDay(s, { cat: "lazy" }); let last = 0;
+		st = await s.state(); s.check(st.cause === "under_quota" && st.winner === "boss", "a lazy cat: the boss wins on quota", [st.cause, st.score]);
+		await sleep(900); await s.shot("under-quota");
+		for (st = await s.state(); st.screen === "result"; st = await s.state()) { last = st.screen_time; await sleep(20); }
+		s.check(Math.abs(last - 6) < 0.3, "left alone, the timesheet lasts 6 s", last);
+		s.check(st.screen === "board", "a bot's win signs nothing", st.screen);
+		s.check((await entries(s, "bosses.json")).length === 0, "and is on no board");
+		await s.close();
+	},
+
+	// One button, three letters: hold to spin, let go to set, all the way round.
+	async name_letters(open) {
+		const s = await open({ ...auto, files: SHORT });
+		let st = await toName(s);
+		s.check(st.name === "AAA" && st.slot === 0 && st.name_side === "cat", "starts at AAA, first letter, the cat signs", [st.name, st.slot, st.name_side]);
+		await sleep(300); await s.shot("first");
+		const spinTo = async (slot, letter) => { await s.down("m"); await s.until((x) => x.name[slot] === letter, 6, `letter ${slot + 1} reaches ${letter}`); await s.up("m"); };
+		await spinTo(0, "E"); await sleep(400); await s.shot("setting");
+		st = await s.until((x) => x.slot === 1, 2, "left alone it sets"); s.check(st.name[0] === "E", "the first letter", st.name);
+		await spinTo(1, "Z"); await s.down("m"); st = await s.until((x) => x.name[1] === "A", 2, "after Z comes A"); await s.up("m");
+		await s.until((x) => x.slot === 2, 2, "the second sets");
+		await s.press("z", 300); await sleep(100); s.check((await s.state()).name[2] === "A", "the loser's button spins nothing");
+		await spinTo(2, "C");
+		st = await s.until((x) => x.screen === "board", 3, "the third letter saves");
+		await sleep(700); await s.shot("board");
+		const saved = await entries(s, "cats.json");
+		s.check(saved.length === 1 && /^E[AB][CD]$/.test(saved[0].name) && saved[0].score === st.last_score, "the file has the name and the score", saved);
+		await s.close();
+	},
+
+	// Nobody touches the name screen; the winner's hand (or bag) stays on it; the latch is left on.
+	async name_timers(open) {
+		const wait = async (s) => { await s.speed(3); let last = await s.state(), st = last; for (; st.screen === "name"; st = await s.state()) { last = st; await sleep(20); } await s.speed(1); return [last, st]; };
+		let s = await open({ ...auto, files: SHORT }); await toName(s);
+		await s.speed(3); await s.until((x) => x.name_left <= 4, 6, "the countdown"); await s.speed(1); await sleep(60); await s.shot("auto-save");
+		let [last, st] = await wait(s);
+		s.check(Math.abs(last.screen_time - 15) < 0.6 && st.screen === "board", "a quiet name screen saves after 15 s", last.screen_time);
+		s.check((await entries(s, "cats.json")).map((e) => e.name).join() === "AAA", "with the letters shown");
+		await toTitle(s); await toName(s); await sleep(200); await s.down("m");
+		[last, st] = await wait(s); await s.up("m");
+		s.check(st.screen === "board" && last.screen_time < 32, "a button lying on it does not hold the booth", last.screen_time);
+		await s.close();
+		// "Press = hold": the boss pressed once to spin and walked away.
+		s = await open({ ...auto, query: "?hold", files: SHORT }); await sleep(600);
+		await s.down("z"); await s.down("m"); await sleep(120); await s.up("z"); await s.up("m");
+		await s.until((x) => x.screen === "play", 2, "a duel");
+		for (let i = 0; i < 3; i++) {
+			await s.until((x) => x.boss === "away", 8, "he is back at his board"); await sleep(1700);
+			await s.press("z", 60); await s.until((x) => x.sees, 3, "one press and he looks");
+			await s.press("m", 60); await s.until((x) => x.strikes === i + 1, 1, `catch ${i + 1}`);
+		}
+		await s.until((x) => x.screen === "result", 6, "fired"); await next(s, "name", "z"); await sleep(400);
+		await s.press("z", 60); await sleep(500); s.check((await s.state()).name !== "AAA", "one press spins the letters", (await s.state()).name);
+		[last, st] = await wait(s);
+		s.check(st.screen === "board" && last.screen_time < 20, "left spinning, it saves by itself", last.screen_time);
+		await s.close();
+	},
+
+	async name_rude(open) {
+		const s = await open({ ...auto, files: SHORT });
+		await toName(s); await sleep(300);
+		await s.press("m", 60); await s.until((x) => x.slot === 1, 3, "A");
+		for (const slot of [1, 2]) { await s.down("m"); await s.until((x) => x.name[slot] === "S", 6, "S"); await s.up("m"); if (slot === 1) await s.until((x) => x.slot === 2, 3, "set"); }
+		const typed = (await s.state()).name;
+		await s.until((x) => x.screen === "board", 3, "saved"); await sleep(700); await s.shot("board");
+		const saved = (await entries(s, "cats.json")).map((e) => e.name);
+		s.check(typed === "ASS" && saved.join() === "CAT", "a rude name goes on the board as CAT", [typed, saved]);
+		await s.close();
+	},
+
+	// Five better cats today: no name screen. Five better ones yesterday do not count. One boss a day.
+	async who_signs(open) {
+		let s = await open({ ...auto, files: { ...SHORT, "cats.json": boardFile(FIVE) } });
+		await quickDay(s, { cat: "win" }); let st = await next(s);
+		s.check(st.screen === "board" && st.cats === 5, "a score below five others goes straight to the board", [st.screen, st.cats]);
+		await sleep(500); await s.shot("full-board"); await s.close();
+		s = await open({ ...auto, files: { ...SHORT, "cats.json": boardFile(FIVE.map(([n, v]) => [n, v, DAY * 1.5])) } });
+		await quickDay(s, { cat: "win" }); st = await next(s);
+		s.check(st.screen === "name", "yesterday's five keep nobody off today's board", st.screen); await s.close();
+		for (const [best, want] of [[539, "board"], [1, "name"]]) {
+			s = await open({ ...auto, files: { ...SHORT, "bosses.json": boardFile([["REX", best]]) } });
+			await quickDay(s, BOTH); st = await s.state();
+			s.check(st.cause === "fired" && st.minutes_left > 0, "three catches, fired with time left", [st.cause, st.minutes_left]);
+			await sleep(1300); await s.shot("fired"); st = await next(s, undefined, "z");
+			s.check(st.screen === want, `today's best boss at ${best} min: ${want === "name" ? "the faster one signs" : "a slower one does not sign"}`, [st.minutes_left, st.screen]);
+			if (want === "name") { s.check(st.name_side === "boss", "the boss signs with his own button"); await saveName(s, "z"); await sleep(400); await s.shot("boss-of-the-day"); s.check((await entries(s, "bosses.json")).length === 2, "and is saved"); }
+			await s.close();
+		}
+	},
+
+	// The board: how long it stays, and the next visitor's first press.
+	async board_screen(open) {
+		const s = await open({ ...auto, files: SHORT });
+		await toName(s); let st = await saveName(s), last = 0;
+		await sleep(300); await s.shot("board");
+		for (st = await s.state(); st.screen === "board"; st = await s.state()) { last = st.screen_time; await sleep(20); }
+		s.check(Math.abs(last - 6) < 0.3 && st.screen === "attract", "left alone, the board lasts 6 s, then the title", last);
+		await s.speed(4); await s.until((x) => x.attract === "board", 8, "the title's own board"); await s.speed(1); await sleep(300); await s.shot("title-board");
+		// The next visitor walks up while the board of the one before is still showing.
+		await toTitle(s); await toName(s); await saveName(s);
+		const t0 = Date.now(); let presses = 0;
+		while (!["join", "play"].includes((await s.state()).screen) && Date.now() - t0 < 8000) { await s.press("m", 80); presses += 1; await sleep(620); }
+		s.check(presses <= 3, "the next visitor gets from the board into a day", { presses, seconds: +((Date.now() - t0) / 1000).toFixed(1) });
+		await s.close();
+	},
+
+	// Midnight at the booth.
+	async new_day(open) {
+		const s = await open({ ...auto, files: { ...SHORT, "cats.json": boardFile([["ELE", 99990], ["BOB", 2700, 30]]), "bosses.json": boardFile([["REX", 380]]) } });
+		let st = await s.state(); s.check(st.cats === 2 && st.bosses === 1, "scores of today", [st.cats, st.bosses]);
+		await s.page.evaluate(() => window.__shift(26 * 3600 * 1000));
+		await s.until((x) => x.cats === 0 && x.bosses === 0, 4, "after midnight the day's boards are empty");
+		await s.speed(4); let board = false; const t0 = Date.now();
+		while (Date.now() - t0 < 6000) { if ((await s.state()).attract === "board") board = true; await sleep(40); }
+		await s.speed(1); s.check(!board, "and the title stops showing them");
+		await toName(s); st = await saveName(s);
+		s.check(st.cats === 1, "the first cat of the new day is alone on the board", st.cats);
+		await sleep(400); await s.shot("board"); await s.close();
+	},
+
+	// ---------------------------------------------------------------- the operator
+	async operator_everywhere(open) {
+		const s = await open({ ...auto, files: SHORT });
+		const look = async (screen) => {
+			await openMenu(s);
+			const a = await s.state(); await sleep(900); const b = await s.state();
+			s.check(a.screen === screen && b.screen === screen && a.screen_time === b.screen_time && a.elapsed === b.elapsed, `the menu opens on ${screen} and stops its clock`, [a.screen, a.screen_time, b.screen_time]);
+			s.check(!b.music_on, `no music under the menu on ${screen}`);
+			await s.shot(screen);
+			await s.press("Escape"); await sleep(250);
+			const c = await s.state();
+			s.check(!c.menu && c.screen === screen && c.screen_time > b.screen_time, `${screen} goes on after it`, [c.screen, c.menu]);
+			return c;
+		};
+		await look("attract");
+		await sleep(600); await s.press("m"); await s.until((x) => x.screen === "play", 5, "play");
+		const c = await look("play"); s.check(c.music_on, "and the day gets its music back", c.music_on);
+		await s.page.evaluate(() => window.__auto({ cat: "win" })); await s.speed(FAST);
+		await s.until((x) => x.screen === "result", 45, "the timesheet"); await s.speed(1); await s.page.evaluate(() => window.__auto(null));
+		await look("result"); await next(s, "name"); await look("name");
+		await saveName(s); await look("board");
+		await s.close();
+	},
+
+	async operator_settings(open) {
+		const s = await open({ files: { "cats.json": boardFile([["ELE", 2310], ["BOB", 1770]]), "bosses.json": boardFile([["REX", 380]]) } });
+		await openMenu(s);
+		const tap = async (k) => { await s.press(k, 60); await sleep(80); return s.state(); };
+		let st = await tap("Enter"); s.check(st.toggle, "the boss's button: press = hold", st.toggle);
+		await tap("ArrowDown"); st = await tap("ArrowLeft"); st = await tap("ArrowLeft"); s.check(st.day_length === 45, "the workday stops at 0:45", st.day_length);
+		for (let i = 0; i < 5; i++) st = await tap("ArrowRight"); s.check(st.day_length === 90, "and at 1:30", st.day_length);
+		await tap("ArrowDown"); for (let i = 0; i < 11; i++) st = await tap("ArrowLeft"); s.check(st.volume === 0, "volume goes down to 0 and stops", st.volume);
+		for (let i = 0; i < 12; i++) st = await tap("ArrowRight"); s.check(st.volume === 1, "and up to 100 % and stops", st.volume);
+		await tap("ArrowDown"); st = await tap("Space"); s.check(!st.music, "music off", st.music);
+		await tap("ArrowDown"); st = await tap("ArrowLeft"); s.check(!st.shake, "screen shake off", st.shake);
+		await s.shot("menu");
+		st = await tap("ArrowDown"); s.check(st.menu_item === 7, "a browser skips Display and Fullscreen", st.menu_item);
+		st = await tap("Enter"); s.check(st.reset_armed && st.cats === 2, "Reset asks again", [st.reset_armed, st.cats]); await s.shot("reset-armed");
+		await tap("ArrowDown"); st = await tap("ArrowUp"); s.check(!st.reset_armed && st.cats === 2, "moving away forgets the first press", st.reset_armed);
+		await tap("Enter"); st = await tap("Enter"); s.check(st.cats === 0 && st.bosses === 0, "two presses clear both boards", [st.cats, st.bosses]);
+		await tap("ArrowDown"); await tap("Enter"); await sleep(300); st = await s.state();
+		s.check(!st.menu && st.screen === "attract", "Close closes and starts nothing", [st.menu, st.screen]);
+		await sleep(800); await s.reload(); st = await s.state();
+		s.check(st.volume === 1 && !st.music && !st.shake && st.toggle && st.day_length === 90 && st.cats === 0 && st.bosses === 0, "everything survives a reload", [st.volume, st.music, st.shake, st.toggle, st.day_length, st.cats, st.bosses]);
+		await sleep(600); await s.press("m"); st = await s.until((x) => x.screen === "play", 5, "a day");
+		s.check(!st.music_on && st.quota === 2480 && st.cups === 8, "a 1:30 day: no music, quota 2480, 8 cups", [st.music_on, st.quota, st.cups]); await sleep(800); await s.shot("long-day-hud");
+		await s.close();
+	},
+
+	// The operator walks off with the menu open.
+	async operator_left(open) {
+		const s = await open(); await sleep(600);
+		await s.press("m"); await s.until((x) => x.screen === "play", 5, "play"); await openMenu(s);
+		const at = (await s.state()).elapsed, t0 = Date.now();
+		await s.speed(TIMERS);
+		await s.until((x) => !x.menu, 14, "a menu left alone closes");
+		s.check(true, `a menu left alone closes after about ${Math.round((Date.now() - t0) / 1000 * TIMERS)} s of booth time`);
+		await s.until((x) => x.elapsed > at, 3, "the day goes on");
+		await s.close();
+	},
+
+	// ---------------------------------------------------------------- hands
+	// ?hold: one press turns him and he looks his full two seconds; every look takes one press.
+	async press_is_hold(open) {
+		const s = await open({ query: "?hold" }); await sleep(600);
+		await s.press("z"); await s.until((x) => x.screen === "play", 5, "play"); await sleep(2300);
+		for (let i = 0; i < 3; i++) {
+			await s.press("z", 60);
+			let st = await s.until((x) => x.boss === "look", 2, "he looks"); s.check(!st.boss_held, `look ${i + 1}: one press, the button is up`, st.boss_held);
+			const t0 = Date.now(); await s.until((x) => x.boss !== "look", 3, "and turns back");
+			s.check(Math.abs(Date.now() - t0 - 2000) < 250, "after his full two seconds", Date.now() - t0);
+			await sleep(2100);
+		}
+		s.check((await s.state()).cups === 3, "three looks, three cups", (await s.state()).cups);
+		await s.press("z", 60); await sleep(50); await s.press("z", 60); await sleep(150);
+		s.check((await s.state()).fakes >= 1, "two quick presses are a fake", (await s.state()).fakes);
+		await s.close();
+	},
+
+	async every_key(open) {
+		for (const [side, keys] of [["boss", ["KeyZ", "KeyA", "ArrowLeft"]], ["cat", ["KeyM", "KeyL", "ArrowRight", "Enter", "Space"]]]) for (const k of keys) {
+			const s = await open(); await sleep(600);
+			await s.press(k); const st = await s.until((x) => x.screen === "join", 1, `${k} joins`);
+			s.check(side === "cat" ? st.human_cat && !st.human_boss : st.human_boss && !st.human_cat, `${k} is the ${side}`, [st.human_cat, st.human_boss]);
+			await s.close();
+		}
+		// Tab, a click beside the field and a right click must not take the keys away from the game.
+		const s = await open({ size: "1500x720" }); await sleep(600);
+		await s.press("Tab"); await s.press("m"); await s.until((x) => x.screen === "join", 1, "a key works after Tab"); s.check(true, "a key works after Tab");
+		const menu = await s.page.evaluate(() => { const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true }); document.getElementById("canvas").dispatchEvent(e); return e.defaultPrevented; });
+		s.check(menu, "a right click opens no browser menu over the game", menu);
+		await s.close();
+	},
+
+	// Two pads: the first is the boss, the second the cat. One pad: left hand boss, right hand cat.
+	async gamepads(open) {
+		let s = await open({ init: [[PADS]] });
+		const plug = (i, yes) => s.page.evaluate(([a, b]) => window.__pad.plug(a, b), [i, yes]);
+		const set = (i, b) => s.page.evaluate(([a, x]) => window.__pad.set(a, x), [i, b]);
+		await plug(0, true); await plug(1, true); await sleep(700);
+		for (const b of [0, 1, 2, 3, 4, 5, 6, 7, 9, 12]) {
+			await set(0, [b]); await sleep(120); let st = await s.state(); const boss = st.boss_held && !st.cat_held; await set(0, []); await sleep(80);
+			await set(1, [b]); await sleep(120); st = await s.state(); s.check(boss && st.cat_held && !st.boss_held, `two pads, button ${b}: the first is the boss, the second the cat`, [boss, st.cat_held]); await set(1, []); await sleep(80);
+		}
+		let st = await s.state(); s.check(["join", "play"].includes(st.screen), "and they start a day", st.screen);
+		await s.until((x) => x.screen === "play", 5, "play"); await set(0, [0]); await sleep(200); await plug(0, false); await sleep(400);
+		s.check(!(await s.state()).boss_held, "pulled out with its button down, the boss lets go"); await set(0, []);
+		await plug(0, true); await sleep(300); await set(0, [0]); await sleep(150); st = await s.state(); s.check(st.boss_held && !st.cat_held, "plugged back in, it is the boss again", [st.boss_held, st.cat_held]);
+		await s.close();
+		s = await open({ init: [[PADS]] }); await plug(0, true); await sleep(700);
+		for (const [side, buttons] of [["boss", [12, 13, 14, 15, 4, 6, 8]], ["cat", [0, 1, 2, 3, 5, 7, 9]]]) for (const b of buttons) {
+			await set(0, [b]); await sleep(120); st = await s.state(); s.check(st.boss_held === (side === "boss") && st.cat_held === (side === "cat"), `one pad, button ${b}: the ${side}`, [st.boss_held, st.cat_held]); await set(0, []); await sleep(80);
+		}
+		await s.until((x) => x.screen === "play", 5, "play"); await s.shot("one-pad"); await s.close();
+	},
+
+	// ---------------------------------------------------------------- phones
+	// Turned upright in the middle of a day, and back.
+	async phone_turned(open) {
+		const s = await open({ size: "844x390", touch: true }); await sleep(600);
+		const at = async (x) => { const f = await s.field(); await s.page.touchscreen.tap(f.x + f.w * x, f.y + f.h * 0.6); };
+		await at(0.8); await s.until((x) => x.screen === "play", 5, "play"); await sleep(600);
+		await s.page.setViewportSize({ width: 390, height: 844 }); await sleep(500); await s.shot("upright");
+		let st = await s.state(); s.check(st.screen === "play", "turning the phone keeps the day", st.screen);
+		const before = st.taps; for (let i = 0; i < 4; i++) { await at(0.8); await sleep(200); }
+		s.check((await s.state()).taps > before, "and the cat's half still taps", [before, (await s.state()).taps]);
+		await s.page.setViewportSize({ width: 844, height: 390 }); await sleep(500); await s.shot("sideways");
+		await s.close();
+	},
+
+	// ---------------------------------------------------------------- interruptions
+	async reloads(open) {
+		const s = await open({ ...auto, files: SHORT }); await sleep(600);
+		await s.press("m"); await s.until((x) => x.screen === "play", 5, "play"); await s.reload();
+		s.check((await s.state()).screen === "attract", "a reload in the middle of a day comes back to the title");
+		await toName(s); await sleep(300); await s.reload(); const st = await s.state();
+		s.check(st.screen === "attract", "a reload on the name screen comes back to the title", st.cats);
+		await s.close();
+	},
+
+	// Another tab on top: the sound stops with the picture, and comes back.
+	async hidden_tab(open) {
+		const s = await open(); await sleep(600);
+		await s.press("m"); await s.until((x) => x.screen === "play", 5, "play"); await s.down("m"); await sleep(200);
+		const hide = (yes) => s.page.evaluate((h) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); document.dispatchEvent(new Event("visibilitychange")); }, yes);
+		const sound = () => s.page.evaluate(() => window.__audio());
+		const before = await sound(); await hide(true); await sleep(500); const during = await sound();
+		s.check(before.includes("running") && !during.includes("running"), "a hidden tab is silent", [before, during]);
+		s.check(!(await s.state()).cat_held, "and holds no key"); await s.up("m");
+		await hide(false); await sleep(500); s.check((await sound()).includes("running"), "back in front, the sound is back", await sound());
+		await s.close();
+	},
+
+	// The loudest moments, as the speakers get them: nothing above full scale.
+	async loudness(open) {
+		// Each channel by itself: an analyser alone would mix them down to one and read too high.
+		const meter = () => { const real = AudioNode.prototype.connect; const peak = (window.__peak = { v: 0 }); AudioNode.prototype.connect = function (to, ...a) {
+			if (to instanceof AudioDestinationNode && !this.__metered) {
+				this.__metered = true; const split = this.context.createChannelSplitter(8); real.call(this, split); const d = new Float32Array(2048);
+				for (let c = 0; c < 8; c++) { const m = this.context.createAnalyser(); m.fftSize = 2048; real.call(split, m, c); setInterval(() => { m.getFloatTimeDomainData(d); for (const x of d) peak.v = Math.max(peak.v, Math.abs(x)); }, 20); }
+			}
+			return real.call(this, to, ...a); }; };
+		const s = await open({ init: [[meter], [AUTO]], files: { "booth.cfg": boothFile({ volume: 1 }) } }); await sleep(600);
+		await s.down("z"); await s.down("m"); await sleep(120); await s.up("z"); await s.up("m");
+		await s.until((x) => x.screen === "play", 2, "a duel"); await s.page.evaluate(() => window.__auto({ cat: "mash" }));
+		await s.until((x) => x.mult === 5, 12, "the ×5 party"); await sleep(1500);
+		const party = await s.page.evaluate(() => window.__peak.v);
+		await s.page.evaluate(() => window.__auto({ cat: "mash", boss: "hold" })); await s.until((x) => x.screen === "result", 40, "fired");
+		await sleep(800); const all = await s.page.evaluate(() => window.__peak.v);
+		s.check(party > 0.05 && all <= 1.0, "the party and three catches stay below full scale", { party: +party.toFixed(3), loudest: +all.toFixed(3) });
+		await s.close();
+	},
+
+	// LONG: ten minutes of the title with nobody there.
+	async attract_long(open) {
+		const s = await open({ files: { "cats.json": boardFile(FIVE) } });
+		await s.speed(8); const rows = []; const t0 = Date.now();
+		while (Date.now() - t0 < 75000) { const st = await s.state(); rows.push([st.objects, st.nodes]); if (st.screen !== "attract") break; await sleep(500); }
+		const st = await s.state();
+		s.check(st.screen === "attract" && st.screen_time > 420, "the title runs on by itself", Math.round(st.screen_time) + " s");
+		const mid = rows.slice(10, 40).map((r) => r[0]), end = rows.slice(-30).map((r) => r[0]);
+		s.check(Math.max(...end) <= Math.max(...mid) * 1.03, "and nothing piles up", [Math.max(...mid), Math.max(...end)]);
+		await s.shot("after"); await s.close();
+	},
+
+	// LONG: day after day in one tab, frame rate and object counts. SECONDS=600 by default.
+	async many_days(open) {
+		const s = await open(auto); const rows = [], end = Date.now() + Number(process.env.SECONDS || 600) * 1000;
+		await s.page.evaluate(() => window.__auto({ cat: "win", boss: "hold" }));
+		while (Date.now() < end) {
+			let st = await s.state();
+			if (st.screen === "attract") {
+				const heap = await s.page.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0);
+				rows.push({ objects: st.objects, nodes: st.nodes, fps: st.fps, heap });
+				await sleep(700); await s.down("m"); await s.down("z"); await sleep(120); await s.up("m"); await s.up("z"); await sleep(400);
+			} else if (st.screen !== "play") { await s.press("m", 60); await sleep(600); } else await sleep(500);
+		}
+		console.log("info many_days: " + rows.map((r) => `${r.objects}/${r.nodes}/${r.fps}fps/${r.heap}MB`).join(" "));
+		const a = rows[Math.min(2, rows.length - 1)], b = rows[rows.length - 1];
+		s.check(rows.length > 3 && b.objects <= a.objects * 1.03 && b.heap <= a.heap * 1.3 + 5, `${rows.length} days: objects and memory do not grow`, { first: a, last: b });
+		await s.close();
+	},
+};
+
+module.exports = { SCENARIOS, LONG: ["attract_long", "many_days"], AUTO, boardFile, boothFile };

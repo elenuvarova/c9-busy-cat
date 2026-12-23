@@ -6,6 +6,7 @@
 // Needs Playwright's WebKit (node <playwright-core>/cli.js install webkit).
 const http = require("http"), fs = require("fs"), path = require("path");
 const { webkit, devices } = require("playwright-core");
+const { MUTE } = require("./web_play.cjs");
 const ROOT = process.argv[2], OUT = process.argv[3];
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".pck": "application/octet-stream", ".png": "image/png" };
 let html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/"args":\s*\[[^\]]*\]/, '"args":["--qa"]');
@@ -17,7 +18,7 @@ const srv = http.createServer((q, r) => { const f = q.url.split("?")[0] === "/" 
   await new Promise((r) => srv.listen(0, "127.0.0.1", r));
   const b = await webkit.launch();
   for (const [label, dev] of [["desktop-safari", { viewport: { width: 1280, height: 720 } }], ["iphone15-landscape", devices["iPhone 15 landscape"]], ["ipad-landscape", devices["iPad (gen 7) landscape"]]]) {
-    const ctx = await b.newContext(dev); const p = await ctx.newPage(); const errs = [];
+    const ctx = await b.newContext(dev); const p = await ctx.newPage(); await p.addInitScript(MUTE); const errs = [];
     p.on("console", (m) => { if (m.type() === "error") errs.push(m.text()); }); p.on("pageerror", (e) => errs.push(String(e)));
     const t0 = Date.now();
     await p.goto(`http://127.0.0.1:${srv.address().port}/`);

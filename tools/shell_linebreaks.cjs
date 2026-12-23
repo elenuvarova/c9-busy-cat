@@ -27,7 +27,7 @@ function findChrome() {
 		fs.createReadStream(full).pipe(res);
 	});
 	await new Promise((r) => server.listen(0, "127.0.0.1", r));
-	const browser = await chromium.launch({ executablePath: findChrome() });
+	const browser = await chromium.launch({ executablePath: findChrome(), args: ["--mute-audio"] });
 	let bad = 0;
 	for (const [w, h] of SIZES) {
 		const touch = w < 900;
