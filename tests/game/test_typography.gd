@@ -48,3 +48,11 @@ func test_player_text_has_no_ascii_stand_ins() -> void:
 					if rules[name].search(s) != null:
 						bad.append("%s:%d %s in \"%s\"" % [path, n, name, s])
 	assert_array(bad).is_empty()
+
+
+func test_words_on_paper_never_use_the_light_orange() -> void:
+	# 2.2:1 on the notes; ACCENT_TEXT is its dark twin. The top strip is dark, so hud.gd may.
+	for path in ["res://scripts/ui/board_view.gd", "res://scripts/ui/result_timesheet.gd", "res://scripts/ui/operator_menu_view.gd", "res://scripts/app/main.gd", "res://scripts/game/office.gd"]:
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			if "Style.text(" in line or "Style.title(" in line or "_note(" in line:
+				assert_bool("Style.ACCENT," in line or "Style.ACCENT)" in line).override_failure_message("%s: %s" % [path, line.strip_edges()]).is_false()
