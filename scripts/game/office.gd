@@ -464,8 +464,8 @@ func shows_stop() -> bool:
 
 ## Where "+120" or "CAUGHT!" is now: it rises while it shows, but not in the freeze.
 func float_at() -> Vector2:
-	var rise := maxf(1.0 - _float_left / FLOAT_TIME, 0.0) * 10.0 if run.freeze_left <= 0.0 else 0.0
-	return Vector2(4, 64 - rise)
+	var rise := maxf(1.0 - _float_left / FLOAT_TIME, 0.0) * 8.0 if run.freeze_left <= 0.0 else 0.0
+	return Vector2(4, 61 - rise)
 
 
 ## The paper strip under a label of this width written at `at`.

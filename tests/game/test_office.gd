@@ -253,6 +253,7 @@ func test_the_floating_number_never_covers_the_caption() -> void:
 		office._process(0.1)
 	run.freeze_left = tuning.catch_freeze
 	run.caught.emit(40, 1)
+	assert_bool(Office.note_box(office.float_at(), 100.0).intersects(Office.BOARD)).is_false()
 	while office._float_left > 0.0:
 		assert_bool(Office.note_box(office.float_at(), 60.0).intersects(caption)).is_false()
 		run.freeze_left = maxf(run.freeze_left - 0.1, 0.0)
