@@ -123,8 +123,7 @@ def launch():
     return until(lambda s: s["screen"] == "attract", 30, "the title")
 
 
-def leave():
-    """Quits as an operator would: Alt+F4 or Cmd+Q."""
+def quit_keys():
     if WIN:
         key("alt", True)
         tap("f4")
@@ -133,12 +132,25 @@ def leave():
         key("q", True, Quartz.kCGEventFlagMaskCommand)
         time.sleep(0.1)
         key("q", False, Quartz.kCGEventFlagMaskCommand)
+
+
+def leave():
+    """Quits as an operator would: Alt+F4 or Cmd+Q, twice. Once only asks."""
+    quit_keys()
+    try:
+        code = proc.wait(2)
+        check(False, "the quit keys pressed once only ask", code)
+        return
+    except subprocess.TimeoutExpired:
+        check(state()["quit_asked"], "the quit keys pressed once only ask")
+        shot("quit")
+    quit_keys()
     try:
         code = proc.wait(10)
     except subprocess.TimeoutExpired:
         proc.kill()
         code = "still running"
-    check(code == 0, "the quit keys close it cleanly", code)
+    check(code == 0, "pressed again, they close it cleanly", code)
 
 
 def fresh_start():

@@ -16,6 +16,10 @@ const OPERATOR_HOLD := 2.0
 ## stays open without a press of the select key, whatever a faulty key does.
 const OPERATOR_IDLE := 60.0
 const OPERATOR_IDLE_MAX := 180.0
+## Cmd+Q, Alt+F4 or the window's button asks first; again within QUIT_WINDOW msec quits.
+## Requests closer than QUIT_FRESH are one key held down.
+const QUIT_WINDOW := 5000
+const QUIT_FRESH := 600
 const S = BoothFlow.Screen
 
 var flow: BoothFlow
@@ -88,6 +92,9 @@ var _qa_file: FileAccess
 var _qa_wait := 0.0
 ## --no-shake: the web page asks for this when the viewer prefers reduced motion.
 var _no_shake := false
+## When the game was last asked to close (msec), or -1 when nothing is asked.
+var _close_at := -1
+var _quit_note: Node2D
 
 
 func _ready() -> void:
@@ -143,6 +150,15 @@ func _ready() -> void:
 	_overlay.z_index = 10
 	_overlay.draw.connect(_draw_overlay)
 	add_child(_overlay)
+	# An exported game asks before it closes: Q is beside the boss's A, and a booth that a
+	# child has closed stands dark until somebody notices.
+	if OS.has_feature("template") and not OS.has_feature("web"):
+		get_tree().auto_accept_quit = false
+	_quit_note = Node2D.new()
+	_quit_note.z_index = 30 # over the operator menu too
+	_quit_note.visible = false
+	_quit_note.draw.connect(_draw_quit_note)
+	add_child(_quit_note)
 	if demo:
 		flow.start_play()
 	for a in args:
@@ -150,11 +166,14 @@ func _ready() -> void:
 			_peek(a.trim_prefix("--peek="))
 
 
-## --peek=menu opens the operator menu. --peek=board|name: sample rows (in memory only, never saved) and that screen
+## --peek=menu opens the operator menu (quit: with the question over it).
+## --peek=board|name: sample rows (in memory only, never saved) and that screen
 ## held open, for screenshots of screens the frame tool cannot reach by buttons.
 func _peek(what: String) -> void:
-	if what == "menu":
+	if what == "menu" or what == "quit":
 		open_operator_menu()
+		if what == "quit":
+			close_asked()
 		return
 	# A day already on: the cat on the phone at 14:00, or just fired and walking out.
 	if what == "call" or what == "fired":
@@ -188,6 +207,9 @@ func _peek(what: String) -> void:
 
 
 func _process(delta: float) -> void:
+	if _quit_note.visible and Time.get_ticks_msec() - _close_at > QUIT_WINDOW:
+		_quit_note.visible = false
+		_close_at = -1
 	var arrows := Vector2(
 		float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
@@ -252,7 +274,7 @@ func qa_state() -> Dictionary:
 		screen = String(S.keys()[screen]).to_lower(),
 		attract = String(BoothFlow.AttractPhase.keys()[flow.attract_phase(cats.today_start())]).to_lower(),
 		human_cat = human_cat, human_boss = human_boss, mode = String(mode()),
-		menu = _menu != null, cause = String(_cause), name_side = String(flow.name_side),
+		quit_asked = _quit_note.visible, menu = _menu != null, cause = String(_cause), name_side = String(flow.name_side),
 		toggle = boss_toggle.enabled, day_length = _tuning.day_length,
 		cats = cats.table.top(99, cats.today_start()).size(), bosses = bosses.table.top(99, cats.today_start()).size(),
 		screen_time = snappedf(flow.screen_time, 0.01), takes_press = flow.result_takes_press(),
@@ -293,11 +315,28 @@ func _input(event: InputEvent) -> void:
 ## never reaches us, so let go of the keys and touches now rather than leave a
 ## side stuck down (the browser build does not do this by itself).
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST and close_asked() and not get_tree().auto_accept_quit:
+		get_tree().quit()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_points.clear()
 		_tapped[true] = false
 		_tapped[false] = false
 		Controls.release_keys()
+
+
+## The game is asked to close. True when it should: asked before, a moment ago, by another press.
+func close_asked(now := Time.get_ticks_msec()) -> bool:
+	var since := now - _close_at
+	var again := _close_at >= 0 and since >= QUIT_FRESH and since <= QUIT_WINDOW
+	_close_at = now
+	_quit_note.visible = true
+	return again
+
+
+func _draw_quit_note() -> void:
+	SpriteBook.draw_frame(_quit_note, &"note", Rect2(72, 76, 176, 30))
+	Style.title(_quit_note, Vector2(0, 88), "QUIT?", 8, Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	Style.text(_quit_note, Vector2(0, 100), "do it again to close the game", Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
 
 
 ## A method, not a lambda: Input outlives this scene, a lambda would stay connected.

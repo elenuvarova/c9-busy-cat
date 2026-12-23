@@ -600,3 +600,22 @@ func test_taking_the_cat_over_during_a_look_is_no_warning() -> void:
 	main.tick(DT, false, true)
 	main.tick(DT, true, true)
 	assert_int(main.run.strikes).is_equal(before)
+
+
+func test_one_close_request_asks_and_a_second_one_quits() -> void:
+	assert_bool(main.close_asked(1000)).is_false()
+	assert_bool(main.qa_state().quit_asked).is_true()
+	assert_bool(main.close_asked(2500)).is_true()
+
+
+func test_a_close_request_long_after_the_first_asks_again() -> void:
+	assert_bool(main.close_asked(1000)).is_false()
+	assert_bool(main.close_asked(1000 + Main.QUIT_WINDOW + 1)).is_false()
+
+
+func test_quit_keys_held_down_do_not_quit() -> void:
+	# A key held down repeats, about 0.5 s after the press and then many times a second.
+	var quits := 0
+	for at in [1000, 1500, 1530, 1560, 1590, 2200, 2230, 2260]:
+		quits += int(main.close_asked(at))
+	assert_int(quits).is_equal(1) # only the fresh press at 2200

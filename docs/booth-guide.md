@@ -6,14 +6,14 @@ One page for whoever runs the booth.
 
 1. Plug in the keyboard or the two gamepads, then start Busy Cat (macOS: `Busy Cat.app` from `BusyCat.zip`; Windows: `BusyCat.exe`). It opens full screen on the attract screen. To get a window instead, turn off Fullscreen in the operator menu.
 2. Two buttons, each under its character. **Left = the boss** (Z, A, Left arrow, or the first gamepad). **Right = the cat** (M, L, Right arrow, Enter, Space, or the second gamepad). **Gamepads:** every button works except the stick clicks and the logo button. The first pad plugged in is the boss, the second the cat, and a pad that drops out and comes back keeps its side. With only one pad two people share it: the left hand (D-pad, L1, L2, Back) is the boss, the right hand (A B X Y, R1, R2, Start) the cat. Going from two pads to one for good, or a side gone dead after a pad's cable was plugged in: restart the game. On a touch screen or with a mouse, the left half of the screen is the boss and the right half the cat.
-3. Press your side to play it. The other side has 3 seconds to join; after that a bot plays it. Pressing the bot's button during the day takes that side over.
+3. Press your side to play it. The other side has 3 seconds to join; after that a bot plays it. Pressing the bot's button during the day takes that side over. Somebody who takes the cat over while the boss is looking gets no warning for it; the cat's button works once he turns back.
 4. A workday lasts 1:00 (the operator can change it). After it: the timesheet, then the winner signs today's board (a person only, never a bot), then the board, then back to attract. Nothing needs resetting between players.
 
 **Signing the board.** Only the winner's button works. Hold it and the letter spins; let go and after 1.2 seconds the letter is set and the next one starts. Three letters. If nobody touches the button for 15 seconds, the letters shown are saved; no name screen stays open longer than a minute. A rude word goes on the board as CAT.
 
 **Two boards.** *Cats of the day*: the five best FUN scores of cats who clocked out over the quota. *Boss of the day*: one line, the fastest firing (three warnings), shown as the time of day the cat was fired. A boss who wins because the cat missed the quota does not go on the board.
 
-If nobody touches either button for 20 seconds during a two-player day, the day ends and the booth returns to attract by itself. Against a bot the bot keeps playing, so a day someone walked away from plays out to 18:00 (a minute at most); the timesheet and the board then pass by themselves and the booth is back on attract. If the person who left had won, the name screen saves AAA after 15 seconds first. A bot's win is never signed.
+If nobody touches either button for 20 seconds during a two-player day, the day ends and the booth returns to attract by itself. If the cat has the quota by then, the day runs to 18:00 instead and the cat wins. Against a bot the bot keeps playing, so a day someone walked away from plays out to 18:00 (a minute at most); the timesheet and the board then pass by themselves and the booth is back on attract. If somebody who left had won, the name screen saves AAA after 15 seconds first. A bot's win is never signed.
 
 The attract screen repeats: the title for 7 seconds, a demo day for 8 (the cat parties, gets caught once, and parties again, with a caption of what is happening), and today's boards for 5 (only with one monitor and once someone has signed today).
 
@@ -35,6 +35,8 @@ Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and ri
 | Reset boards | Clears both boards. Press twice to confirm. |
 
 In the browser build the menu has no Display and Fullscreen rows (the browser decides both).
+
+**Closing the game.** Cmd+Q (macOS) or Alt+F4 (Windows) once only asks: `QUIT?`. Press it again within 5 seconds, as a fresh press, and the game closes. Left alone, the question goes away and the day plays on. Close the game before you shut the computer down, because it asks the system the same question.
 
 ## In a browser or on a phone
 
