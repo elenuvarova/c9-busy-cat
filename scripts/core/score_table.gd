@@ -4,6 +4,15 @@ extends RefCounted
 
 const MAX_ENTRIES := 100
 const SECONDS_PER_DAY := 24 * 60 * 60
+## Names the public board never shows: they are saved as PAW instead. English
+## swear words and slurs, a few in Dutch and French; the same list as Quack's
+## and Moo's. Short on purpose: three letters cannot say much.
+const BLOCKED := [
+	"ASS", "CUM", "DIC", "DIK", "FAG", "FCK", "FUC", "FUK", "FUX", "JIZ",
+	"KKK", "NAZ", "NGR", "NIG", "SEX", "SHT", "TIT", "WTF",
+	"KUT", "PIK", "LUL",
+]
+const CLEAN_NAME := "PAW"
 
 var _entries: Array[Dictionary] = []
 
@@ -64,6 +73,12 @@ func to_json() -> String:
 	return JSON.stringify({"version": 1, "entries": _entries})
 
 
+## True if `text` is a saved table, however few of its records are usable.
+static func is_table(text: String) -> bool:
+	var parser := JSON.new()
+	return parser.parse(text) == OK and parser.data is Dictionary and parser.data.get("entries") is Array
+
+
 static func from_json(text: String) -> ScoreTable:
 	var table := ScoreTable.new()
 	var parser := JSON.new()
@@ -99,7 +114,8 @@ static func clean_name(raw: String) -> String:
 				break
 	while cleaned.length() < 3:
 		cleaned += "A"
-	return cleaned
+	# Also catches rude names saved before the filter existed.
+	return CLEAN_NAME if cleaned in BLOCKED else cleaned
 
 
 static func day_start(unix_time: int, bias_minutes: int) -> int:

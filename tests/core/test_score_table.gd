@@ -94,3 +94,15 @@ func test_place_counts_only_scores_since_the_given_time() -> void:
 	table.submit("ONE", 50, 1000, 1000)
 	assert_int(table.submit("TWO", 40, 1001, 1000)).is_equal(2)
 	assert_int(table.submit("TOP", 60, 1002, 1000)).is_equal(1)
+
+
+func test_rude_names_are_saved_as_paw() -> void:
+	var table := ScoreTable.new()
+	for word: String in ScoreTable.BLOCKED:
+		assert_int(word.length()).is_equal(3)
+		assert_str(ScoreTable.clean_name(word)).override_failure_message(word).is_equal("PAW")
+	table.submit("fuk", 10, 1)
+	assert_str(table.top(1)[0]["name"]).is_equal("PAW")
+	var old := ScoreTable.from_json('{"version":1,"entries":[{"name":"FUK","score":5,"time":1}]}')
+	assert_str(old.top(1)[0]["name"]).is_equal("PAW") # saved before the filter existed
+	assert_str(ScoreTable.clean_name("TOM")).is_equal("TOM")
