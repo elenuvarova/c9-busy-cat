@@ -69,8 +69,8 @@ func test_a_count_that_trembles_is_not_a_leak_and_a_slow_one_is() -> void:
 	for i in tremble.size():
 		still.append(_sample(maxi(i * 100, 1), 16, tremble[i]))
 		leaking.append(_sample(maxi(i * 100, 1), 16, tremble[i] + i)) # one object lost in 100 runs
-	assert_array(Soak.leaks(Soak.warm_up(still, 3000), Soak.settled(still))).is_empty()
-	assert_array(Soak.leaks(Soak.warm_up(leaking, 3000), Soak.settled(leaking))).is_not_empty()
+	assert_array(Soak.leaks(Soak.warm_up(still, 3000), Soak.settled(still.slice(16)))).is_empty()
+	assert_array(Soak.leaks(Soak.warm_up(leaking, 3000), Soak.settled(leaking.slice(16)))).is_not_empty()
 
 
 func test_hours_mode_samples_often_enough_to_compare_halves() -> void:

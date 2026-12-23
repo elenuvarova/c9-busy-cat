@@ -272,7 +272,7 @@ func _sample() -> void:
 func _finish() -> void:
 	_done = true
 	var warm := warm_up(samples, runs_done)
-	leaks_found = leaks(warm, settled(samples)) if samples.size() > warm.size() else PackedStringArray()
+	leaks_found = leaks(warm, settled(samples.slice(warm.size()))) if samples.size() > warm.size() else PackedStringArray()
 	if leaks_found.is_empty():
 		_write("RESULT clean after %d runs" % runs_done)
 	else:

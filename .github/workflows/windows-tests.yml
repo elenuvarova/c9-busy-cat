@@ -36,9 +36,9 @@ jobs:
         run: '"$GODOT_BIN" --headless --path . --import || true'
       - name: Tests
         run: tools/test.sh
-      - name: Soak, 200 runs
+      - name: Soak, 1000 runs
         run: |
-          "$GODOT_BIN" --headless --path . res://scenes/dev/soak.tscn -- --runs=200 2>&1 | tee soak.txt
+          "$GODOT_BIN" --headless --path . res://scenes/dev/soak.tscn -- --runs=1000 2>&1 | tee soak.txt
           grep -q "RESULT clean" soak.txt
           if grep -q "SCRIPT ERROR" soak.txt; then exit 1; fi
       - name: Monkey, 3 seeds
