@@ -516,13 +516,15 @@ const SCENARIOS = {
 	async press_is_hold(open) {
 		const s = await open({ query: "?hold" }); await sleep(600);
 		await s.press("z"); await s.until((x) => x.screen === "play", 5, "play"); await sleep(2300);
+		let whole = 0; // a bot cat caught under a look cuts it short with a lecture
 		for (let i = 0; i < 3; i++) {
-			await s.press("z", 60);
+			const before = (await s.state()).strikes; await s.press("z", 60);
 			let st = await s.until((x) => x.boss === "look", 2, "he looks"); s.check(!st.boss_held, `look ${i + 1}: one press, the button is up`, st.boss_held);
-			const t0 = Date.now(); await s.until((x) => x.boss !== "look", 3, "and turns back");
-			s.check(Math.abs(Date.now() - t0 - 2000) < 250, "after his full two seconds", Date.now() - t0);
-			await sleep(2100);
+			const t0 = Date.now(); st = await s.until((x) => x.boss !== "look", 3, "and turns back"); const took = Date.now() - t0;
+			if (st.strikes === before) { whole += 1; s.check(Math.abs(took - 2000) < 250, "after his full two seconds", took); }
+			await s.until((x) => x.boss === "away", 5, "he is back at his desk"); await sleep(1700);
 		}
+		s.check(whole > 0, "at least one look nobody was caught in", whole);
 		s.check((await s.state()).cups === 3, "three looks, three cups", (await s.state()).cups);
 		await s.press("z", 60); await sleep(50); await s.press("z", 60); await sleep(150);
 		s.check((await s.state()).fakes >= 1, "two quick presses are a fake", (await s.state()).fakes);
