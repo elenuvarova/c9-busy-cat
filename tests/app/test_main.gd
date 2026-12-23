@@ -571,3 +571,13 @@ func test_closing_the_menu_with_enter_is_not_a_tap() -> void:
 	assert_bool(main.is_operator_menu_open()).is_false()
 	main.tick(DT, true, false) # Enter is still down
 	assert_int(main.run.stats.taps).is_equal(taps)
+
+
+func test_closing_the_menu_with_enter_on_the_title_does_not_join() -> void:
+	_ticks(1.0, false)
+	main.open_operator_menu()
+	main.operator_input(DT, false, Vector2.ZERO, false)
+	main.menu_select(OperatorMenu.Item.CLOSE)
+	main.operator_input(DT, false, Vector2.ZERO, true)
+	main.tick(DT, true, false) # Enter is still down
+	assert_int(main.screen).is_equal(BoothFlow.Screen.ATTRACT)

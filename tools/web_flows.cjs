@@ -164,7 +164,8 @@ const SCENARIOS = {
 		const hang = () => { const real = window.fetch; window.fetch = (url, ...a) => (String(url).endsWith(".pck") ? new Promise(() => {}) : real(url, ...a)); };
 		const s = await open({ init: [[hang]], unready: true });
 		await sleep(10000); const early = await s.page.evaluate(() => document.getElementById("sub").textContent);
-		await sleep(20000); const text = await s.page.evaluate(() => document.getElementById("sub").textContent);
+		// The twenty seconds count from the last byte of the other files, which a busy computer takes its time over.
+		let text = early; for (let i = 0; i < 50 && !text.includes("slow"); i++) { await sleep(1000); text = await s.page.evaluate(() => document.getElementById("sub").textContent); }
 		s.check(!early.includes("slow") && text.includes("The connection is slow"), "after 20 s without a byte the page says so", [early, text]);
 		await s.shot("stalled"); await s.close();
 	},
@@ -595,12 +596,12 @@ const SCENARIOS = {
 			const g = k.getContext("2d", { willReadFrequently: true }), list = []; g.imageSmoothingQuality = "high"; let t0 = null;
 			requestAnimationFrame(function tick(t) { t0 = t0 === null ? t : t0; const s = (t - t0) / 1000; g.drawImage(c, 0, 0, 32, 18); list.push([s, Array.from(g.getImageData(0, 0, 32, 18).data)]); if (s < seconds) requestAnimationFrame(tick); else done(list); });
 		});
-		for (const [label, plan, seconds] of [["party", { cat: "win" }, 25], ["three catches", BOTH, 25]]) {
-			const s = await open({ ...auto, size: "640x360" }); await sleep(600);
+		for (const [label, plan, seconds, more] of [["party", { cat: "win" }, 25], ["three catches", BOTH, 25], ["three catches without the shake", BOTH, 25, { context: { reducedMotion: "reduce" } }]]) {
+			const s = await open({ ...auto, size: "640x360", ...more }); await sleep(600);
 			if (label === "party") s.check(flashes(strobe).worst > GRID.limit, "the meter sees a strobe", flashes(strobe));
 			if (plan.cat) await s.down("m"); if (plan.boss) await s.down("z"); await sleep(120); await s.up("m"); await s.up("z");
 			await s.until((x) => x.screen === "play", 5, "play"); await s.page.evaluate((p) => window.__auto(p), plan);
-			const frames = await s.page.evaluate(film, seconds), r = flashes(frames), bright = Math.max(...frames.flatMap(([, d]) => d.filter((_, i) => i % 4 === 1)));
+			const frames = await s.page.evaluate(film, seconds), r = flashes(frames), bright = frames.reduce((m, [, d]) => d.reduce((n, v, i) => (i % 4 === 1 && v > n ? v : n), m), 0);
 			s.check(frames.length > seconds * 20 && bright > 60, `${label}: ${frames.length} frames were filmed`, bright);
 			s.check(r.worst < GRID.limit, `${label}: at most ${r.worst} of 66 cells flash more than 3 times a second (limit ${GRID.limit}), busiest cell ${r.peak}/s`, r);
 			await s.close();

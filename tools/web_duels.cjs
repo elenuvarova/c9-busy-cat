@@ -65,15 +65,16 @@ class Referee {
 		// ---- taps and FUN
 		if (c.taps > p.taps) {
 			this.expect(!(p.sees && c.sees), "a tap he sees is a catch", "a tap went unseen", c);
-			const fresh = this.streakAt === null, gap = c.elapsed - this.counted;
-			if (fresh) this.streakAt = c.elapsed;
+			// The game takes the tap first and then counts the step's time, so its clocks start at the last frame.
+			const fresh = this.streakAt === null, gap = p.elapsed - this.counted;
+			if (fresh) this.streakAt = p.elapsed;
 			const gain = c.pot - (fresh ? 0 : p.pot);
 			if (gain > 0) {
 				this.expect(fresh || gap >= D.minGap - 0.025, "taps closer than 0.12 s add nothing", `FUN for a tap after ${gap.toFixed(3)} s`, c);
 				this.expect(gain === D.tap * c.mult || gain === D.tap * p.mult, "a tap adds 4 × the multiplier", `+${gain} at ×${c.mult}`, c);
-				this.counted = c.elapsed;
+				this.counted = p.elapsed;
 			} else this.expect(gain === 0 && gap <= D.minGap + slack, "every tap in rhythm counts", `nothing for a tap after ${gap.toFixed(3)} s`, c);
-			this.lastTap = c.elapsed; this.tapInTurn = c.boss === "turn" || c.boss === "look";
+			this.lastTap = p.elapsed; this.tapInTurn = c.boss === "turn" || c.boss === "look";
 		} else if (c.pot > p.pot) this.bad("FUN comes from taps", `pot ${p.pot} to ${c.pot} without one`, c);
 		if (this.streakAt !== null && c.pot > 0) {
 			const age = c.elapsed - this.streakAt, at = (t) => D.tiers.filter(([from]) => t >= from).pop()[1];
