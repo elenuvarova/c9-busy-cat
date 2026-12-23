@@ -53,3 +53,7 @@ Every fact the ontwrpn.com case says about Busy Cat, with its source. Busy Cat i
 ## Re-check 13 Dec 2026, evening
 
 At `b05386e`: 65 commits from 8 to 13 Dec, all with Claude as co-author; 260 test cases, 0 failures (the speech-bubble geometry and typography tests added in `b05386e`); live build `b05386e`. The boss's speech bubble is drawn in code over his head with its tail on it (`Office.bubble_box`); the case shows it (`bc-bubble.webp`). Claims 10 and 11 above now read 65 commits and 260 tests on the site.
+
+## Re-check 23 Dec 2026
+
+The table above and the case on the site are true as of 13 Dec. Since then: @COMMITS@ commits from 8 to 23 Dec, all with Claude as co-author; @TESTS@ test cases, 0 failures; the 1:00 day keeps its 1650 FUN and 56 %, and the other day lengths now have their own quota (`docs/design.md`). "How it differs from Moo" and the README line about the shared shell have moved: search for the words, not the line numbers of E2 and E14. Claims 10, 11 and 17 need the new numbers if the case is updated.

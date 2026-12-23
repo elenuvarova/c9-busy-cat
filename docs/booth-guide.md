@@ -5,7 +5,7 @@ One page for whoever runs the booth.
 ## Start
 
 1. Plug in the keyboard or the two gamepads, then start Busy Cat (macOS: `Busy Cat.app` from `BusyCat.zip`; Windows: `BusyCat.exe`). It opens full screen on the attract screen. To get a window instead, turn off Fullscreen in the operator menu.
-2. Two buttons, each under its character. **Left = the boss** (Z, A, Left arrow, Shift, or the first gamepad). **Right = the cat** (M, L, Right arrow, Enter, Space, or the second gamepad). **Gamepads:** any button works. The first pad plugged in is the boss, the second the cat, and a pad that drops out and comes back keeps its side. With only one pad two people share it: the left hand (D-pad, L1, L2) is the boss, the right hand (A B X Y, R1, R2, Start) the cat. Going from two pads to one for good: restart the game. On a touch screen or with a mouse, the left half of the screen is the boss and the right half the cat.
+2. Two buttons, each under its character. **Left = the boss** (Z, A, Left arrow, or the first gamepad). **Right = the cat** (M, L, Right arrow, Enter, Space, or the second gamepad). **Gamepads:** every button works except the stick clicks and the logo button. The first pad plugged in is the boss, the second the cat, and a pad that drops out and comes back keeps its side. With only one pad two people share it: the left hand (D-pad, L1, L2, Back) is the boss, the right hand (A B X Y, R1, R2, Start) the cat. Going from two pads to one for good, or a side gone dead after a pad's cable was plugged in: restart the game. On a touch screen or with a mouse, the left half of the screen is the boss and the right half the cat.
 3. Press your side to play it. The other side has 3 seconds to join; after that a bot plays it. Pressing the bot's button during the day takes that side over.
 4. A workday lasts 1:00 (the operator can change it). After it: the timesheet, then the winner signs today's board (a person only, never a bot), then the board, then back to attract. Nothing needs resetting between players.
 
@@ -13,7 +13,7 @@ One page for whoever runs the booth.
 
 **Two boards.** *Cats of the day*: the five best FUN scores of cats who clocked out over the quota. *Boss of the day*: one line, the fastest firing (three warnings), shown as the time of day the cat was fired. A boss who wins because the cat missed the quota does not go on the board.
 
-If nobody touches either button for 20 seconds during a two-player day, the day ends and the booth returns to attract by itself. Against a bot the bot keeps playing, so a day someone walked away from plays out to 18:00 (a minute at most); the timesheet and the board then pass by themselves and the booth is back on attract. A bot's win is never signed.
+If nobody touches either button for 20 seconds during a two-player day, the day ends and the booth returns to attract by itself. Against a bot the bot keeps playing, so a day someone walked away from plays out to 18:00 (a minute at most); the timesheet and the board then pass by themselves and the booth is back on attract. If the person who left had won, the name screen saves AAA after 15 seconds first. A bot's win is never signed.
 
 The attract screen repeats: the title for 7 seconds, a demo day for 8 (the cat parties, gets caught once, and parties again, with a caption of what is happening), and today's boards for 5 (only with one monitor and once someone has signed today).
 
@@ -21,12 +21,12 @@ The attract screen repeats: the title for 7 seconds, a demo day for 8 (the cat p
 
 ## Operator menu
 
-Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and right change, Enter or Space selects, Esc closes. Changes are saved at once to `booth.cfg` and survive restarts. A menu left alone closes by itself after a minute. Its last line names the build.
+Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and right change, Enter or Space selects, Esc closes. Changes are saved at once to `booth.cfg` and survive restarts. A menu left alone closes by itself after a minute. The line above the key help names the build.
 
 | Setting | What it does |
 |---|---|
 | Boss button | "hold" (default), or "press = hold": one press holds the boss's button until the look is over, a second press lets go early, for players who cannot hold a button. Works on the name screen too, one press to spin and one to set. |
-| Workday | 0:45, 1:00 (default), 1:15 or 1:30, from the next day on. Shorter days move a long queue faster. The FUN quota and the boss's coffee follow the length, so the duel stays as even. |
+| Workday | 0:45, 1:00 (default), 1:15 or 1:30, from the next day on. Shorter days move a long queue faster. The FUN quota and the boss's coffee follow the length, so the duel stays as even. The board compares plain FUN, so after a change of length reset the boards, or cats of the shorter day will hardly get on. |
 | Volume | 0–100 % in steps of 10 (default 80 %). The attract demo is always silent; sound starts with a real day. |
 | Music | on (default) or off. Effects stay on. |
 | Screen shake | on (default) or off. Only a catch shakes the room, by 2 pixels at most. |
@@ -56,4 +56,4 @@ Deleting `booth.cfg` restores the default settings. Every save keeps the one bef
 - **A button does nothing on a screen:** let go of it for half a second. Screens ignore a button that is still held from the screen before.
 - **A button does nothing at all:** a key or gamepad button held down for 8 seconds is ignored until it is let go. Look for a pad lying on its face or something resting on the keyboard.
 - **Wrong monitor:** operator menu → Display.
-- **Game frozen or closed:** start it again. The boards are saved after every name.
+- **Game frozen or closed:** close the old window first (two copies overwrite each other's boards), then start it again. The boards are saved after every name.

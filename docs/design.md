@@ -1,6 +1,6 @@
 # Busy Cat: game design
 
-The rules of the game. All numbers are starting values in `data/tuning.tres` and change without touching code. The build plan is `docs/plan.md`.
+The rules of the game. All numbers are in `scripts/core/tuning.gd`; `data/tuning.tres` can override any of them without touching code. The build plan is `docs/plan.md`.
 
 ## One sentence, one frame
 
@@ -17,9 +17,9 @@ A duel at the office, two buttons, two players. The bulldog boss stands with his
   BOSS: hold Z / left half              CAT: tap M / right half
 ```
 
-Each button sits under its character: **the boss on the left** (Z, A, ←, Shift, the first gamepad, the left half of the screen) and **the cat on the right** (M, L, →, Enter, Space, the second gamepad, the right half). Two people can share a single gamepad: the left hand (D-pad, L1, L2) is the boss, the right hand (A B X Y, R1, R2) the cat.
+Each button sits under its character: **the boss on the left** (Z, A, ←, the first gamepad, the left half of the screen) and **the cat on the right** (M, L, →, Enter, Space, the second gamepad, the right half). Two people can share a single gamepad: the left hand (D-pad, L1, L2) is the boss, the right hand (A B X Y, R1, R2) the cat.
 
-**Winning.** The boss wins if he catches the cat three times (fired), or if at 18:00 the cat has less FUN than the quota (1650: "Model employee. HR is concerned."). The cat wins by reaching 18:00 with the quota.
+**Winning.** The boss wins if he catches the cat three times (fired), or if at 18:00 the cat has less FUN than the quota (1650). The cat wins by reaching 18:00 with the quota.
 
 **Other day lengths.** The operator can make the day 0:45 to 1:30. The quota and the coffee follow it, so the duel stays even; a change starts with the next day.
 
@@ -43,7 +43,7 @@ Each button sits under its character: **the boss on the left** (Z, A, ←, Shift
 | from 3.5 s | ×3 | headphones and chips | `×3 IN THE ZONE` |
 | from 6.0 s | ×5 | disco ball | `×5 PARTY!` |
 
-- **A tap while the boss sees is a catch.** The pot is lost. Holding the cat's button down is one tap: no FUN and no risk.
+- **A tap while the boss sees is a catch.** The pot is lost. Holding the cat's button down is one tap: 4 FUN, then nothing.
 - **Close call.** If the cat's last tap before a bank came during the boss's turn, the bank gets up to +50 %, more the later the tap. In the last 0.25 s: `PHEW! 0.08 s`.
 
 ## The boss: hold to look
@@ -57,7 +57,7 @@ One reading rule: **ear and "?" mean "maybe"; turning shoulders mean "for sure"*
 
 ## Caught
 
-Freeze frame 0.8 s, `CAUGHT! −340 FUN`, a warning stamp, a 2-second lecture. The cat's button does nothing meanwhile, and the clock keeps running.
+Freeze frame 0.8 s, `CAUGHT! pot lost: 340`, a warning stamp, a 2-second lecture. The cat's button does nothing meanwhile, and the clock keeps running.
 
 - Warnings: `VERBAL WARNING` → `WRITTEN WARNING` → `FIRED`.
 - The line depends on what he caught: ×1 `Is that a phone?`, ×2 `Is that a joystick?`, ×3 `Are those MY snacks?`, ×5 `Is that… a disco ball?`
@@ -67,7 +67,7 @@ Freeze frame 0.8 s, `CAUGHT! −340 FUN`, a warning stamp, a 2-second lecture. T
 - On the title, each side is drawn above its own button. Press yours to play it. The other side has 3 s to press; then a bot takes it. Pressing the bot's button at any time takes that side over.
 - Playing the boss against a cat bot is a mode neither Quack nor Moo has.
 - After 20 s with neither button pressed the run ends quietly.
-- `--demo` is bot against bot, for the attract screen.
+- The attract screen plays a scripted day. `--demo` is bot against bot, for soak runs and filming.
 
 ## Result: the timesheet
 
@@ -83,7 +83,7 @@ The headline names the winner (`CAT WINS - quota reached`, `BOSS WINS - the cat 
 | 1.3 × quota | `Vice President of Naps` |
 | 1.6 × quota | `PROMOTED to Chief Fun Officer` |
 
-A day with no warnings adds `Spotless record +10 %`.
+A day with no warnings adds 10 % of the score (`Spotless record +276`).
 
 ## Balance
 
@@ -95,9 +95,9 @@ Elena's other entry, Moo, is one player hiding from a computer: hold the button 
 
 ## Small gags (each is one line in the art list and can be cut)
 
-- **"Working" poses,** a random one after every bank: types furiously into an empty document; phone to the ear, nodding; shuffles papers; drinks from a `WORLD'S OKAYEST EMPLOYEE` mug.
-- **Boss lines** when he looked and saw nothing: `Hm.` `Good.` `Synergy.` `Circle back.` `Per my last email.`
-- **The boss's whiteboard** changes every hour: `Q4 ↑`, `SYNERGY`, `LUNCH?`.
+- **"Working" poses,** a random one after every bank: types furiously into an empty document; phone to the ear, nodding; shuffles papers; drinks from a `WORLD'S OKAYEST EMPLOYEE` mug; studies a chart of fish sales; sleeps with painted-on eyes.
+- **Boss lines** when he looked and saw nothing: `Hm.` `Good.` `Synergy.` `Circle back.` `Per my last email.` `Let's take this offline.`
+- **The boss's whiteboard** changes every hour: `Q4 UP`, `SYNERGY`, `LUNCH?`.
 
 ## Checked against cheese strategies
 
@@ -115,4 +115,4 @@ The freeze-when-watched rule is the playground game Red Light, Green Light (Gran
 
 ## Booth screens
 
-`TITLE → JOIN → PLAY → TIMESHEET → (rematch)`. The booth shell from Quack (name entry, board, second monitor, operator menu) is adapted in stage 2: the winner signs the board with their own button; the board lists the best cats of the day by FUN and, on its own line, the "boss of the day" (fastest firing). For people who cannot hold a button: with "press = hold" in the operator menu (or `?hold` in the web address) one press holds the boss's button until the look is over. There is no such help for the cat: a held button is one tap.
+`ATTRACT → JOIN → PLAY → TIMESHEET → NAME (the winner, if a person) → BOARD → ATTRACT`. The booth shell (name entry, board, second monitor, operator menu) comes from Quack: the winner signs the board with their own button; the board lists the best cats of the day by FUN and, on its own line, the "boss of the day" (fastest firing). For people who cannot hold a button: with "press = hold" in the operator menu (or `?hold` in the web address) one press holds the boss's button until the look is over. There is no such help for the cat: a held button is one tap.

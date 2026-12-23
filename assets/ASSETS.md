@@ -2,7 +2,7 @@
 
 Code in this repository is MIT-licensed (see `/LICENSE`). Art and audio in `assets/` are listed here with their source and licence.
 
-Some sprites start as sketches generated with PixelLab and are redrawn by hand. PixelLab's terms allow distributing outputs but forbid using them to train AI models.
+The sprites are PixelLab output; two are painted by a script onto PixelLab frames, as noted below. PixelLab's terms allow distributing outputs but forbid using them to train AI models.
 
 | File | Source | Licence |
 |---|---|---|
@@ -27,7 +27,7 @@ Some sprites start as sketches generated with PixelLab and are redrawn by hand. 
 | `assets/sprites/confetti.png` | PixelLab `create_image_pro` (16×16), 4 of 64 candidates of one paper piece at different tilts, used as tumble frames and tinted per piece | same |
 | `assets/sprites/poof.png` | PixelLab `create_image_pro` (64×64, 1 of 16 candidates); the second frame is the same puff with a pixel dissolve | same |
 | `assets/sprites/hud_warning.png`, `hud_quota.png` | PixelLab `create_image_pro` (16×16, 1 of 64 candidates each, style from `room.png`), cropped to 10×10 and 10×12 | same |
-| `assets/sprites/bubble.png`, `note.png`, `stamp.png` | PixelLab `create_image_pro` (32×32 or 32×16, 1 of 64 candidates each), cropped; drawn as nine-slice frames that stretch round the text | same |
+| `assets/sprites/bubble.png`, `note.png`, `stamp.png` | PixelLab `create_image_pro` (32×32 or 32×16, 1 of 64 candidates each), cropped; `note.png` and `stamp.png` are drawn as nine-slice frames that stretch round the text; the speech bubble is now drawn in code and `bubble.png` is not shown | same |
 | `assets/sprites/timesheet.png` | PixelLab `create_image_pro` (32×32, 1 of 64 candidates), cropped to 21×24; its printed rules were wiped so the game draws one line per row of text; a nine-slice frame | same |
 | `assets/sprites/desk.png` | PixelLab `create_image_pro`, 1 of 4 candidates | same |
 | `assets/sprites/room.png` | PixelLab `create_image_pro`, 320×180, the round 8 scene as reference | same |

@@ -2,7 +2,7 @@
 
 Everything the Devpost form asks for, ready to paste. Hackathon: Cloud9 × JetBrains "Sky's The Limit" 2026, **Category 3: Event Mini Game**. Deadline: 12 Jan 2027, 11:00 PST (20:00 CET), as recorded in Quack's `docs/devpost.md` on 11 Dec 2026; re-read the rules before submitting.
 
-Numbers below were taken from the repository on 12 Dec 2026. Re-check them on the day you submit (checklist at the end).
+Numbers below were taken from the repository on 23 Dec 2026. Re-check them on the day you submit (checklist at the end).
 
 | Devpost asks for | Where it is |
 |---|---|
@@ -35,19 +35,19 @@ Every office has someone who looks busiest exactly when the boss walks past. We 
 
 ## What it does
 
-- **Cat: tap to party.** Every tap fills the pot of FUN. Keep the streak going and the party grows: x2 GAMING, x3 IN THE ZONE, x5 PARTY with a disco ball.
+- **Cat: tap to party.** Every tap fills the pot of FUN. Keep the streak going and the party grows: ×2 GAMING, ×3 IN THE ZONE, ×5 PARTY with a disco ball.
 - **Boss: hold to turn round.** Holding the button turns the bulldog; a short press is a fake. Turning takes long enough to be seen, so a sharp cat can always stop in time and slip into a "working" pose: typing furiously, studying fish sales, asleep with painted-on eyes.
 - **Caught partying** costs the pot and a warning: verbal, written, then fired.
-- **A working day in 60 seconds.** At 18:00 the cat wins if it reached the FUN quota; otherwise HR is concerned and the boss wins. A timesheet names the winner, the closest call and a job title ("Vice President of Naps").
+- **A working day in 60 seconds.** At 18:00 the cat wins if it reached the FUN quota; otherwise the boss wins. A timesheet names the winner, the closest call and a job title ("Vice President of Naps").
 - **Alone? A bot plays the other side.** Bots react only to what a person could see.
-- **Made for a booth.** The winner signs today's board with three letters, using the same button. "Cats of the day" and "Boss of the day" (fastest firing) live in a local file and work with Wi-Fi off; with a second monitor plugged in, the board opens on it by itself. An operator menu behind a two-second Esc hold covers volume, run length, a press-to-hold mode for players who cannot hold a button, and score reset.
+- **Made for a booth.** The winner signs today's board with three letters, using the same button. "Cats of the day" and "Boss of the day" (fastest firing) live in local files and work with Wi-Fi off; with a second monitor plugged in, the board opens on it by itself. An operator menu behind a two-second Esc hold covers volume, run length, a press-to-hold mode for players who cannot hold a button, and score reset.
 - **Plays in a browser too**, on a phone as well: each half of the screen is one player's button.
 
 ## How we built it
 
 Godot 4.7 and GDScript in **JetBrains Rider**, with **JetBrains Air** running Claude as the agent.
 
-The whole duel is one plain class, `Run.step(dt, cat_down, boss_down)`, with no scene nodes; scenes only draw its state. The same class is driven by players, by 246 automated tests, by the bots, by a balance table that plays bots against each other, and by a soak harness that plays 1000 full booth cycles in a row.
+The whole duel is one plain class, `Run.step(dt, cat_down, boss_down)`, with no scene nodes; scenes only draw its state. The same class is driven by players, by the automated tests, by the bots, by a balance table that plays bots against each other, and by a soak harness that plays 1000 full booth cycles in a row.
 
 Elena made the product decisions: the duel itself, the cast (a lanky black cat and a bulldog in braces), which art was final, the 1940s poster type. The agent wrote the code, the tests and the tools, and generated the pixel art and sound with PixelLab. Every asset is listed in `assets/ASSETS.md`; `AI_SHOWCASE.md` logs who did and decided what.
 
@@ -62,8 +62,8 @@ The booth plumbing (screen flow, offline scoreboard, second monitor, operator me
 ## Accomplishments that we're proud of
 
 - A complete booth loop, from attract screen through the duel, timesheet, name and board, and back, with no reset between players.
-- 257 automated tests, all green; 1000 booth cycles in a row with no leaked nodes; every mode played in the browser build by a script, in Chrome's and Safari's engines.
-- The game reads at 320×180 and scales by whole pixels to any screen; checked at 13 screen sizes.
+- @TESTS@ automated tests, all green; 1000 booth cycles in a row with no leaked nodes; every mode played in the browser build by a script, in Chrome's and Safari's engines, with a referee program that compares every frame of a duel with the written rules.
+- The game reads at 320×180 and scales by whole pixels on desktop and booth screens and fills the screen on phones; checked at 13 screen sizes.
 
 ## What we learned
 
@@ -77,9 +77,10 @@ With an agent writing the code, the scarce resource is decisions. A written plan
 
 ### Open issues the text above must keep honest
 
-True on 12 Dec 2026. Update "Challenges" and "What's next" if any is resolved before you submit.
+True on 23 Dec 2026. Update "Challenges" and "What's next" if any is resolved before you submit.
 
-- The playtest with people is planned for 13 Dec; until then the balance comes from bots only.
+- No playtest with people is recorded; the balance comes from bots only.
+- Real gamepads have not been tried; the rules for them are covered by tests and by virtual pads.
 - The second-monitor board has not been seen on real hardware.
 - Touch was checked in emulated phone browsers only (Chromium, and WebKit as an iPhone and an iPad).
 - The video is a first cut without sound (headless recording captures no audio).
@@ -101,20 +102,20 @@ godot, gdscript, jetbrains-rider, jetbrains-air, claude, pixellab, higgsfield, g
 ```markdown
 The category asks for a booth game that is fast, instantly understood, and survives a day of strangers. We designed for two strangers who meet at the booth.
 
-**Instantly understood.** Two buttons, each under its character: the cat taps, the boss holds. The title screen says it in six words per side, and the attract screen shows bots playing both sides. Anyone alone plays against a bot.
+**Instantly understood.** Two buttons, each under its character: the cat taps, the boss holds. The title screen says it in six words per side, and the attract screen plays a scripted demo of both sides. Anyone alone plays against a bot.
 
 **Fast.** A working day is 60 seconds. The timesheet and board are short, and a quiet name screen saves itself after fifteen seconds, so the next pair is never kept waiting.
 
 **Fair.** The boss's look always follows a visible turn of at least 0.6 s, enforced by a brute-force test. The cat's tell is the bulldog's ear and a "?" before he turns, shown as a pose, not only a colour or a sound.
 
-**Booth-ready.** Every day gets a fresh game object; a soak harness plays 1000 booth cycles and checks node and object counts stay flat. The scoreboard is a local file written atomically, so it works offline. A second monitor shows today's boards. An operator menu behind a two-second Esc hold covers volume, run length and accessibility.
+**Booth-ready.** Every day gets a fresh game object; a soak harness plays 1000 booth cycles and checks node and object counts stay flat. The boards are local files, saved so that one whole copy is always on the disk, so they work offline. A second monitor shows today's boards. An operator menu behind a two-second Esc hold covers volume, run length and accessibility.
 ```
 
 ## JetBrains tools
 
 ```markdown
 - **JetBrains Rider**: the IDE for the whole project: Godot project and GDScript editing, running and debugging, version control. The `.idea` folder is committed.
-- **JetBrains Air, with Claude as the agent, inside Rider**: the builder. From a written, dated plan it wrote the duel core test-first, the bots and the balance table, the booth screens, the web loading screen and the publishing scripts, and generated the pixel art and sound in PixelLab, which Elena reviewed. `AI_SHOWCASE.md` logs every task, what was kept, what was rejected and who decided.
+- **JetBrains Air, with Claude as the agent, inside Rider**: the builder. From a written, dated plan it wrote the duel core test-first, the bots and the balance table, the booth screens, the web loading screen and the publishing scripts, and generated the sound and the pixel art in PixelLab; Elena reviewed the art. `AI_SHOWCASE.md` logs every task, what was kept, what was rejected and who decided.
 ```
 
 ## Bonus: Best AI-Powered Workflow Story
@@ -123,13 +124,13 @@ Link to paste: `https://github.com/elenuvarova/c9-busy-cat/blob/main/AI_SHOWCASE
 
 ## Gallery
 
-Upload in this order. All are real frames from seeded bot runs of the web build, 1920×1080.
+Upload in this order. All are real frames of the web build, 1920×1080: the game frames from seeded bot runs, the board with sample names.
 
 | File | Caption |
 |---|---|
 | `img/devpost/1-title.png` | Two buttons: the boss holds to look, the cat taps to party. |
 | `img/devpost/2-boss-looks.png` | He turned. Stop! |
-| `img/devpost/3-party.png` | x5 PARTY: the streak brings out the disco ball. |
+| `img/devpost/3-party.png` | ×5 PARTY: the streak brings out the disco ball. |
 | `img/devpost/4-caught.png` | Caught: "Is that a joystick?" Verbal warning. |
 | `img/devpost/5-boss-wins.png` | 18:00, FUN under quota: "Model employee. HR is concerned." |
 | `img/devpost/6-cat-wins.png` | Quota reached: Vice President of Naps. |
@@ -164,7 +165,7 @@ Each step is Elena's; none of them has been done.
 2. Merge `proto/greybox` into `main`.
 3. Make the GitHub repository public; check the About panel shows "MIT license", set the website to https://busycat.ontwrpn.com.
 4. Build with `tools/export.sh`, tag `v1.0`, attach the macOS and Windows builds to a GitHub Release.
-5. Remove `noindex` from busycat.ontwrpn.com (in the `busycat-web` repo) and republish with `tools/publish_web.sh`.
+5. Remove `noindex` from `web/shell.src.html` here and from `nginx.conf` in the `busycat-web` repo, then republish with `tools/publish_web.sh`.
 6. Upload the final video to YouTube as Public with the text above.
 7. On Devpost: create the project, choose Category 3, opt into the Best AI-Powered Workflow Story bonus, paste each section, upload the gallery, add the YouTube link, submit by 11 Jan.
 8. Open every link from a private browser window.

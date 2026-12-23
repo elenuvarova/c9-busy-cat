@@ -8,6 +8,8 @@
 > - Stage 2 (14–16 Dec): the Quack shell as planned, but the winner signs the board with their own button, and the board adds a "boss of the day" line. The boss bot replaces the old boss schedule; the five scripted moves (glance, fake, step out, double take, stare) are gone because the boss player makes them.
 > - Stage 3 (art): the boss no longer leaves the room; the art list drops the door poses and adds an ear twitch, a fake (sneeze or yawn) and coffee cups.
 
+> **Status, 23 December 2026.** Stages 0–5 are built; the unticked boxes below were not kept up. The two-button booth shell, art, music and 17 effects are in; ambience, keys, phone, door, lunch bell and trombone were never made. What stands today is in `docs/design.md`, `docs/booth-guide.md` and `docs/qa-2026-12-23.md`.
+
 **Goal:** a funny one-button booth mini-game: a cat slacks off at work while the boss has his back turned. Full loop "attract → play → result → name → board", works without Wi-Fi, web build for the judges.
 
 **Architecture:** as in Quack. The whole game is computed in plain classes with no nodes (`scripts/core/`, one method `Run.step(dt, held)`); scenes only draw the state. The same core serves the player, the tests, the attract bot and the soak run. The booth shell (leaderboard, name entry, operator menu, second monitor, web) is copied from `c9-quack` and adapted to one button.
