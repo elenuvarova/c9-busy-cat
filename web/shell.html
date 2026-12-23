@@ -202,6 +202,8 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		})();
 		return;
 	}
+	// The page's own script file is loaded before this one: without it there is no engine to ask.
+	if (typeof Engine === "undefined") { fail(new Error("index.js did not arrive")); return; }
 	const engine = new Engine(GODOT_CONFIG);
 	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
 	if (missing.length !== 0) {
@@ -211,8 +213,19 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	// The engine loses some download errors: startGame() never settles when index.wasm does not
 	// arrive or any file breaks off half-way. They still surface as unhandled rejections.
 	addEventListener("unhandledrejection", (e) => { if (!started) fail(e.reason); });
+	// A connection that stays open but sends nothing raises no error at all.
+	const STALL_MS = 20000, quiet = sub.textContent;
+	let moved = performance.now(), got = 0;
+	const stalled = setInterval(() => {
+		if (started || failed) return clearInterval(stalled);
+		if (performance.now() - moved > STALL_MS) sub.textContent = "The connection is slow. Wait, or reload the\u00a0page.";
+	}, 1000);
 	engine.startGame({
 		onProgress: function (current, total) {
+			if (current !== got) {
+				got = current; moved = performance.now();
+				if (!failed) sub.textContent = quiet;
+			}
 			if (current > 0 && total > 0) progress(current / total);
 		},
 	}).then(() => { started = true; done(); }, (err) => fail(err));
