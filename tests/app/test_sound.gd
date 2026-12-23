@@ -47,3 +47,27 @@ func test_music_off_in_the_menu_keeps_it_silent() -> void:
 func test_volume_zero_mutes_and_full_is_unchanged() -> void:
 	assert_float(Sound.volume_db(0.0)).is_less(-60.0)
 	assert_float(Sound.volume_db(1.0)).is_equal_approx(0.0, 0.001)
+
+
+func test_the_loudest_moment_does_not_overload_the_speakers() -> void:
+	# The ×5 party with everything a catch or a win can set off at once.
+	var s := _sound()
+	var second := _sound() # a second one must not stack another limiter
+	var limiters := range(AudioServer.get_bus_effect_count(0)).filter(func(i: int) -> bool:
+		return AudioServer.get_bus_effect(0, i) is AudioEffectHardLimiter)
+	assert_int(limiters.size()).is_equal(1)
+	second.volume = 1.0
+	var capture := AudioEffectCapture.new()
+	capture.buffer_length = 1.0
+	AudioServer.add_bus_effect(0, capture)
+	s.music(true)
+	s.mix(true, 3)
+	for sfx: StringName in [&"tap", &"tier_up", &"quota", &"look", &"scratch", &"stamp", &"grumble", &"win"]:
+		s.play(sfx)
+	await get_tree().create_timer(0.6).timeout
+	var peak := 0.0
+	for frame in capture.get_buffer(capture.get_frames_available()):
+		peak = maxf(peak, maxf(absf(frame.x), absf(frame.y)))
+	AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
+	assert_float(peak).is_greater(0.1) # it was heard
+	assert_float(peak).is_less_equal(1.0)

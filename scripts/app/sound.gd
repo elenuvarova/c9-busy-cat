@@ -33,11 +33,22 @@ var volume := 1.0:
 		AudioServer.set_bus_volume_db(0, volume_db(volume))
 ## Names played, newest last; tests read it.
 var played: Array[StringName] = []
+var _want_music := false
+## Set from the operator menu. Turned back on during a day, the day gets its
+## music back.
 var music_enabled := true:
 	set(value):
+		var was := music_enabled
 		music_enabled = value
-		if not value:
-			music(false)
+		if value != was:
+			music(_want_music)
+## True while the operator menu is open: the music holds where it is.
+var hushed := false:
+	set(value):
+		hushed = value
+		for p: AudioStreamPlayer in [_full, _muffled]:
+			if p != null:
+				p.stream_paused = value
 
 
 static func volume_db(v: float) -> float:
@@ -45,6 +56,7 @@ static func volume_db(v: float) -> float:
 
 
 func _ready() -> void:
+	_limit_master()
 	for i in POOL:
 		var p := AudioStreamPlayer.new()
 		p.volume_db = SFX_DB
@@ -56,6 +68,19 @@ func _ready() -> void:
 			_stream(StringName(f.get_slice(".", 0)))
 	_full = _music_player(MUSIC_FULL)
 	_muffled = _music_player(MUSIC_MUFFLED)
+
+
+## Without it the ×5 party with a catch on top crackles on loud speakers.
+## Effects do not run in the browser build: web/shell.src.html rounds the peaks
+## off there.
+static func _limit_master() -> void:
+	var bus := AudioServer.get_bus_index(&"Master")
+	for i in AudioServer.get_bus_effect_count(bus):
+		if AudioServer.get_bus_effect(bus, i) is AudioEffectHardLimiter:
+			return
+	var limiter := AudioEffectHardLimiter.new()
+	limiter.ceiling_db = -1.0
+	AudioServer.add_bus_effect(bus, limiter)
 
 
 func _music_player(path: String) -> AudioStreamPlayer:
@@ -89,6 +114,7 @@ func play(sfx: StringName, pitch := 1.0) -> void:
 func music(on: bool) -> void:
 	if _full == null:
 		return
+	_want_music = on
 	if not on or not music_enabled:
 		_full.stop()
 		_muffled.stop()
@@ -101,10 +127,11 @@ func music(on: bool) -> void:
 	if _full.stream != null and _muffled.stream != null:
 		_full.play()
 		_muffled.play()
+		hushed = hushed # music started under the menu waits for it to close
 
 
 func music_playing() -> bool:
-	return _full != null and _full.playing
+	return _full != null and _full.playing and not _full.stream_paused
 
 
 ## Which mix is heard: the full one while the cat plays (louder per tier),
