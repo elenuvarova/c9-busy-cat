@@ -9,6 +9,8 @@ extends Node2D
 
 const TUNING_PATH := "res://data/tuning.tres"
 const DEMO_SCORE_TIME := 3.0
+## "DEMO – press to play": under the HUD strip, so the cups and the quota bar stay in view.
+const DEMO_STRIP := Rect2(96, Hud.HEIGHT + 2, 128, 14)
 ## Seconds Esc must be held to open the operator menu.
 const OPERATOR_HOLD := 2.0
 ## Seconds without a change of input before a forgotten operator menu closes
@@ -713,8 +715,7 @@ func _draw_demo() -> void:
 	if run == null:
 		return
 	var blink := int(flow.screen_time * 2.0) % 2 == 0
-	# Under the HUD strip (12 px), so the cups and the quota bar stay in view.
-	SpriteBook.draw_frame(_overlay, &"note", Rect2(96, Hud.HEIGHT + 2, 128, 14))
+	SpriteBook.draw_frame(_overlay, &"note", DEMO_STRIP)
 	Style.text(_overlay, Vector2(0, Hud.HEIGHT + 12), "DEMO – press to play" if blink else "DEMO", Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	var line := DemoScript.caption(run.boss.phase, run.pot.mult())
 	var w := Style.text_width(line) + 14

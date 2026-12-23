@@ -237,3 +237,37 @@ func test_a_newcomer_under_a_look_reads_stop_even_after_the_tutorial() -> void:
 	assert_bool(office.shows_stop()).is_false()
 	run.spare_newcomer()
 	assert_bool(office.shows_stop()).is_true()
+
+
+func test_the_whiteboard_word_is_in_the_middle_of_the_board() -> void:
+	var line := Office.board_line()
+	assert_float(line.get_center().x).is_equal(Office.BOARD.get_center().x)
+
+
+## "+112" rises for as long as it shows; it must not climb onto the caption above it.
+func test_the_floating_number_never_covers_the_caption() -> void:
+	var caption := Office.note_box(Office.CAPTION_AT, 100.0)
+	run.banked.emit(112, 0, -1.0)
+	while office._float_left > 0.0:
+		assert_bool(Office.note_box(office.float_at(), 30.0).intersects(caption)).is_false()
+		office._process(0.1)
+	run.freeze_left = tuning.catch_freeze
+	run.caught.emit(40, 1)
+	while office._float_left > 0.0:
+		assert_bool(Office.note_box(office.float_at(), 60.0).intersects(caption)).is_false()
+		run.freeze_left = maxf(run.freeze_left - 0.1, 0.0)
+		office._process(0.1)
+
+
+## The demo is where a passer-by first meets the boss's button.
+func test_the_hold_hint_is_clear_of_the_demo_strip_and_the_bubbles() -> void:
+	var hint := Office.note_box(Office.HOLD_AT, Style.title_width("HOLD = LOOK"))
+	assert_bool(hint.intersects(preload("res://scripts/app/main.gd").DEMO_STRIP)).is_false()
+	assert_bool(hint.intersects(Office.bubble_box(Office.BOSS_AT + Office.HEAD + Office.MOUTH, Style.text_width("?")))).is_false()
+
+
+func test_the_boss_does_not_stare_at_the_chair_of_a_cat_who_has_left() -> void:
+	run.boss.phase = BossMove.Phase.LOOK
+	assert_bool(office.shows_sight()).is_true()
+	run._finish(&"fired")
+	assert_bool(office.shows_sight()).is_false()

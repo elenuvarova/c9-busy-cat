@@ -15,7 +15,7 @@ func after_test() -> void:
 func _keys(action: StringName) -> Array:
 	var out: Array = []
 	for e in InputMap.action_get_events(action):
-		if e is InputEventKey:
+		if e is InputEventKey and e.physical_keycode != KEY_NONE:
 			out.append(e.physical_keycode)
 	return out
 
@@ -53,6 +53,38 @@ func _key(code: Key, pressed: bool) -> InputEventKey:
 	e.keycode = code
 	e.pressed = pressed
 	return e
+
+
+## The key in this place that has this letter on it.
+func _marked(place: Key, letter: Key, pressed: bool) -> InputEventKey:
+	var e := _key(place, pressed)
+	e.keycode = letter
+	return e
+
+
+## The hints say "press Z" and "press M". On a Belgian or French keyboard those letters lie where a
+## US one has W and the semicolon, on a German one Z lies at Y: the marked key has to work too.
+func test_the_letters_in_the_hints_work_on_other_keyboards() -> void:
+	for k in [[KEY_W, KEY_Z, &"boss"], [KEY_Q, KEY_A, &"boss"], [KEY_SEMICOLON, KEY_M, &"cat"], [KEY_Y, KEY_Z, &"boss"]]:
+		var other: StringName = &"cat" if k[2] == &"boss" else &"boss"
+		_send(_marked(k[0], k[1], true))
+		assert_bool(Controls.held(k[2], 1000)).is_true()
+		assert_bool(Controls.held(other, 1000)).is_false()
+		await _two_frames()
+		assert_bool(Controls.held(k[2], 1000 + Controls.STUCK_MSEC)).is_false() # a bag on that key
+		_send(_marked(k[0], k[1], false))
+		await _two_frames()
+		assert_bool(Controls.held(k[2], 20000)).is_false()
+
+
+## The places stay as they were, whatever is printed on them.
+func test_the_places_under_the_hands_work_on_other_keyboards() -> void:
+	for k in [[KEY_Z, KEY_W, &"boss"], [KEY_A, KEY_Q, &"boss"], [KEY_M, KEY_COMMA, &"cat"]]:
+		_send(_marked(k[0], k[1], true))
+		assert_bool(Controls.held(k[2], 1000)).is_true()
+		_send(_marked(k[0], k[1], false))
+		await _two_frames()
+		Controls.held(k[2], 1100)
 
 
 ## Which sides a pad's button plays.

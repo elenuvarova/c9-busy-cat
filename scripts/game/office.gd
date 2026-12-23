@@ -24,6 +24,10 @@ const BALL := Vector2(232, 34)
 ## hand stay visible through the lecture.
 const STAMP_AT := Vector2(112, 150)
 const FLOAT_TIME := 1.4
+## What the cat pretends to do, under the multiplier's place.
+const CAPTION_AT := Vector2(4, 38)
+## "HOLD = LOOK" over the boss's head, below the demo's strip and above his bubbles.
+const HOLD_AT := BOSS_AT + HEAD + Vector2(-44, -35)
 const LINE_TIME := 2.2
 ## Speech bubbles: where the boss speaks from (the top of his head), the tail's
 ## length, the box height and the side padding, in game pixels.
@@ -278,7 +282,13 @@ static func _pixel_line(canvas: CanvasItem, from: Vector2, to: Vector2, color: C
 
 
 func _draw_board() -> void:
-	Style.text_fit(self, Vector2(BOARD.position.x, BOARD.position.y + 21), Gags.board(run.hour()), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, BOARD.size.x - 4)
+	var line := board_line()
+	Style.text_fit(self, line.position, Gags.board(run.hour()), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, line.size.x)
+
+
+## The line the whiteboard's word is centred on (its baseline is the top edge).
+static func board_line() -> Rect2:
+	return Rect2(BOARD.position.x + 2, BOARD.position.y + 21, BOARD.size.x - 4, 0)
 
 
 func _draw_desk() -> void:
@@ -374,7 +384,7 @@ func _draw_boss() -> void:
 	if not SpriteBook.draw(self, pose, at, _clock, look.progress):
 		_draw_boss_shape(at + Vector2(0, -70), pose)
 	var head := at + HEAD
-	if pose == &"boss_look" or pose == &"boss_angry":
+	if shows_sight():
 		var eye := Style.DANGER if b.sees() or b.phase == P.LECTURE else Style.INK
 		draw_line(head, CAT_AT + Vector2(0, -70), Color(eye, 0.35), 1.0) # line of sight
 	# One bubble at a time: a line still showing keeps the "?" and "…" away.
@@ -385,6 +395,11 @@ func _draw_boss() -> void:
 			Style.title(self, head + Vector2(20, -16), "!", 16, Style.DANGER)
 		P.FAKE:
 			_bubble(head + MOUTH, "…", b.phase_time, -1.0)
+
+
+## The line from his eyes to the cat: while he faces the desk and the cat is at it.
+func shows_sight() -> bool:
+	return not leaving() and Poses.boss(run).pose in [&"boss_look", &"boss_angry"]
 
 
 func _draw_boss_shape(at: Vector2, pose: StringName) -> void:
@@ -406,10 +421,9 @@ func _draw_labels() -> void:
 		draw_set_transform(Vector2.ZERO)
 		_note(Vector2(4, 38), "pot %d" % roundi(run.pot.pot), Style.INK)
 	else:
-		_note(Vector2(4, 38), work_pose, Style.CALM)
+		_note(CAPTION_AT, work_pose, Style.CALM)
 	if _float_left > 0.0:
-		var rise := (1.0 - _float_left / FLOAT_TIME) * 10.0 if run.freeze_left <= 0.0 else 0.0
-		_note(Vector2(4, 54 - rise), float_text, Style.DANGER if float_text.begins_with("CAUGHT") else Style.INK)
+		_note(float_at(), float_text, Style.DANGER if float_text.begins_with("CAUGHT") else Style.INK)
 	var early := run.elapsed < HINT_TIME
 	# Each hint is for the person on that side, so none over a bot.
 	# While he turns or looks, the cat's hint is STOP!, never TAP!.
@@ -417,7 +431,7 @@ func _draw_labels() -> void:
 	if early and not cat_started and not bot_cat and not turning:
 		_note(CAT_AT + Vector2(-16, -104), "TAP!", Style.ACCENT_TEXT, true)
 	if early and not boss_turned and not bot_boss:
-		_note(BOSS_AT + HEAD + Vector2(-44, -42), "HOLD = LOOK", Style.ACCENT_TEXT, true)
+		_note(HOLD_AT, "HOLD = LOOK", Style.ACCENT_TEXT, true)
 	# Bot strips sit 4 px inside the bottom edge (their frame spans y-11..y+4).
 	if bot_boss and not leaving():
 		_note(Vector2(4, 175), bot_tag(&"boss", touch, Controls.has_pad(), Controls.shared_pad()), Style.CALM)
@@ -448,12 +462,23 @@ func shows_stop() -> bool:
 	return run.is_playing() or (run.elapsed < HINT_TIME and not cat_started and not bot_cat)
 
 
+## Where "+120" or "CAUGHT!" is now: it rises while it shows, but not in the freeze.
+func float_at() -> Vector2:
+	var rise := maxf(1.0 - _float_left / FLOAT_TIME, 0.0) * 10.0 if run.freeze_left <= 0.0 else 0.0
+	return Vector2(4, 64 - rise)
+
+
+## The paper strip under a label of this width written at `at`.
+static func note_box(at: Vector2, width: float) -> Rect2:
+	return Rect2(at - Vector2(3, 11), Vector2(width + 6, 15))
+
+
 ## A label on a paper strip, so it reads over the painted room.
 func _note(at: Vector2, s: String, color: Color, big := false) -> void:
 	if s == "":
 		return
 	var w := Style.title_width(s) if big else Style.text_width(s)
-	if not SpriteBook.draw_frame(self, &"note", Rect2(at - Vector2(3, 11), Vector2(w + 6, 15))):
+	if not SpriteBook.draw_frame(self, &"note", note_box(at, w)):
 		draw_rect(Rect2(at - Vector2(2, 10), Vector2(w + 4, 13)), Style.PAPER)
 	if big:
 		Style.title(self, at, s, 8, color)

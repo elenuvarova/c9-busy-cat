@@ -17,6 +17,9 @@ const KEYS := {
 	&"boss": [KEY_Z, KEY_A, KEY_LEFT],
 	&"cat": [KEY_M, KEY_L, KEY_RIGHT, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE],
 }
+## The letters the hints name. They also count by what is printed on the key: a Belgian or
+## French keyboard has Z, A and M in other places, a German one Z.
+const LETTERS: Array[Key] = [KEY_Z, KEY_A, KEY_M, KEY_L]
 ## One hand's buttons and trigger on a shared pad.
 const HAND_BUTTONS := {
 	&"boss": [JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_BACK],
@@ -58,6 +61,10 @@ static func ensure(pads: Array = Input.get_connected_joypads()) -> void:
 			var e := InputEventKey.new()
 			e.physical_keycode = key
 			InputMap.action_add_event(side, e)
+			if key in LETTERS:
+				var printed := InputEventKey.new()
+				printed.keycode = key
+				InputMap.action_add_event(side, printed)
 		for pad in _pads:
 			for button: JoyButton in _pad_buttons(side, pad):
 				var b := InputEventJoypadButton.new()
@@ -113,7 +120,7 @@ static func held(side: StringName, now := Time.get_ticks_msec()) -> bool:
 static func _is_fresh(side: StringName, now: int) -> bool:
 	var down: Array[String] = []
 	for key: Key in KEYS[side]:
-		if Input.is_physical_key_pressed(key):
+		if Input.is_physical_key_pressed(key) or (key in LETTERS and Input.is_key_pressed(key)):
 			down.append("%s key %d" % [side, key])
 	for pad in _pads:
 		for button: JoyButton in _pad_buttons(side, pad):
