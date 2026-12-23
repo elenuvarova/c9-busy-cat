@@ -13,7 +13,9 @@ const SAVED = "/userfs/godot/app_userdata/Busy Cat/";
 const FIVE = [["ANN", 99990], ["BOB", 99980], ["DAN", 99970], ["EVE", 99960], ["FAY", 99950]];
 // A day takes at most 0.05 s a frame, so three times faster is as fast as it goes; timers take more.
 const FAST = 3, TIMERS = 6;
-const entries = async (s, file) => JSON.parse((await s.files())[SAVED + file] || '{"entries":[]}').entries;
+// What the browser has stored of a board. It writes a moment after the game saves (WebKit takes
+// longest), so an empty answer is asked again for up to three seconds.
+const entries = async (s, file) => { let rows = []; for (let i = 0; i < 15 && !rows.length; i++) { if (i) await sleep(200); rows = JSON.parse((await s.files())[SAVED + file] || '{"entries":[]}').entries; } return rows; };
 
 // Plays inside the page, frame by frame, so a day can be played fast. Sides: cat "win" (stops for
 // the turn), "mash" (never stops), "lazy" (a tap now and then); boss "hold" (looks whenever he can).
@@ -74,6 +76,38 @@ async function toTitle(s) { await s.speed(TIMERS); await s.until((x) => x.screen
 async function openMenu(s) { await s.down("Escape"); await s.until((x) => x.menu, 4, "the menu opens"); await s.up("Escape"); await sleep(150); }
 const auto = { init: [[AUTO]] };
 
+// ---------------------------------------------------------------- flashes, after WCAG 2.3.1
+// frames: [[seconds, rgba of a 32×18 picture], ...]. A flash is a pair of opposing changes of
+// luminance of at least 0.1 whose darker side is below 0.8. Returns how many of the 66 cells of the
+// worst 10-degree field (a third of the screen each way) flash more than 3 times within a second;
+// a quarter of them (16) is the limit.
+const GRID = { w: 32, h: 18, fw: 11, fh: 6, limit: 16 };
+function flashes(frames) {
+	const lin = [...Array(256)].map((_, c) => (c <= 10 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)), fast = new Map();
+	let peak = 0;
+	for (let cell = 0; cell < GRID.w * GRID.h; cell++) {
+		const events = []; let lo = null, hi = null, dir = 0;
+		for (const [t, d] of frames) {
+			const v = 0.2126 * lin[d[cell * 4]] + 0.7152 * lin[d[cell * 4 + 1]] + 0.0722 * lin[d[cell * 4 + 2]];
+			if (lo === null) lo = hi = v;
+			if (dir >= 0 && v <= hi - 0.1 && v < 0.8) { events.push(t); dir = -1; lo = v; } else if (dir <= 0 && v >= lo + 0.1 && lo < 0.8) { events.push(t); dir = 1; hi = v; }
+			if (dir >= 0) hi = Math.max(hi, v); if (dir <= 0) lo = Math.min(lo, v);
+		}
+		events.forEach((t, i) => {
+			const n = events.slice(i).filter((u) => u < t + 1).length / 2; peak = Math.max(peak, n);
+			if (n > 3) for (const k of [Math.round(t * 10), Math.round(t * 10) + 1]) fast.set(k, (fast.get(k) || new Set()).add(cell));
+		});
+	}
+	let worst = 0, at = 0;
+	for (const [k, cells] of fast) for (let y = 0; y <= GRID.h - GRID.fh; y++) for (let x = 0; x <= GRID.w - GRID.fw; x++) {
+		const n = [...cells].filter((c) => c % GRID.w >= x && c % GRID.w < x + GRID.fw && Math.floor(c / GRID.w) >= y && Math.floor(c / GRID.w) < y + GRID.fh).length;
+		if (n > worst) { worst = n; at = k / 10; }
+	}
+	return { worst, at, peak };
+}
+const SIZES = [[1920, 1080, 1], [3840, 2160, 1], [2560, 1440, 1], [1366, 768, 1], [1280, 800, 1], [1024, 768, 1], [1512, 945, 2], [2560, 1080, 1],
+	[844, 390, 3, "touch"], [667, 375, 2, "touch"], [932, 430, 3, "touch"], [390, 844, 3, "touch"], [1180, 820, 2, "touch"]];
+
 // Two gamepads the page believes in.
 const PADS = () => {
 	const list = [0, 1].map((index) => ({ id: "Stand-in pad (STANDARD GAMEPAD)", index, connected: false, mapping: "standard", timestamp: 0,
@@ -100,6 +134,7 @@ async function failures(open, labels) {
 		return new Response(new ReadableStream({ async pull(c) { const { value, done } = await from.read(); if (done || sent > 1e6) return c.error(new TypeError("network error")); sent += value.length; c.enqueue(value); } }), { status: 200, headers: r.headers });
 	}; };
 	const cases = [
+		["script missing", { before: (p) => p.route("**/index.js", (r) => r.fulfill({ status: 404, body: "" })) }],
 		["wasm missing", { before: (p) => p.route("**/*.wasm", (r) => r.fulfill({ status: 404, body: "" })) }],
 		["pck missing", { before: (p) => p.route("**/*.pck", (r) => r.fulfill({ status: 404, body: "" })) }],
 		["network cut", { before: (p) => p.route("**/*.wasm", (r) => r.abort("connectionreset")) }],
@@ -121,8 +156,18 @@ async function failures(open, labels) {
 const SCENARIOS = {
 	// ---------------------------------------------------------------- loading
 	// A file that does not arrive, a browser without WebGL 2: the page must say so and offer a way out.
-	async loading_fail(open) { await failures(open, ["wasm missing", "pck missing", "network cut", "no WebGL 2"]); },
+	async loading_fail(open) { await failures(open, ["script missing", "wasm missing", "pck missing", "network cut", "no WebGL 2"]); },
 	async loading_breaks_off(open) { await failures(open, ["wasm breaks off", "pck breaks off"]); },
+
+	// The line stays open and sends nothing: no error ever comes, so the page speaks up by itself.
+	async loading_stalls(open) {
+		const hang = () => { const real = window.fetch; window.fetch = (url, ...a) => (String(url).endsWith(".pck") ? new Promise(() => {}) : real(url, ...a)); };
+		const s = await open({ init: [[hang]], unready: true });
+		await sleep(10000); const early = await s.page.evaluate(() => document.getElementById("sub").textContent);
+		await sleep(20000); const text = await s.page.evaluate(() => document.getElementById("sub").textContent);
+		s.check(!early.includes("slow") && text.includes("The connection is slow"), "after 20 s without a byte the page says so", [early, text]);
+		await s.shot("stalled"); await s.close();
+	},
 
 	// A slow line: the office clock follows the real download and never goes back.
 	async loading_slow(open) {
@@ -426,6 +471,8 @@ const SCENARIOS = {
 
 	// The operator walks off with the menu open.
 	async operator_left(open) {
+		// A minute of booth time needs frames; Firefox without a graphics card draws about one a second.
+		if (process.env.BROWSER === "firefox") return console.log("info operator_left: skipped in firefox, too slow without a graphics card");
 		const s = await open(); await sleep(600);
 		await s.press("m"); await s.until((x) => x.screen === "play", 5, "play"); await openMenu(s);
 		const at = (await s.state()).elapsed, t0 = Date.now();
@@ -529,6 +576,37 @@ const SCENARIOS = {
 	},
 
 	// The loudest moments, as the speakers get them: nothing above full scale.
+	// The field fits every window, a desktop gets whole pixels, and one frame of the title and of play is kept.
+	async sizes(open) {
+		for (const [w, h, dpr, touch] of SIZES) {
+			const s = await open({ size: `${w}x${h}`, dpr, touch: !!touch }), f = await s.field(), k = await s.page.evaluate(() => document.getElementById("canvas").width / 320);
+			await sleep(600); await s.shot(`${w}x${h}-title`);
+			s.check(f.x >= 0 && f.y >= 0 && f.x + f.w <= w + 1 && f.y + f.h <= h + 1 && (touch || Number.isInteger(k)), `${w}x${h}@${dpr}: the field fits, ×${k}, ${Math.round(f.w / w * 100)} % of the width`, [f, k]);
+			await s.press("m"); await s.until((x) => x.screen === "play", 6, "play"); await sleep(1500); await s.shot(`${w}x${h}-play`);
+			await s.close();
+		}
+	},
+
+	// The brightest things the game does, at real speed: a ×5 party, and three catches in a row.
+	async flashes(open) {
+		const strobe = [...Array(120)].map((_, i) => [i / 60, Array(32 * 18 * 4).fill(i % 10 < 5 ? 255 : 0)]);
+		const film = (seconds) => new Promise((done) => {
+			const c = document.getElementById("canvas"), k = document.createElement("canvas"); k.width = 32; k.height = 18;
+			const g = k.getContext("2d", { willReadFrequently: true }), list = []; g.imageSmoothingQuality = "high"; let t0 = null;
+			requestAnimationFrame(function tick(t) { t0 = t0 === null ? t : t0; const s = (t - t0) / 1000; g.drawImage(c, 0, 0, 32, 18); list.push([s, Array.from(g.getImageData(0, 0, 32, 18).data)]); if (s < seconds) requestAnimationFrame(tick); else done(list); });
+		});
+		for (const [label, plan, seconds] of [["party", { cat: "win" }, 25], ["three catches", BOTH, 25]]) {
+			const s = await open({ ...auto, size: "640x360" }); await sleep(600);
+			if (label === "party") s.check(flashes(strobe).worst > GRID.limit, "the meter sees a strobe", flashes(strobe));
+			if (plan.cat) await s.down("m"); if (plan.boss) await s.down("z"); await sleep(120); await s.up("m"); await s.up("z");
+			await s.until((x) => x.screen === "play", 5, "play"); await s.page.evaluate((p) => window.__auto(p), plan);
+			const frames = await s.page.evaluate(film, seconds), r = flashes(frames), bright = Math.max(...frames.flatMap(([, d]) => d.filter((_, i) => i % 4 === 1)));
+			s.check(frames.length > seconds * 20 && bright > 60, `${label}: ${frames.length} frames were filmed`, bright);
+			s.check(r.worst < GRID.limit, `${label}: at most ${r.worst} of 66 cells flash more than 3 times a second (limit ${GRID.limit}), busiest cell ${r.peak}/s`, r);
+			await s.close();
+		}
+	},
+
 	async loudness(open) {
 		// Each channel by itself: an analyser alone would mix them down to one and read too high.
 		const meter = () => { const real = AudioNode.prototype.connect; const peak = (window.__peak = { v: 0 }); AudioNode.prototype.connect = function (to, ...a) {
