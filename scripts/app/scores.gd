@@ -11,22 +11,26 @@ var _today := 0
 var _today_until_msec := 0
 
 
-## Reads the table. A file that is missing, empty, damaged or locked falls back
-## to the copy a cut-off save left (.tmp), then to the save before it (.bak).
+## Reads the table. A save that never reached the file (cut off, or another
+## program held it) left a whole .tmp, which is newer than the file. A file that
+## is missing, empty, damaged or locked falls back to the save before it (.bak).
 func load_table() -> void:
 	table = ScoreTable.new()
+	var newer := _read(path + ".tmp")
+	if ScoreTable.is_table(newer):
+		push_warning("scores taken from %s.tmp" % path)
+		table = ScoreTable.from_json(newer)
+		return
 	var text := _read(path)
 	if ScoreTable.is_table(text):
 		table = ScoreTable.from_json(text)
 		return
 	if FileAccess.file_exists(path) and (text == LOCKED or not text.strip_edges().is_empty()):
 		_set_aside()
-	for copy: String in [path + ".tmp", path + ".bak"]:
-		var kept := _read(copy)
-		if ScoreTable.is_table(kept):
-			push_warning("scores taken from %s" % copy)
-			table = ScoreTable.from_json(kept)
-			return
+	var kept := _read(path + ".bak")
+	if ScoreTable.is_table(kept):
+		push_warning("scores taken from %s.bak" % path)
+		table = ScoreTable.from_json(kept)
 
 
 const LOCKED := "locked"
@@ -47,14 +51,11 @@ func _read(file_path: String) -> String:
 
 ## A damaged or locked file would be overwritten by the next name: move it
 ## aside first, so an operator can still recover the scores in it. If even that
-## fails, this session saves under another name.
+## fails, the names of this session are safe in .tmp, which is read first.
 func _set_aside() -> void:
-	var stamp := int(Time.get_unix_time_from_system())
-	var aside := "%s.damaged-%d" % [path, stamp]
+	var aside := "%s.damaged-%d" % [path, int(Time.get_unix_time_from_system())]
 	var error := _rename(path, aside)
 	push_warning("score table damaged, moved aside to %s (error %d)" % [aside, error])
-	if error != OK:
-		path = "%s-%d.json" % [path.trim_suffix(".json"), stamp]
 
 
 func _rename(from: String, to: String) -> Error:

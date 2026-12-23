@@ -106,3 +106,15 @@ func test_rude_names_are_saved_as_cat() -> void:
 	var old := ScoreTable.from_json('{"version":1,"entries":[{"name":"FUK","score":5,"time":1}]}')
 	assert_str(old.top(1)[0]["name"]).is_equal("CAT") # saved before the filter existed
 	assert_str(ScoreTable.clean_name("TOM")).is_equal("TOM")
+
+
+func test_scores_from_a_clock_that_ran_ahead_are_not_todays() -> void:
+	var today := 1_000_000
+	var table := ScoreTable.new()
+	table.submit("FUT", 900, today + 3 * 86400)
+	assert_bool(table.any_since(today)).is_false()
+	assert_int(table.submit("NOW", 100, today + 600, today)).is_equal(1)
+	assert_array(table.top(5, today).map(func(r: Dictionary) -> String: return r["name"])).is_equal(["NOW"])
+	# A day with the clocks going back has 25 hours.
+	table.submit("LAT", 50, today + 24 * 3600 + 1800, today)
+	assert_int(table.top(5, today).size()).is_equal(2)

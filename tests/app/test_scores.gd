@@ -175,3 +175,35 @@ func test_a_locked_file_is_not_overwritten() -> void:
 func test_a_reset_is_not_undone_by_the_copies() -> void:
 	_saved(["ABC", "DEF"]).reset()
 	assert_array(_names()).is_empty()
+
+
+## A disk where another program holds the board's file: it can be read, not replaced or moved.
+class HeldScores extends Scores:
+	func _rename(_from: String, _to: String) -> Error:
+		return ERR_FILE_CANT_WRITE
+
+
+func _held() -> Scores:
+	var scores := HeldScores.new()
+	scores.path = PATH
+	scores.load_table()
+	return scores
+
+
+func test_names_saved_while_the_file_is_held_survive_a_restart() -> void:
+	_saved(["ABC"])
+	var held := _held()
+	held.submit("DEF", 20)
+	held.submit("GHI", 30)
+	assert_array(_names()).is_equal(["GHI", "DEF", "ABC"])
+
+
+func test_a_damaged_file_that_cannot_be_moved_still_falls_back_to_the_copy() -> void:
+	_saved(["ABC", "DEF"])
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string("{broken")
+	file.close()
+	var held := _held()
+	assert_array(held.table.top(10).map(func(r: Dictionary) -> String: return r["name"])).is_equal(["ABC"])
+	held.submit("NEW", 50)
+	assert_array(_names()).is_equal(["NEW", "ABC"])

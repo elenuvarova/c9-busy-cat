@@ -26,7 +26,7 @@ func submit(raw_name: String, score: int, unix_time: int, since_unix := 0) -> in
 	_insert_entry(entry, since_unix)
 	var place := 0
 	for existing in _entries:
-		if int(existing["time"]) < since_unix:
+		if not _is_since(existing, since_unix):
 			continue
 		place += 1
 		if is_same(existing, entry):
@@ -39,7 +39,7 @@ func top(n: int, since_unix: int = 0) -> Array[Dictionary]:
 	if n <= 0:
 		return result
 	for entry in _entries:
-		if int(entry["time"]) < since_unix:
+		if not _is_since(entry, since_unix):
 			continue
 		result.append(entry.duplicate(true))
 		if result.size() >= n:
@@ -51,7 +51,7 @@ func top(n: int, since_unix: int = 0) -> Array[Dictionary]:
 ## screens can ask every frame.
 func any_since(since_unix: int) -> bool:
 	for entry in _entries:
-		if int(entry["time"]) >= since_unix:
+		if _is_since(entry, since_unix):
 			return true
 	return false
 
@@ -63,6 +63,14 @@ func qualifies(score: int, n: int = 10, since_unix: int = 0) -> bool:
 	if current.size() < n:
 		return true
 	return score > int(current[-1]["score"])
+
+
+## Whether a score belongs to the day that began at `since_unix` (0: any day).
+## A later one was signed while the clock ran ahead. The day the clocks go back
+## has 25 hours.
+static func _is_since(entry: Dictionary, since_unix: int) -> bool:
+	var age := int(entry["time"]) - since_unix
+	return age >= 0 and (since_unix <= 0 or age < SECONDS_PER_DAY + 3600)
 
 
 func clear() -> void:
