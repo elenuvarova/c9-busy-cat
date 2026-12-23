@@ -530,3 +530,10 @@ func test_the_quota_and_the_cups_follow_the_workday_length() -> void:
 		main.flow.start_play()
 		assert_int(main.run.tuning.quota).override_failure_message("quota at %s" % row[0]).is_equal(row[1])
 		assert_int(main.run.boss.cups_left).override_failure_message("cups at %s" % row[0]).is_equal(row[2])
+
+
+func test_qa_windows_is_plain_json_without_a_board_window() -> void:
+	var state: Dictionary = JSON.parse_string(JSON.stringify(main.call("_qa_windows")))
+	assert_array(state["board"]).is_empty()
+	assert_int(int(state["board_screen"])).is_equal(-1)
+	assert_int((state["window"] as Array).size()).is_equal(4)

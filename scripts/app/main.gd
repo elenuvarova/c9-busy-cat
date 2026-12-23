@@ -84,6 +84,8 @@ var _boss_skill := &"average"
 ## --qa (web only): the state below goes to window.__busycat every frame, so
 ## tools/web_play.cjs can check what the browser build is doing.
 var _qa := false
+var _qa_file: FileAccess
+var _qa_wait := 0.0
 ## --no-shake: the web page asks for this when the viewer prefers reduced motion.
 var _no_shake := false
 
@@ -99,7 +101,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
 	demo = demo or "--demo" in args
 	_toggle_flag = "--toggle-boss" in args
-	_qa = "--qa" in args and OS.has_feature("web")
+	_qa = "--qa" in args
 	_no_shake = "--no-shake" in args
 	SpriteBook.grey = "--grey" in args
 	_seed = int(Time.get_unix_time_from_system())
@@ -203,7 +205,40 @@ func _process(delta: float) -> void:
 		var state := qa_state()
 		state.cat_held = cat_held
 		state.boss_held = boss_held
+		_report_qa(delta, state)
+
+
+## --qa: in the browser the state is on window.__busycat every frame; a desktop
+## build adds a line to user://qa.jsonl ten times a second (tools/hands/check.py).
+func _report_qa(delta: float, state: Dictionary) -> void:
+	if OS.has_feature("web"):
 		JavaScriptBridge.eval("window.__busycat=" + JSON.stringify(state) + ";", true)
+		return
+	_qa_wait -= delta
+	if _qa_wait > 0.0:
+		return
+	_qa_wait = 0.1
+	if _qa_file == null:
+		_qa_file = FileAccess.open("user://qa.jsonl", FileAccess.WRITE)
+	if _qa_file != null:
+		state.merge(_qa_windows())
+		_qa_file.store_line(JSON.stringify(state))
+		_qa_file.flush()
+
+
+## Where the windows are.
+func _qa_windows() -> Dictionary:
+	var rect := func(at: Vector2i, size: Vector2i) -> Array: return [at.x, at.y, size.x, size.y]
+	var screens := []
+	for i in DisplayServer.get_screen_count():
+		screens.append(rect.call(DisplayServer.screen_get_position(i), DisplayServer.screen_get_size(i)))
+	return {
+		screens = screens, window = rect.call(DisplayServer.window_get_position(), DisplayServer.window_get_size()),
+		window_screen = DisplayServer.window_get_current_screen(), window_mode = DisplayServer.window_get_mode(),
+		focused = DisplayServer.window_is_focused(), live = board.live_score,
+		board = rect.call(board.window.position, board.window.size) if is_instance_valid(board.window) else [],
+		board_screen = board.window_screen_source.call() if is_instance_valid(board.window) else -1,
+	}
 
 
 ## The live balance numbers with the operator's settings applied.
