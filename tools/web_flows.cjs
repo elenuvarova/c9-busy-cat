@@ -857,10 +857,12 @@ const SCENARIOS = {
 		await s.press("m"); await s.until((x) => x.screen === "play", 5, "play"); await s.down("m"); await sleep(200);
 		const hide = (yes) => s.page.evaluate((h) => { Object.defineProperty(document, "hidden", { configurable: true, get: () => h }); document.dispatchEvent(new Event("visibilitychange")); }, yes);
 		const sound = () => s.page.evaluate(() => window.__audio());
-		const before = await sound(); await hide(true); await sleep(500); const during = await sound();
+		// The browser suspends and resumes the sound in its own time, over a second in Firefox on a slow machine.
+		const soundAfter = async (running) => { let now = await sound(); for (let i = 0; i < 100 && now.includes("running") !== running; i++) { await sleep(100); now = await sound(); } return now; };
+		const before = await soundAfter(true); await hide(true); const during = await soundAfter(false);
 		s.check(before.includes("running") && !during.includes("running"), "a hidden tab is silent", [before, during]);
 		s.check(!(await s.state()).cat_held, "and holds no key"); await s.up("m");
-		await hide(false); await sleep(500); s.check((await sound()).includes("running"), "back in front, the sound is back", await sound());
+		await hide(false); const after = await soundAfter(true); s.check(after.includes("running"), "back in front, the sound is back", after);
 		await s.close();
 	},
 
