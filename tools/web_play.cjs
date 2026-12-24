@@ -514,10 +514,20 @@ async function main() {
 			let s = null;
 			try {
 				if (!SCENARIOS[n]) throw new Error("unknown scenario");
-				await SCENARIOS[n](async (opts) => (s = await session(browser, server.address().port, out, n, opts)));
+				// A page that dies answers nothing, and Playwright would wait for it for ever.
+				let died, timer;
+				const dead = new Promise((_, no) => { died = no; });
+				if (!LONG.includes(n)) timer = setTimeout(() => died(new Error("no end after 20 minutes")), 1200000);
+				const run = SCENARIOS[n](async (opts) => {
+					s = await session(browser, server.address().port, out, n, opts);
+					s.page.on("crash", () => died(new Error("the page crashed")));
+					return s;
+				});
+				run.catch(() => {});
+				await Promise.race([run, dead]).finally(() => clearTimeout(timer));
 			} catch (e) {
 				console.log(`FAIL ${n}: ${e.message.split("\n")[0]}`); failures += 1;
-				if (s) await s.context.close().catch(() => {});
+				if (s) await Promise.race([s.context.close().catch(() => {}), sleep(10000)]);
 			}
 			console.log(`---- ${n} ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 		}
