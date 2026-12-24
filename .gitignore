@@ -28,3 +28,6 @@ tools/publish.env
 
 # Written by tools/export.sh: the commit inside each build
 /build.txt
+
+# The browser checks' playwright-core, installed in place (README)
+node_modules/
