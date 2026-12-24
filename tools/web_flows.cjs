@@ -40,6 +40,19 @@ const AUTO = () => {
 		if (plan.boss) send("boss", on && ["away", "hint", "turn", "look"].includes(s.boss) && !(s.boss === "away" && n % 2));
 	})();
 };
+// Holds the cat's button and lets go on the very frame the wanted letter shows: it is there for
+// 0.14 s, and a busy browser answers a script outside the page later than that.
+const spinTo = (s, slot, letter) => s.page.evaluate(([at, want]) => new Promise((done, fail) => {
+	const send = (type) => document.getElementById("canvas").dispatchEvent(new KeyboardEvent(type, { key: "m", code: "KeyM", keyCode: 77, which: 77, bubbles: true, cancelable: true }));
+	const since = performance.now();
+	send("keydown");
+	(function look() {
+		const s = window.__busycat, there = s.name[at] === want;
+		if (!there && s.screen === "name" && performance.now() - since < 15000) return requestAnimationFrame(look);
+		send("keyup");
+		return there ? done() : fail(new Error(`letter ${at + 1} never reached ${want}: ${s.name}`));
+	})();
+}), [slot, letter]);
 const BOTH = { cat: "mash", boss: "hold" }; // the quickest firing there is
 
 // One whole day at speed, from the title; stops on the first frame after it.
@@ -343,14 +356,12 @@ const SCENARIOS = {
 		let st = await toName(s);
 		s.check(st.name === "AAA" && st.slot === 0 && st.name_side === "cat", "starts at AAA, first letter, the cat signs", [st.name, st.slot, st.name_side]);
 		await sleep(300); await s.shot("first");
-		// A letter shows for 0.14 s and a slow look can miss it: the wheel comes round again every 3.6 s.
-		const spinTo = async (slot, letter) => { await s.down("m"); await s.until((x) => x.name[slot] === letter, 12, `letter ${slot + 1} reaches ${letter}`); await s.up("m"); };
-		await spinTo(0, "E"); await sleep(400); await s.shot("setting");
+		await spinTo(s, 0, "E"); await sleep(400); await s.shot("setting");
 		st = await s.until((x) => x.slot === 1, 2, "left alone it sets"); s.check(st.name[0] === "E", "the first letter", st.name);
-		await spinTo(1, "Z"); await s.down("m"); st = await s.until((x) => x.name[1] === "A", 2, "after Z comes A"); await s.up("m");
+		await spinTo(s, 1, "Z"); await spinTo(s, 1, "A"); s.check((await s.state()).name[1] === "A", "after Z comes A");
 		await s.until((x) => x.slot === 2, 2, "the second sets");
 		await s.press("z", 300); await sleep(100); s.check((await s.state()).name[2] === "A", "the loser's button spins nothing");
-		await spinTo(2, "C");
+		await spinTo(s, 2, "C");
 		st = await s.until((x) => x.screen === "board", 3, "the third letter saves");
 		await sleep(700); await s.shot("board");
 		const saved = await entries(s, "cats.json");
@@ -391,7 +402,7 @@ const SCENARIOS = {
 		const s = await open({ ...auto, files: SHORT });
 		await toName(s); await sleep(300);
 		await s.press("m", 60); await s.until((x) => x.slot === 1, 3, "A");
-		for (const slot of [1, 2]) { await s.down("m"); await s.until((x) => x.name[slot] === "S", 6, "S"); await s.up("m"); if (slot === 1) await s.until((x) => x.slot === 2, 3, "set"); }
+		for (const slot of [1, 2]) { await spinTo(s, slot, "S"); if (slot === 1) await s.until((x) => x.slot === 2, 3, "set"); }
 		const typed = (await s.state()).name;
 		await s.until((x) => x.screen === "board", 3, "saved"); await sleep(700); await s.shot("board");
 		const saved = (await entries(s, "cats.json")).map((e) => e.name);
