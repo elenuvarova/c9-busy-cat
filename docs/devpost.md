@@ -134,7 +134,7 @@ Link to paste: `https://github.com/elenuvarova/c9-busy-cat/blob/main/AI_SHOWCASE
 
 ## Gallery
 
-Upload in this order. All are real frames of the web build, 1920×1080: the game frames from seeded bot runs, the board with sample names.
+Upload in this order. All are real frames of the web build, 1920×1080: the game frames from seeded bot runs, the board with sample names. Before uploading, compare them with the game as it is now: the frames of 12 Dec show older screens (the boss's card on the title, for one).
 
 | File | Caption |
 |---|---|
