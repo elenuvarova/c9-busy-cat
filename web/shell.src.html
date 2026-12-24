@@ -369,7 +369,7 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	if (missing.length !== 0) {
 		// Chrome gives no WebGL at all on a computer without a graphics card, or with acceleration off.
 		const advice = missing.join().includes("WebGL")
-			? "Switch on graphics (hardware) acceleration in your browser's settings (Chrome: Settings\u00a0› System), restart the browser and reload. No graphics card? Try\u00a0Firefox."
+			? "Switch on graphics (hardware) acceleration in your browser's settings (Chrome: Settings\u00a0› System), restart it and reload. No graphics card? Try\u00a0Firefox. Old browser? Try Chrome, Edge, Firefox or Safari on a\u00a0computer."
 			: "Try Chrome, Edge, Firefox or Safari on a\u00a0computer.";
 		fail(new Error("this browser lacks " + missing.join(", ")), advice);
 		return;
