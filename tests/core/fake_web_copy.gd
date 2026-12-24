@@ -4,6 +4,12 @@ extends WebCopy
 var items := {}
 var full := false
 var blocked := false
+## How far the computer's clock has been set since the files were written (s).
+var clock_moved := 0
+
+
+func _now() -> int:
+	return super() + clock_moved
 
 
 func _get_item(key: String) -> String:

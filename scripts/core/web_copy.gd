@@ -18,7 +18,11 @@ var _shim: Variant
 
 ## Call at every save of `path`, with the text the file gets.
 func keep(path: String, text: String) -> void:
-	var at := int(Time.get_unix_time_from_system())
+	# Never earlier than the file this save replaces: a clock set back must not make the file of
+	# before look newer than this copy.
+	var at := _now()
+	if FileAccess.file_exists(path):
+		at = maxi(at, FileAccess.get_modified_time(path))
 	if not _set_item(PREFIX + path, JSON.stringify({"at": at, "text": text})):
 		_remove_item(PREFIX + path) # or an older copy could win over this save
 
@@ -38,6 +42,10 @@ func newer(path: String, also: Array[String] = []) -> String:
 		if FileAccess.file_exists(file_path) and FileAccess.get_modified_time(file_path) > int(at):
 			return ""
 	return text
+
+
+func _now() -> int:
+	return int(Time.get_unix_time_from_system())
 
 
 func _get_item(key: String) -> String:

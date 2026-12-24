@@ -185,6 +185,17 @@ func test_a_damaged_copy_of_the_settings_leaves_the_file() -> void:
 		assert_float(BoothConfig.load_from(CFG, copy).day_length).override_failure_message(damage).is_equal(75.0)
 
 
+## The clock is set back an hour, a name is signed and the page closed before the file is written:
+## the file from before still carries the later time.
+func test_a_clock_set_back_does_not_let_the_old_file_win() -> void:
+	_scores().submit("ABC", 10)
+	copy.clock_moved = -3600
+	DirAccess.make_dir_absolute(PATH + ".tmp") # this save cannot reach the file
+	_scores().submit("DEF", 20)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH + ".tmp"))
+	assert_array(_names(_scores())).is_equal(["DEF", "ABC"])
+
+
 ## Two tabs of one browser share localStorage, and each has the table it loaded.
 func test_a_name_signed_in_one_tab_is_not_lost_to_the_other() -> void:
 	var first := _scores()
