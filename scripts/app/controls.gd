@@ -33,6 +33,8 @@ const TRIGGER_AT := 0.5
 ## side for everybody else. The longest useful hold, once round the alphabet
 ## on the name screen, takes 3.6 s.
 const STUCK_MSEC := 8000
+## The browser's name for the pad in a slot, "" if it may not be asked or the slot is empty.
+const PAGE_PAD_NAME := "(function () { try { var p = navigator.getGamepads()[%d]; return p ? p.id : ''; } catch (e) { return ''; } })()"
 
 ## One seat for every pad seen so far, the latest to be plugged in last: its number (`pad`,
 ## -1 when another pad has that number now), what it is (`name`) and its `side`. A pad that
@@ -122,9 +124,14 @@ static func _seat_pads(pads: Array, names: Dictionary) -> void:
 			taken[-1].side = side
 
 
-## What a pad is: its make, and its serial number where the system tells it.
+## What a pad is: its make, and its serial number where the system tells it. A browser gives
+## every pad it knows the one make "standard", so there the make is in the pad's own name, which
+## only the page can read.
 static func _pad_name(pad: int) -> String:
-	return "%s %s" % [Input.get_joy_guid(pad), Input.get_joy_info(pad).get("serial_number", "")]
+	var page_name := ""
+	if OS.has_feature("web"):
+		page_name = str(JavaScriptBridge.eval(PAGE_PAD_NAME % pad, true))
+	return "%s %s %s" % [Input.get_joy_guid(pad), Input.get_joy_info(pad).get("serial_number", ""), page_name]
 
 
 static func _side_of(pad: int) -> StringName:

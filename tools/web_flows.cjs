@@ -121,13 +121,19 @@ function flashes(frames) {
 const SIZES = [[1920, 1080, 1], [3840, 2160, 1], [2560, 1440, 1], [1366, 768, 1], [1280, 800, 1], [1024, 768, 1], [1512, 945, 2], [2560, 1080, 1],
 	[844, 390, 3, "touch"], [667, 375, 2, "touch"], [932, 430, 3, "touch"], [390, 844, 3, "touch"], [1180, 820, 2, "touch"]];
 
-// Two gamepads the page believes in.
-const PADS = () => {
-	const list = [0, 1].map((index) => ({ id: "Stand-in pad (STANDARD GAMEPAD)", index, connected: false, mapping: "standard", timestamp: 0,
-		axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })), vibrationActuator: null }));
-	navigator.getGamepads = () => [...list.map((p) => (p.connected ? p : null)), null, null];
+// Gamepads the page believes in: two, or more by plugging a higher slot. A slot is the number the
+// browser gives a pad; `opts` says what is in it ({id, mapping, buttons, axes}), for another make, a
+// pad without the standard mapping, or one that was there before the page opened.
+const PADS = (there) => {
+	const make = (index, opts = {}) => ({ id: opts.id || "Stand-in pad (STANDARD GAMEPAD)", index, connected: false, mapping: opts.mapping === undefined ? "standard" : opts.mapping, timestamp: 0,
+		axes: opts.axes || [0, 0, 0, 0], buttons: Array.from({ length: opts.buttons || 17 }, () => ({ pressed: false, touched: false, value: 0 })), vibrationActuator: null });
+	const list = [make(0), make(1), null, null];
+	navigator.getGamepads = () => list.map((p) => (p && p.connected ? p : null));
 	window.__pad = {
-		plug(i, yes) {
+		plug(i, yes, opts) {
+			if (opts) list[i] = make(i, opts);
+			if (!list[i]) list[i] = make(i);
+			if (!yes && !list[i].connected) return; // a browser says nothing about a pad that never was
 			list[i].connected = yes;
 			const e = new Event(yes ? "gamepadconnected" : "gamepaddisconnected"); e.gamepad = list[i]; window.dispatchEvent(e);
 		},
@@ -136,7 +142,21 @@ const PADS = () => {
 			list[i].buttons = list[i].buttons.map((_, b) => { const on = buttons.includes(b); return { pressed: on, touched: on, value: on ? 1 : 0 }; });
 		},
 	};
+	for (const [i, opts] of (Array.isArray(there) ? there : []).entries()) { list[i] = make(i, opts); list[i].connected = true; }
 };
+const XBOX = { id: "Xbox 360 Controller (STANDARD GAMEPAD Vendor: 045e Product: 028e)" };
+const SONY = { id: "DualSense Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)" };
+async function pads(open, opts = {}, there) {
+	const s = await open({ ...opts, init: [[PADS, there], ...(opts.init || [])] });
+	s.plug = (i, yes, o) => s.page.evaluate(([a, b, c]) => window.__pad.plug(a, b, c), [i, yes, o]);
+	s.set = (i, b) => s.page.evaluate(([a, x]) => window.__pad.set(a, x), [i, b]);
+	// Which sides the game sees held while pad i holds button b.
+	s.sides = async (i, b) => {
+		await s.set(i, [b]); await sleep(150); const st = await s.state(); await s.set(i, []); await sleep(100);
+		return [st.boss_held && "boss", st.cat_held && "cat"].filter(Boolean).join("+") || "nobody";
+	};
+	return s;
+}
 
 // ---------------------------------------------------------------- closed before the browser wrote it
 // The game's page, not the one files are put from: nothing the game saves reaches IndexedDB, as on a
@@ -644,6 +664,81 @@ const SCENARIOS = {
 		await s.until((x) => x.screen === "play", 5, "play"); await s.shot("one-pad"); await s.close();
 	},
 
+	// Two pads of different makes, both out, and back in the other order under each other's numbers.
+	async pads_back_swapped(open) {
+		const s = await pads(open); await sleep(600);
+		await s.plug(0, true, XBOX); await s.plug(1, true, SONY); await sleep(500);
+		s.check(await s.sides(0, 0) === "boss" && await s.sides(1, 0) === "cat", "the first pad is the boss, the second the cat");
+		await s.plug(0, false); await s.plug(1, false); await sleep(400);
+		await s.plug(0, true, SONY); await sleep(300); await s.plug(1, true, XBOX); await sleep(500);
+		const got = [await s.sides(0, 0), await s.sides(1, 0)];
+		s.check(got.join() === "cat,boss", "each make gets its own side back under the other's number", got);
+		await s.plug(0, false); await s.plug(1, false); await sleep(400);
+		await s.plug(2, true, XBOX); await sleep(300); await s.plug(3, true, SONY); await sleep(500);
+		const more = [await s.sides(2, 0), await s.sides(3, 0)];
+		s.check(more.join() === "boss,cat", "and under numbers never used before", more);
+		await s.close();
+	},
+
+	// Pads that were in before the page opened, a third pad, and a press that comes with the plug.
+	async pads_odd(open) {
+		let s = await pads(open, {}, [XBOX, SONY]); await sleep(700);
+		let got = [await s.sides(0, 0), await s.sides(1, 0)];
+		s.check(got.join() === "boss,cat", "two pads there before the page opened: the boss and the cat", got);
+		await s.plug(2, true, XBOX); await sleep(400);
+		got = [await s.sides(0, 0), await s.sides(1, 0), await s.sides(2, 0)];
+		s.check(got[0] === "boss" && got[1] === "cat" && got[2] !== "nobody", "a third pad plays a side and takes none away", got);
+		await s.plug(1, false); await sleep(400);
+		got = [await s.sides(0, 0), await s.sides(2, 0)];
+		s.check(got.sort().join() === "boss,cat", "of three the cat's pulled out: the other two cover both sides", got);
+		await s.close();
+		s = await pads(open); await sleep(700);
+		await s.plug(0, true, XBOX); await s.set(0, [0]); await sleep(500);
+		let st = await s.state();
+		s.check(st.screen !== "attract" && st.human_cat, "the press that brings a pad in counts", [st.screen, st.human_cat, st.cat_held]);
+		await s.set(0, []); await s.close();
+	},
+
+	// No standard mapping: raw numbers, and axes that rest at one end.
+	async pads_nonstandard(open) {
+		const s = await pads(open); await sleep(700);
+		await s.plug(0, true, { id: "0079-0006-Generic USB Joystick", mapping: "", buttons: 12, axes: [0, 0, 0, 0, -1, -1, 0, 0] });
+		await sleep(500);
+		let st = await s.state();
+		s.check(st.screen === "attract" && !st.boss_held && !st.cat_held, "plugged in, it presses nothing", [st.screen, st.boss_held, st.cat_held]);
+		const got = [];
+		for (let b = 0; b < 12; b++) got.push(await s.sides(0, b));
+		s.check(got.includes("boss") && got.includes("cat"), "one of them: both sides have a button", got.join());
+		await s.plug(1, true, SONY); await sleep(500);
+		const two = []; for (let b = 0; b < 4; b++) two.push(await s.sides(0, b));
+		s.check(two.every((x) => x === "boss"), "with a second pad it is the boss", two.join());
+		await s.close();
+	},
+
+	// A pad comes in on each screen, and the one there goes out with its button down.
+	async pads_each_screen(open) {
+		const s = await pads(open, { ...auto, files: SHORT }); await sleep(600);
+		const both = async (where) => {
+			await s.plug(0, false); await s.plug(1, false); await sleep(200);
+			await s.plug(0, true, XBOX); await sleep(200); await s.set(0, [12]); await sleep(400); await s.plug(1, true, SONY); await sleep(400);
+			let st = await s.state();
+			s.check(st.boss_held && !st.cat_held, `${where}: the boss's button stays down while a second pad comes`, [st.boss_held, st.cat_held]);
+			await s.plug(0, false); await sleep(400); st = await s.state();
+			s.check(!st.boss_held && !st.cat_held, `${where}: pulled out, it lets go`, [st.screen, st.boss_held, st.cat_held]);
+			await s.set(0, []); await s.plug(0, true); await sleep(300);
+		};
+		await openMenu(s); await both("menu"); await s.press("Escape"); await sleep(300);
+		await s.plug(0, true); await s.plug(1, true); await sleep(300);
+		await s.press("m", 60); await s.until((x) => x.screen === "join", 2, "join"); await both("join");
+		await s.until((x) => x.screen === "play", 8, "play");
+		await s.speed(FAST); await s.page.evaluate(() => window.__auto({ cat: "win" }));
+		await s.until((x) => x.screen === "result", 45, "the timesheet"); await s.page.evaluate(() => window.__auto(null)); await s.speed(1);
+		await next(s, "name"); await both("name");
+		await saveName(s); await both("board");
+		await toTitle(s); await both("title");
+		await s.close();
+	},
+
 	// ---------------------------------------------------------------- phones
 	// Turned upright in the middle of a day, and back.
 	async phone_turned(open) {
@@ -838,4 +933,4 @@ const SCENARIOS = {
 	},
 };
 
-module.exports = { SCENARIOS, LONG: ["attract_long", "many_days"], AUTO, boardFile, boothFile };
+module.exports = { SCENARIOS, LONG: ["attract_long", "many_days"], PADS, AUTO, boardFile, boothFile };
