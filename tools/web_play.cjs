@@ -122,7 +122,10 @@ async function session(browser, port, out, name, opts = {}) {
 	page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 	page.on("pageerror", (e) => errors.push(String(e)));
 	const ready = async () => {
-		await page.waitForSelector("#boot.gone", { timeout: 180000, state: "attached" });
+		// A page that says it could not start (no WebGL 2, a file missing) fails at once, with its own words.
+		await page.waitForSelector("#boot.gone, #boot.failed", { timeout: 180000, state: "attached" });
+		const why = await page.evaluate(() => (document.querySelector("#boot.failed") ? document.getElementById("sub").textContent : ""));
+		if (why) throw new Error("the game did not start. " + why);
 		await page.waitForFunction(() => window.__busycat, null, { timeout: 10000 });
 	};
 	page.setDefaultNavigationTimeout(120000); // a computer busy with other graphics opens a page in half a minute
