@@ -493,3 +493,30 @@ func test_a_boss_taken_over_after_a_warning_did_not_make_the_whole_firing() -> v
 	late.take_over_boss()
 	late.strikes = 3
 	assert_bool(late.boss_signs()).is_false()
+
+
+## The press only said "me!": no bluff, no cup, no look, however long it is held.
+func test_the_press_that_takes_the_boss_over_is_not_his_move() -> void:
+	var run := Run.new(tuning)
+	run.step(DT, false, false)
+	var cups := run.boss.cups_left
+	run.take_over_boss()
+	for i in 90:
+		run.step(DT, false, true)
+	run.step(DT, false, false)
+	assert_that(run.boss.phase).is_equal(BossMove.Phase.AWAY)
+	assert_array([run.boss.cups_left, run.boss.fakes, run.boss.looks]).is_equal([cups, 0, 0])
+	run.step(DT, false, true)
+	assert_that(run.boss.phase).override_failure_message("the next press is his").is_equal(BossMove.Phase.HINT)
+
+
+## The bot had asked for a look while he was turning back: its press is not the person's either.
+func test_a_press_the_bot_made_early_is_forgotten_at_the_takeover() -> void:
+	var run := Run.new(tuning)
+	run.boss._enter(BossMove.Phase.RETURN)
+	run.step(DT, false, true)
+	run.take_over_boss()
+	var cups := run.boss.cups_left
+	for i in 300:
+		run.step(DT, false, true)
+	assert_array([run.boss.cups_left, run.boss.looks]).is_equal([cups, 0])
