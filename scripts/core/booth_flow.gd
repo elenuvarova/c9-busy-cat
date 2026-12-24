@@ -25,6 +25,10 @@ var screen_time := 0.0
 var human_cat := false
 var human_boss := false
 var last_score := 0
+## The part of last_score the person at the cat's button made, and whether a firing is the
+## boss player's own (a side taken over from the bot mid-day).
+var own_score := 0
+var own_firing := true
 var last_cause: StringName = &""
 ## Office minutes left at a firing, else 0.
 var last_minutes_left := 0
@@ -141,8 +145,11 @@ func name_seconds_left() -> int:
 	return maxi(ceili(left - _EPS), 0)
 
 
-func run_finished(score: int, cause: StringName, minutes_left: int, today_start: int) -> void:
+## own: the cat player's share of the score, -1 for all of it.
+func run_finished(score: int, cause: StringName, minutes_left: int, today_start: int, own := -1, boss_own := true) -> void:
 	last_score = score
+	own_score = score if own < 0 else own
+	own_firing = boss_own
 	last_cause = cause
 	last_minutes_left = minutes_left if cause == &"fired" else 0
 	_today_start = today_start
@@ -157,10 +164,10 @@ func run_finished(score: int, cause: StringName, minutes_left: int, today_start:
 func signer() -> StringName:
 	match last_cause:
 		&"clocked_out":
-			if human_cat and _cats.qualifies(last_score, CAT_ROWS, _today_start):
+			if human_cat and _cats.qualifies(own_score, CAT_ROWS, _today_start):
 				return &"cat"
 		&"fired":
-			if human_boss and _bosses.qualifies(last_minutes_left, 1, _today_start):
+			if human_boss and own_firing and _bosses.qualifies(last_minutes_left, 1, _today_start):
 				return &"boss"
 	return &""
 
@@ -191,7 +198,7 @@ func _finish_result() -> void:
 
 
 func _finish_name() -> void:
-	var value := last_score if name_side == &"cat" else last_minutes_left
+	var value := own_score if name_side == &"cat" else last_minutes_left
 	name_confirmed.emit(name_side, name_text, value)
 	_show(Screen.BOARD)
 

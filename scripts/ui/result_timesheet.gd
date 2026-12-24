@@ -52,7 +52,15 @@ static func lines(run: Run) -> Array[String]:
 	if run.spotless > 0:
 		out.append("Spotless record +%d" % run.spotless)
 	out.append("FUN %d of %d quota" % [run.score, run.tuning.quota])
+	# The cat was taken over from the bot: the board takes only this much.
+	if run.own_fun() != run.score:
+		out.append("Your own FUN .. %d" % run.own_fun())
 	return out
+
+
+## Space between the sheet's rows: the longest sheet closes up to keep the stamp off the prompt.
+static func row_step(rows: int) -> float:
+	return 13.0 if rows <= 6 else 11.0
 
 
 ## signs: a press goes on to the name screen (the winner signs the board), else to the board.
@@ -70,10 +78,11 @@ static func paint(canvas: CanvasItem, run: Run, cause: StringName, prompt: bool,
 	Style.title(canvas, Vector2(28, 26), headline(run, cause), 8, Style.ACCENT_TEXT if cat_won else Style.DANGER)
 	Style.text(canvas, Vector2(28, 40), "TIMESHEET – " + players(mode), Style.CALM)
 	var y := 56.0
-	for line in lines(run):
+	var rows := lines(run)
+	for line in rows:
 		canvas.draw_line(Vector2(24, y + 3), Vector2(sheet.end.x - 6, y + 3), RULE)
 		Style.typed(canvas, Vector2(28, y), line)
-		y += 13.0
+		y += row_step(rows.size())
 	if run.winner == &"cat":
 		SpriteBook.draw(canvas, &"cat_party", Vector2(268, 178), Time.get_ticks_msec() / 1000.0)
 	elif run.winner == &"boss":

@@ -36,3 +36,25 @@ func test_painting_every_ending_does_not_fail() -> void:
 		canvas.draw.connect(func(): ResultTimesheet.paint(canvas, run, cause, true, &"duel"), CONNECT_ONE_SHOT)
 		canvas.queue_redraw()
 		await get_tree().process_frame
+
+
+func test_a_day_played_from_the_start_has_no_line_of_its_own() -> void:
+	run.score = 900
+	assert_str("\n".join(ResultTimesheet.lines(run))).not_contains("Your own FUN")
+
+
+func test_a_cat_taken_over_is_told_their_own_fun() -> void:
+	run.score = 5905
+	run.bot_fun = 5368
+	assert_array(ResultTimesheet.lines(run)).contains(["Your own FUN .. 537"])
+
+
+func test_the_longest_sheet_still_ends_above_the_stamp() -> void:
+	assert_float(ResultTimesheet.row_step(6)).is_equal(13.0)
+	run.score = 5905
+	run.bot_fun = 5368
+	run.spotless = 537
+	var rows := ResultTimesheet.lines(run).size()
+	assert_int(rows).is_equal(7)
+	# The stamp goes under the last row, and six rows used to end at 134.
+	assert_float(56.0 + rows * ResultTimesheet.row_step(rows)).is_less_equal(134.0)

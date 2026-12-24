@@ -429,3 +429,55 @@ func test_the_board_and_the_timesheet_agree_with_the_clock() -> void:
 		assert_str(DayBoard.boss_line({name = "REX", score = main.minutes_left(day)})).is_equal("REX fired the cat at " + day.clock_text())
 		var worked := day.stats.worked_minutes(day.tuning.day_length, day.elapsed)
 		assert_str("%02d:%02d" % [9 + worked / 60, worked % 60]).is_equal(day.clock_text())
+
+
+## Ends the day at 18:00 on the next step.
+func _to_six(run: Run) -> void:
+	run.elapsed = tuning.day_length
+	run.step(DT, false, false)
+
+
+func test_a_cat_played_all_day_owns_every_fun() -> void:
+	var run := Run.new(tuning)
+	run.score = 1000
+	_to_six(run)
+	assert_int(run.own_fun()).is_equal(run.score)
+	assert_int(run.score).is_equal(1100)
+
+
+func test_a_cat_taken_over_owns_only_what_came_after() -> void:
+	var run := Run.new(tuning)
+	run.score = 5000
+	_tap(run, 1.0) # 20 FUN still in the pot
+	run.spare_newcomer()
+	run.score += 600
+	_wait(run, 0.6) # the pot banks
+	_to_six(run)
+	# The day is unchanged: the whole score, its bonus and the winner.
+	assert_int(run.score).is_equal(6182)
+	assert_str(String(run.winner)).is_equal("cat")
+	# 600 of their own, and the spotless bonus over that share alone.
+	assert_int(run.own_fun()).is_equal(660)
+
+
+func test_own_fun_is_never_below_nothing() -> void:
+	var run := Run.new(tuning)
+	_tap(run, 1.0)
+	run.spare_newcomer()
+	run.strikes = 1
+	run.pot.bust() # caught: the bot's pot never reached the score
+	_to_six(run)
+	assert_int(run.own_fun()).is_equal(0)
+
+
+func test_a_boss_taken_over_after_a_warning_did_not_make_the_whole_firing() -> void:
+	var run := Run.new(tuning)
+	assert_bool(run.boss_signs()).is_true()
+	run.take_over_boss() # no warning yet
+	run.strikes = 3
+	assert_bool(run.boss_signs()).is_true()
+	var late := Run.new(tuning)
+	late.strikes = 1
+	late.take_over_boss()
+	late.strikes = 3
+	assert_bool(late.boss_signs()).is_false()

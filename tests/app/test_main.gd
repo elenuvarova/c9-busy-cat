@@ -795,3 +795,32 @@ func test_the_demo_names_the_boss_button_as_it_is_set() -> void:
 	assert_int(main.screen).is_equal(BoothFlow.Screen.ATTRACT)
 	assert_object(main._office).is_not_null()
 	assert_str(main._office.look_hint()).is_equal("TAP = LOOK")
+
+
+func test_a_cat_taken_over_from_the_bot_signs_only_their_own_fun() -> void:
+	main.tick(DT, false, true)
+	_ticks(3.1, false, true)
+	main.run.score = 99000
+	main.tick(DT, true, true) # the cat is taken over
+	main.run.score += 999
+	main.run.strikes = 1 # no spotless bonus to work out
+	main.run.elapsed = main.run.tuning.day_length
+	main.tick(DT, false, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.RESULT)
+	_ticks(7.0, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.NAME)
+	_ticks(16.0, false)
+	var mine: int = main.cats.table.top(1)[0]["score"]
+	assert_int(mine).is_between(999, 1100)
+
+
+func test_a_boss_taken_over_after_a_warning_does_not_sign_the_firing() -> void:
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	main.run.strikes = 1
+	main.tick(DT, false, true) # the boss is taken over
+	main.run.strikes = main.run.tuning.strikes_to_fire
+	main.run._finish(&"fired")
+	_ticks(5.0, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.RESULT)
+	assert_str(String(main.flow.signer())).is_equal("")

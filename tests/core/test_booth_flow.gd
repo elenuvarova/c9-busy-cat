@@ -237,3 +237,33 @@ func test_office_minutes_left_count_only_at_a_firing() -> void:
 	_to_play()
 	flow.run_finished(500, &"under_quota", 7, 0)
 	assert_int(flow.last_minutes_left).is_equal(0)
+
+
+func test_the_cats_board_takes_only_the_persons_own_fun() -> void:
+	var saved: Array = []
+	flow.name_confirmed.connect(func(_side, _n, value): saved.append(value))
+	_to_play()
+	flow.run_finished(5905, &"clocked_out", 0, 0, 537)
+	_ticks(tuning.result_time + 0.1)
+	_ticks(tuning.screen_idle_limit + 0.1)
+	assert_array(saved).is_equal([537])
+
+
+func test_a_cat_with_no_fun_of_their_own_signs_nothing() -> void:
+	_to_play()
+	flow.run_finished(5905, &"clocked_out", 0, 0, 0)
+	assert_str(String(flow.signer())).is_equal("")
+
+
+func test_the_persons_own_fun_has_to_reach_the_board() -> void:
+	for i in BoothFlow.CAT_ROWS:
+		cats.submit("OLD", 1000, 10 + i)
+	_to_play()
+	flow.run_finished(5905, &"clocked_out", 0, 0, 537)
+	assert_str(String(flow.signer())).is_equal("")
+
+
+func test_a_boss_who_inherited_a_warning_signs_nothing() -> void:
+	_to_play(false, true)
+	flow.run_finished(100, &"fired", 420, 0, 100, false)
+	assert_str(String(flow.signer())).is_equal("")

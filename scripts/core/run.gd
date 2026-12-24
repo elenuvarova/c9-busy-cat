@@ -34,6 +34,11 @@ var pot: FunPot
 var boss: Boss
 ## Somebody took the cat over under a look: the button is off until the boss turns back.
 var cat_spared := false
+## What the bot had when a person took the cat over (the score and the pot still alive): the
+## day keeps it, the person does not sign the board with it.
+var bot_fun := 0
+## Warnings already given when a person took the boss over.
+var bot_warnings := 0
 var stats := DayStats.new()
 
 var tuning: Tuning
@@ -122,6 +127,24 @@ func quota_made() -> bool:
 ## people drum on the button as they join: a look already under way does not count against them.
 func spare_newcomer() -> void:
 	cat_spared = _looking_round()
+	bot_fun = score + roundi(pot.pot)
+
+
+## A person has just taken the boss over from the bot.
+func take_over_boss() -> void:
+	bot_warnings = strikes
+
+
+## The FUN the person at the cat's button made, for their board. The spotless bonus counts over
+## that share alone.
+func own_fun() -> int:
+	var own := maxi(score - spotless - bot_fun, 0)
+	return own + DayStats.spotless_bonus(own, strikes, tuning) if spotless > 0 else own
+
+
+## A firing is the person's only if every warning of the day came after they took the boss.
+func boss_signs() -> bool:
+	return bot_warnings == 0
 
 
 func _looking_round() -> bool:
