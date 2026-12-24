@@ -435,6 +435,45 @@ func test_fast_taps_of_the_boss_on_a_slow_computer_are_no_hold() -> void:
 	assert_int(main.run.boss.cups_left).is_equal(main.run.tuning.cups)
 
 
+## A finger and a key on one side are one button: as long as either stays down, the other coming
+## or going is no new press, however slow the frame.
+func test_a_slow_frame_does_not_lift_a_held_button_for_a_second_source() -> void:
+	main.set_process(false)
+	main.tick(DT, false, true)
+	_ticks(3.1, false)
+	for held: String in ["key", "finger"]:
+		_until_the_boss_can_turn()
+		if held == "key":
+			_key(KEY_Z, true)
+		else:
+			_touch(0, 20.0, true)
+		for i in 60:
+			await get_tree().process_frame
+			main._process(0.1)
+			if main.run.boss.phase == BossMove.Phase.TURN:
+				break
+		assert_int(main.run.boss.phase).is_equal(BossMove.Phase.TURN)
+		var called_off := main.run.boss.called_off
+		await get_tree().process_frame
+		if held == "key":
+			_touch(1, 30.0, true)
+		else:
+			_key(KEY_Z, true)
+		main._process(0.1)
+		assert_int(main.run.boss.phase).override_failure_message("held by the %s" % held).is_equal(BossMove.Phase.TURN)
+		assert_int(main.run.boss.called_off).is_equal(called_off)
+		_key(KEY_Z, false)
+		_touch(0, 20.0, false)
+		_touch(1, 30.0, false)
+
+
+func _until_the_boss_can_turn() -> void:
+	for i in 600:
+		if main.run.boss.ready():
+			return
+		main.tick(DT, false, false)
+
+
 func test_the_timesheet_says_where_a_press_goes() -> void:
 	assert_str(ResultTimesheet.prompt_text(true)).is_equal("PRESS TO SIGN THE BOARD")
 	assert_str(ResultTimesheet.prompt_text(false)).is_equal("PRESS TO SEE THE BOARD")

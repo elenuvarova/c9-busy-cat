@@ -245,13 +245,13 @@ func _process(delta: float) -> void:
 		float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
 	var select := Input.is_physical_key_pressed(KEY_ENTER) or Input.is_physical_key_pressed(KEY_SPACE)
 	# Both asked every frame, before the "or", so a stuck button is noticed.
-	var cat_held := Controls.held(&"cat")
-	var boss_held := Controls.held(&"boss")
-	cat_held = _point_held(false) or cat_held
-	boss_held = _point_held(true) or boss_held
+	var cat_keys := Controls.held(&"cat")
+	var boss_keys := Controls.held(&"boss")
+	var cat_held := _point_held(false) or cat_keys
+	var boss_held := _point_held(true) or boss_keys
 	if not operator_input(delta, Input.is_physical_key_pressed(KEY_ESCAPE), arrows, select):
 		if delta > SLOW_FRAME:
-			_show_let_go(cat_held, boss_held)
+			_show_let_go(cat_held, boss_held, cat_keys, boss_keys)
 		tick(delta, cat_held, boss_held)
 	_forget_taps()
 	if _qa:
@@ -263,11 +263,23 @@ func _process(delta: float) -> void:
 
 ## People drum faster than a slow computer draws: a button let go and pressed again between two
 ## frames is down in both. A tick that takes no time shows the game that it was up.
-func _show_let_go(cat_held: bool, boss_held: bool) -> void:
-	var cat_anew: bool = _pressed_anew[false] or Input.is_action_just_pressed(&"cat")
-	var boss_anew: bool = _pressed_anew[true] or Input.is_action_just_pressed(&"boss")
+func _show_let_go(cat_held: bool, boss_held: bool, cat_keys: bool, boss_keys: bool) -> void:
+	var cat_anew := _is_anew(false, &"cat", cat_keys)
+	var boss_anew := _is_anew(true, &"boss", boss_keys)
 	if cat_anew or boss_anew:
 		tick(0.0, cat_held and not cat_anew, boss_held and not boss_anew)
+
+
+## Whether one side's button was pressed since the last frame with nothing else holding it
+## through: a key or pad button and a finger on one side are one button. `keys`: a key or pad
+## button holds it now.
+func _is_anew(boss_side: bool, action: StringName, keys: bool) -> bool:
+	var key_anew := Input.is_action_just_pressed(action)
+	if keys and not key_anew:
+		return false
+	if _finger_on(boss_side) and not _pressed_anew[boss_side]:
+		return false
+	return key_anew or _pressed_anew[boss_side]
 
 
 func _forget_taps() -> void:
