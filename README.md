@@ -67,6 +67,8 @@ tools/soak.sh --monkey        # senseless random input, held against rules that 
 tools/balance.sh              # cat bots × boss bots: cat wins, median FUN, catches
 ```
 
+To play the web build you exported, serve the folder (opening `index.html` as a file does not work): `python3 -m http.server -d build/web 8000`, then open <http://localhost:8000>.
+
 The browser checks play `build/web` in headless, muted browsers: every mode, keys, mouse and touch. They need Node and `playwright-core`:
 
 ```
