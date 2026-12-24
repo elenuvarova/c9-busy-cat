@@ -100,3 +100,20 @@ func _for_filtered(toggle: HoldToggle, seconds: float) -> void:
 	while t < seconds - 0.00001:
 		spin.tick(DT, toggle.filter(false))
 		t += DT
+
+
+## The person can only stop at a letter they have seen: a hitch, or a browser that draws three
+## frames a second, never jumps over one.
+func test_a_long_frame_turns_one_letter_only() -> void:
+	spin.tick(1.0, true)
+	assert_str(_letter()).is_equal("B")
+	spin.tick(DT, true)
+	assert_str(_letter()).is_equal("B")
+
+
+func test_every_letter_is_shown_at_three_frames_a_second() -> void:
+	var seen := ""
+	for i in 25:
+		spin.tick(1.0 / 3.0, true)
+		seen += _letter()
+	assert_str(seen).is_equal("BCDEFGHIJKLMNOPQRSTUVWXYZ")

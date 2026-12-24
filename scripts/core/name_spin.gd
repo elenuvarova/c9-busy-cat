@@ -37,8 +37,9 @@ func tick(dt: float, held: bool) -> bool:
 		_touched = true
 		_quiet = 0.0
 		_spin += dt
-		while _spin + _EPS >= _tuning.name_step:
-			_spin -= _tuning.name_step
+		# One letter a frame at most: nobody can stop at a letter a long frame jumped over.
+		if _spin + _EPS >= _tuning.name_step:
+			_spin = fmod(_spin - _tuning.name_step, _tuning.name_step)
 			_letters[slot] = (_letters[slot] + 1) % LETTERS.length()
 		return false
 	_spin = 0.0
