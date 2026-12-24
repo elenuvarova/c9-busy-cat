@@ -561,6 +561,11 @@ func _on_screen(next: BoothFlow.Screen) -> void:
 		S.PLAY:
 			_mark_name = "" # the name signed after an earlier day
 			_start()
+			# A button still down as the day starts only said "me!": no tap, no bluff, no cup.
+			if human_cat:
+				run.swallow_press()
+			if human_boss:
+				run.boss.swallow_press()
 		S.ATTRACT:
 			_clear_run()
 		S.NAME:

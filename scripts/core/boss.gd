@@ -90,6 +90,11 @@ func step(dt: float, down: bool) -> void:
 				_enter(P.AWAY)
 
 
+## Treat the button as already down: the press that joined is no move.
+func swallow_press() -> void:
+	_was_down = true
+
+
 ## True when the boss is looking and the grace has passed.
 func sees() -> bool:
 	return phase == P.LOOK and phase_time > _tuning.look_grace + EPS

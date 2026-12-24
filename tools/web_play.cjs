@@ -281,7 +281,8 @@ const SCENARIOS = {
 		await s.down("z"); await s.down("m"); await sleep(150); await s.up("z"); await s.up("m");
 		let st = await s.until((x) => x.screen === "play", 2, "duel starts at once");
 		s.check(st.mode === "duel", "both buttons start a duel without the wait", st.mode);
-		await sleep(300); await s.until((x) => x.boss === "away", 3, "the joining press, a fake, is over");
+		await sleep(300); st = await s.state();
+		s.check(st.boss === "away" && st.fakes === 0 && st.cups === 6 && st.taps === 0, "the joining press is no move", [st.boss, st.fakes, st.cups, st.taps]);
 		for (let i = 0; i < 3 && st.screen === "play" && !st.over; i++) {
 			await s.down("z");
 			st = await s.until((x) => x.boss === "look", 3, "boss looks");

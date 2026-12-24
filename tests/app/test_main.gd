@@ -453,8 +453,7 @@ func test_music_switched_off_and_on_in_the_menu_comes_back_to_the_day() -> void:
 func _toggle_day() -> void:
 	main.tick(DT, true, true)
 	main.boss_toggle.enabled = true
-	_ticks(2.5, false) # the press that joined was already a fake; its cooldown is 2 s
-	main.run.boss.fakes = 0
+	_ticks(2.5, false)
 	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
 
 
@@ -824,3 +823,67 @@ func test_a_boss_taken_over_after_a_warning_does_not_sign_the_firing() -> void:
 	_ticks(5.0, false)
 	assert_int(main.screen).is_equal(BoothFlow.Screen.RESULT)
 	assert_str(String(main.flow.signer())).is_equal("")
+
+
+## The press that starts a day only says "me!": no tap, no bluff, no cup, for either side.
+func _no_move_yet(what: String) -> void:
+	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
+	assert_int(main.run.boss.fakes).override_failure_message("%s: a bluff" % what).is_equal(0)
+	assert_int(main.run.boss.cups_left).override_failure_message("%s: a cup spent" % what).is_equal(main.run.tuning.cups)
+	assert_int(main.run.stats.taps).override_failure_message("%s: a tap" % what).is_equal(0)
+
+
+func _press_to_hold(on: bool) -> void:
+	main.booth.toggle_boss = on
+	main.call("_apply_booth")
+	_ticks(0.6, false)
+
+
+func test_the_boss_joining_second_makes_no_move() -> void:
+	for mode in [false, true]:
+		for held in [0.1, 0.4]:
+			main.flow.to_attract()
+			_press_to_hold(mode)
+			main.tick(DT, true, false)
+			_ticks(1.0, false)
+			_boss_ticks(held, true)
+			_boss_ticks(0.3, false)
+			_no_move_yet("press = hold %s, held %s" % [mode, held])
+
+
+func test_both_pressing_at_once_makes_no_move() -> void:
+	for mode in [false, true]:
+		for held in [0.1, 0.4]:
+			main.flow.to_attract()
+			_press_to_hold(mode)
+			_ticks(held, true, true)
+			_ticks(0.3, false)
+			_no_move_yet("press = hold %s, held %s" % [mode, held])
+
+
+## Alone, and still holding the button when the other side's three seconds run out.
+func test_a_joining_button_held_until_the_day_starts_makes_no_move() -> void:
+	for mode in [false, true]:
+		main.flow.to_attract()
+		_press_to_hold(mode)
+		_boss_ticks(3.5, true)
+		_boss_ticks(0.3, false)
+		assert_int(main.run.boss.cups_left).is_equal(main.run.tuning.cups)
+		assert_int(main.run.boss.fakes).is_equal(0)
+		main.flow.to_attract()
+		_press_to_hold(mode)
+		_ticks(3.5, true)
+		assert_int(main.run.stats.taps).is_equal(0)
+
+
+func test_the_first_press_after_letting_go_is_the_first_move() -> void:
+	for mode in [false, true]:
+		main.flow.to_attract()
+		_press_to_hold(mode)
+		_ticks(0.1, true, true)
+		_ticks(0.1, false)
+		main.tick(DT, true, true)
+		assert_int(main.run.stats.taps).is_equal(1)
+		assert_int(main.run.boss.phase).is_equal(BossMove.Phase.HINT)
+		_boss_ticks(0.5, not mode) # "press = hold": one press was enough
+		assert_int(main.run.boss.phase).is_equal(BossMove.Phase.TURN)

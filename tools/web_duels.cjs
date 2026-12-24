@@ -27,7 +27,6 @@ class Referee {
 		if (!(c.screen === "play" || (this.p && c.over && c.screen === "result")) || c.elapsed === undefined || c.menu || this.over) return;
 		if (!this.p) {
 			this.p = c; this.phaseAt = c.elapsed; this.turnAt = null; this.backAt = this.fakeAt = -9; this.lastTap = -9; this.counted = -9; this.streakAt = null; this.tapInTurn = false;
-			if (c.pot > 0) this.streakAt = this.lastTap = this.counted = c.elapsed; // the press that began the day was a tap
 			this.expect(c.quota === D.quota[c.day], "quota for the day", `quota ${c.quota} for ${c.day} s`, c);
 			this.expect(c.cups === D.cups[c.day], "cups for the day", `${c.cups} cups for ${c.day} s`, c);
 			return;
@@ -132,6 +131,11 @@ async function play(s, catName, bossName) {
 	if (cat) await s.down("m"); if (boss) await s.down("z"); await sleep(110);
 	if (cat && !cat.hold) await s.up("m"); if (boss && boss.hold < 900) await s.up("z");
 	await s.until((x) => x.screen === "play", 5, "the day starts");
+	// The press that started the day was no move: who holds all day lets go once and presses again.
+	const again = [...(cat && cat.hold ? ["m"] : []), ...(boss && boss.hold >= 900 ? ["z"] : [])];
+	for (const k of again) await s.up(k);
+	if (again.length) await sleep(110);
+	for (const k of again) await s.down(k);
 	const eyes = (async () => { while (running) {
 		const f = await s.frames(); if (f.length) { kept.push(...f); const last = f[f.length - 1]; seen.push([Date.now(), last]); if (last.over || last.screen !== "play") running = false; }
 		await sleep(15);
