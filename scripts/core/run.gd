@@ -183,6 +183,7 @@ func _bank() -> void:
 func _catch() -> void:
 	caught_tier = pot.tier()
 	var lost := pot.bust()
+	bot_fun = mini(bot_fun, score) # the bot's pot, if this one was, reached nobody's score
 	_last_progress = 0.0
 	_last_tell = -1.0
 	strikes += 1

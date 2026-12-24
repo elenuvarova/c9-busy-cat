@@ -460,6 +460,18 @@ func test_a_cat_taken_over_owns_only_what_came_after() -> void:
 	assert_int(run.own_fun()).is_equal(660)
 
 
+## The bot's pot, lost to a catch, reached nobody's score, so it is not taken off the person's.
+func test_the_bots_pot_lost_to_a_catch_costs_the_person_nothing() -> void:
+	var run := Run.new(tuning)
+	run.score = 500
+	_tap(run, 1.0)
+	run.spare_newcomer()
+	run._catch()
+	run.score += 600
+	run._end_day()
+	assert_int(run.own_fun()).is_equal(600)
+
+
 func test_own_fun_is_never_below_nothing() -> void:
 	var run := Run.new(tuning)
 	_tap(run, 1.0)
