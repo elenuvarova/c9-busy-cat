@@ -139,6 +139,8 @@ func _operator() -> bool:
 		if _mix.randf() < 0.1:
 			arrows = [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT][_mix.randi_range(0, 3)]
 		select = _mix.randf() < 0.01
+		if select:
+			_in_menu = -_frame_dt # it closes so long after the last press, also over a hitch
 		esc = _mix.randf() < 0.002
 	elif _mix.randf() < 0.0003:
 		main.open_operator_menu()
