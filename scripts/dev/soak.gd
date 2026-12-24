@@ -218,11 +218,23 @@ func _after_run() -> void:
 	var last := runs_done >= runs_target if hours <= 0.0 else out_of_time
 	if runs_done == 1 or runs_done % sample_every == 0 or last:
 		_hold_game(true)
-		await _settle()
-		_sample()
+		await _count()
 		_hold_game(false)
 	if last:
 		_finish()
+
+
+## One sample, once the counts hold still. Two kinds of object come and go by themselves and are
+## let go of first: an object for every sound still playing, and the last words each font has
+## drawn (the engine keeps up to 64, so a rare title arrives on day 80).
+func _count() -> void:
+	for player: AudioStreamPlayer in main.sound.get_children():
+		player.stop()
+	await _settle()
+	for font: Font in [Style.small(), Style.big(), Style.mono()]:
+		font.set_cache_capacity(1, 1) # drops all but one
+		font.set_cache_capacity(64, 16) # the engine's own sizes
+	_sample()
 
 
 ## Stops the game for a sample; in hours mode the engine drives it, so its

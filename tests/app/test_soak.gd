@@ -184,3 +184,41 @@ func test_a_big_monkey_batch_in_which_nobody_is_caught_fails() -> void:
 	assert_int(_soak_sh("RESULT clean seed=1 cycles=50 fired=0 looks=200 fakes=9", ["--monkey", "2", "50"])).is_not_equal(0)
 	assert_int(_soak_sh("RESULT clean seed=1 cycles=50 fired=3 looks=0 fakes=9", ["--monkey", "2", "50"])).is_not_equal(0)
 	assert_int(_soak_sh("RESULT clean seed=1 cycles=3 fired=0 looks=9 fakes=9", ["--monkey", "1", "3"])).is_equal(0) # too few days to tell
+
+
+class Words extends Node2D:
+	var text := ""
+
+	func _draw() -> void:
+		Style.text(self, Vector2(0, 20), text)
+		Style.title(self, Vector2(0, 40), text)
+		Style.typed(self, Vector2(0, 60), text)
+
+
+## The engine keeps the last words each font has drawn, and an object for every sound still
+## playing: both come and go by themselves, and a soak of 100 days called that a leak.
+func test_words_drawn_and_sounds_still_playing_are_not_counted() -> void:
+	var soak: Soak = auto_free(Soak.new())
+	soak.log_path = LOG
+	soak.scores_path = SCORES
+	soak.bosses_path = BOSSES
+	soak.sessions_path = SESSIONS
+	soak.booth_path = BOOTH
+	soak.quit_when_done = false
+	add_child(soak)
+	soak.set_process(false) # no days: only the two counts
+	var words: Words = auto_free(Words.new())
+	add_child(words)
+	words.text = "09:00" # every font has drawn something, as after the first day
+	words.queue_redraw()
+	await soak._count()
+	await soak._count() # the very first count leaves one object of its own behind
+	for i in 10:
+		words.text = "day %d" % i
+		words.queue_redraw()
+		await get_tree().process_frame
+		await get_tree().process_frame
+	soak.main.sound.play(&"win")
+	soak.main.sound.play(&"fired")
+	await soak._count()
+	assert_int(soak.samples[2]["objects"]).is_equal(soak.samples[1]["objects"])
