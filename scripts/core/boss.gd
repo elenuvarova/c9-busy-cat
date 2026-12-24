@@ -93,6 +93,7 @@ func step(dt: float, down: bool) -> void:
 ## Treat the button as already down: the press that joined is no move.
 func swallow_press() -> void:
 	_was_down = true
+	_asked = false
 
 
 ## True when the boss is looking and the grace has passed.

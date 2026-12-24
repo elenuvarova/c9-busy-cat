@@ -328,3 +328,41 @@ func test_a_third_device_covers_a_side_whose_pad_is_gone() -> void:
 	Controls.ensure([0, 1, 2])
 	Controls.ensure([0, 2])
 	assert_array(_played([0, 2])).contains_exactly_in_any_order(BOTH)
+
+
+## Which side each hand of a pad plays: [D-pad, A].
+func _hands(pad: int) -> Array:
+	return [_sides_of(pad, JOY_BUTTON_DPAD_LEFT), _sides_of(pad, JOY_BUTTON_A)]
+
+
+## The one pad two people share loses its cable and comes back under another number, or another
+## pad is plugged in instead of it: they still share it.
+func test_a_shared_pad_is_still_shared_after_it_comes_back() -> void:
+	for back: Array in [[1, "one"], [1, "other"], [0, "other"]]:
+		Controls.forget_pads()
+		Controls.ensure([0], 0, {0: "one"})
+		Controls.ensure([])
+		Controls.ensure([back[0]], 0, {back[0]: back[1]})
+		assert_array(_hands(back[0])).override_failure_message("back as %s: %s" % [back, _hands(back[0])]).is_equal([[&"boss"], [&"cat"]])
+		assert_bool(Controls.shared_pad()).is_true()
+
+
+## Both cables come out and the numbers come back exchanged: each pad is known by what it is.
+func test_two_pads_that_come_back_with_exchanged_numbers_keep_their_sides() -> void:
+	for back: Array in [[[0], [0, 1]], [[1], [0, 1]], [[0, 1]]]:
+		Controls.forget_pads()
+		Controls.ensure([0, 1], 0, {0: "left", 1: "right"})
+		Controls.ensure([])
+		for pads: Array in back:
+			Controls.ensure(pads, 0, {0: "right", 1: "left"})
+		assert_array(_sides_of(0, JOY_BUTTON_A)).override_failure_message("0 after %s" % [back]).is_equal([&"cat"])
+		assert_array(_sides_of(1, JOY_BUTTON_A)).override_failure_message("1 after %s" % [back]).is_equal([&"boss"])
+
+
+## The boss's pad breaks and a new one gets its number: the new one is the boss.
+func test_a_new_pad_in_the_place_of_a_broken_one_takes_its_side() -> void:
+	Controls.ensure([0, 1], 0, {0: "left", 1: "right"})
+	Controls.ensure([1])
+	Controls.ensure([0, 1], 0, {0: "new"})
+	assert_array(_sides_of(0, JOY_BUTTON_A)).is_equal([&"boss"])
+	assert_array(_sides_of(1, JOY_BUTTON_A)).is_equal([&"cat"])

@@ -34,9 +34,10 @@ const TRIGGER_AT := 0.5
 ## on the name screen, takes 3.6 s.
 const STUCK_MSEC := 8000
 
-## The side each pad was given when it was first seen, by device id: a pad that
-## drops out and comes back keeps its side.
-static var _pad_side := {}
+## One seat for every pad seen so far, the latest to be plugged in last: its number (`pad`,
+## -1 when another pad has that number now), what it is (`name`) and its `side`. A pad that
+## drops out leaves its seat free and gets it back.
+static var _seats: Array[Dictionary] = []
 ## Pads connected at the last ensure().
 static var _pads: Array[int] = []
 ## When each key, button or trigger that is down went down (msec), by name.
@@ -44,20 +45,14 @@ static var _down_since := {}
 
 
 ## Binds the keys and the pads connected now. Safe to call again, as Main does
-## whenever a pad comes or goes: rebuilds both actions from scratch.
-static func ensure(pads: Array = Input.get_connected_joypads(), now := Time.get_ticks_msec()) -> void:
+## whenever a pad comes or goes: rebuilds both actions from scratch. Tests give the
+## pads' names.
+static func ensure(pads: Array = Input.get_connected_joypads(), now := Time.get_ticks_msec(), names := {}) -> void:
 	var pad_held := {}
 	for side in SIDES:
 		pad_held[side] = _pad_presses(side, pads, now)
+	_seat_pads(pads, names)
 	_pads.assign(pads)
-	for pad in _pads:
-		if not _pad_side.has(pad):
-			_pad_side[pad] = SIDES[_pad_side.size() % SIDES.size()]
-	# Two pads or more, and a side has none (one came back under a new number): the latest
-	# newcomer among them takes it.
-	for side in SIDES:
-		if _pads.size() > 1 and not _pads.any(func(pad: int) -> bool: return _pad_side[pad] == side):
-			_pad_side[_pad_side.keys().filter(func(pad: int) -> bool: return pad in _pads)[-1]] = side
 	for side in SIDES:
 		if InputMap.has_action(side):
 			# A pad pulled out with its button down never sends the button-up.
@@ -90,6 +85,53 @@ static func ensure(pads: Array = Input.get_connected_joypads(), now := Time.get_
 			if InputMap.event_is_action(e, side): # a shared pad may have changed hands
 				Input.parse_input_event(e)
 	Input.flush_buffered_events()
+
+
+## Gives every pad that was just plugged in a seat: its own if it was here before, else the
+## one of the pad it stands in for, else a new one.
+static func _seat_pads(pads: Array, names: Dictionary) -> void:
+	var free := _seats.filter(func(seat: Dictionary) -> bool: return seat.pad not in pads or seat.pad not in _pads)
+	var came := pads.filter(func(pad: int) -> bool: return pad not in _pads)
+	# The surest sign first. A cable that comes out may change the number, and two pads of one
+	# make may have one name; a single pad is still the one two people share, whatever it is.
+	var signs: Array[Callable] = [
+		func(seat: Dictionary, pad: int, name: String) -> bool: return seat.pad == pad and seat.name == name,
+		func(seat: Dictionary, _pad: int, name: String) -> bool: return seat.name == name,
+		func(seat: Dictionary, pad: int, _name: String) -> bool: return seat.pad == pad,
+		func(_seat: Dictionary, _pad: int, _name: String) -> bool: return _seats.size() == 1,
+	]
+	for is_its in signs:
+		for pad: int in came.duplicate():
+			var name: String = names.get(pad, _pad_name(pad))
+			for seat: Dictionary in free:
+				if is_its.call(seat, pad, name):
+					free.erase(seat)
+					came.erase(pad)
+					_seats.erase(seat)
+					_seats.append({pad = pad, name = name, side = seat.side})
+					break
+	for seat: Dictionary in free:
+		if seat.pad in pads:
+			seat.pad = -1
+	for pad: int in came:
+		_seats.append({pad = pad, name = names.get(pad, _pad_name(pad)), side = SIDES[_seats.size() % SIDES.size()]})
+	# Two pads or more, and a side has none: the latest newcomer among them takes it.
+	var taken := _seats.filter(func(seat: Dictionary) -> bool: return seat.pad in pads)
+	for side in SIDES:
+		if taken.size() > 1 and not taken.any(func(seat: Dictionary) -> bool: return seat.side == side):
+			taken[-1].side = side
+
+
+## What a pad is: its make, and its serial number where the system tells it.
+static func _pad_name(pad: int) -> String:
+	return "%s %s" % [Input.get_joy_guid(pad), Input.get_joy_info(pad).get("serial_number", "")]
+
+
+static func _side_of(pad: int) -> StringName:
+	for seat in _seats:
+		if seat.pad == pad:
+			return seat.side
+	return &""
 
 
 ## What one side holds on the pads that stay, as events that press it again.
@@ -151,14 +193,14 @@ static func _press_held_keys(side: StringName, now: int) -> void:
 
 ## Forgets which pad had which side (tests).
 static func forget_pads() -> void:
-	_pad_side.clear()
+	_seats.clear()
 	_pads.clear()
 	_down_since.clear()
 
 
 ## True while a single pad is shared by both players.
 static func shared_pad() -> bool:
-	return _pad_side.size() == 1
+	return _seats.size() == 1
 
 
 ## Whether a pad that is connected now plays this side.
@@ -169,13 +211,13 @@ static func has_pad(side: StringName) -> bool:
 static func _pad_buttons(side: StringName, pad: int) -> Array:
 	if shared_pad():
 		return HAND_BUTTONS[side]
-	return HAND_BUTTONS[&"boss"] + HAND_BUTTONS[&"cat"] if _pad_side[pad] == side else []
+	return HAND_BUTTONS[&"boss"] + HAND_BUTTONS[&"cat"] if _side_of(pad) == side else []
 
 
 static func _pad_triggers(side: StringName, pad: int) -> Array:
 	if shared_pad():
 		return [HAND_TRIGGER[side]]
-	return HAND_TRIGGER.values() if _pad_side[pad] == side else []
+	return HAND_TRIGGER.values() if _side_of(pad) == side else []
 
 
 ## Whether a person holds this side's button. A tap that went down and up

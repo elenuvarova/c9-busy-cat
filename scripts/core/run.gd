@@ -130,8 +130,9 @@ func spare_newcomer() -> void:
 	bot_fun = score + roundi(pot.pot)
 
 
-## A person has just taken the boss over from the bot.
+## A person has just taken the boss over from the bot. Their press means "me!", not a move.
 func take_over_boss() -> void:
+	boss.swallow_press()
 	bot_warnings = strikes
 
 
