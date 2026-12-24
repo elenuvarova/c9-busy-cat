@@ -92,6 +92,7 @@ var _line_age := 0.0
 ## The boss's last phase, to tell a hint that ran out of cups from a fake.
 var _boss_was: BossMove.Phase = P.AWAY
 const OUT_OF_COFFEE := "Out of coffee. TAP = bluff"
+const OUT_OF_COFFEE_TOGGLE := "Out of coffee. TAP TAP = bluff"
 var _clock := 0.0
 ## The cat animation clock; it stops while a catch freezes the cat.
 var _cat_clock := 0.0
@@ -216,12 +217,12 @@ func _on_boss_phase(phase: BossMove.Phase) -> void:
 		_line_left = 0.0 # the "?" is what the cat has to see
 	# Held through the hint with no cups left: he cannot turn, and says why.
 	if phase == P.AWAY and was == P.HINT and run.boss.cups_left == 0 and not run.is_over:
-		boss_line = OUT_OF_COFFEE
+		boss_line = OUT_OF_COFFEE_TOGGLE if press_is_hold else OUT_OF_COFFEE
 		_line_age = 0.0
 		_line_left = LINE_TIME
 		return
 	# A look that saw nothing ends with a remark.
-	if phase == P.RETURN and _line_left <= 0.0 and not run.is_over:
+	if phase == P.RETURN and was == P.LOOK and _line_left <= 0.0 and not run.is_over:
 		boss_line = Gags.NOTHING_SEEN[_rng.randi_range(0, Gags.NOTHING_SEEN.size() - 1)]
 		_line_age = 0.0
 		_line_left = LINE_TIME * 0.6

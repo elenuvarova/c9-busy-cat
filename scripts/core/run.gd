@@ -62,7 +62,8 @@ func hour() -> int:
 
 
 func clock_text() -> String:
-	var minutes := roundi(clampf(elapsed / tuning.day_length, 0.0, 1.0) * DayStats.DAY_MINUTES)
+	# Rounded down, as a clock shows it, and as hour() counts.
+	var minutes := floori(clampf(elapsed / tuning.day_length, 0.0, 1.0) * DayStats.DAY_MINUTES + 0.001)
 	return "%02d:%02d" % [9 + minutes / 60, minutes % 60]
 
 
@@ -70,6 +71,7 @@ func step(dt: float, cat_down: bool, boss_down: bool) -> void:
 	if is_over:
 		return
 	var delta := clampf(dt, 0.0, tuning.max_step)
+	var closed := elapsed >= tuning.day_length - 0.00001
 	# The clock stops at 18:00, but a lecture that started before it is still shown.
 	elapsed = minf(elapsed + delta, tuning.day_length)
 	freeze_left = maxf(freeze_left - delta, 0.0)
@@ -79,7 +81,7 @@ func step(dt: float, cat_down: bool, boss_down: bool) -> void:
 		hour_changed.emit(_hour)
 
 	cat_spared = cat_spared and _looking_round()
-	var press := cat_down and not _cat_was and not cat_spared
+	var press := cat_down and not _cat_was and not cat_spared and not closed
 	_cat_was = cat_down
 	# A bot's presses count too: a lone person who stops pressing may be
 	# waiting the day out on purpose (no cups left, the quota already made),

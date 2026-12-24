@@ -344,3 +344,25 @@ func test_the_boss_card_names_both_ways_to_win_and_fits() -> void:
 		assert_str(card[-1]).is_equal("3 catches / low FUN")
 		for line: String in card:
 			assert_float(Style.text_width(line)).override_failure_message(line).is_less(94.0)
+
+
+func test_a_turn_called_off_gets_no_remark_about_what_he_saw() -> void:
+	for i in 24:
+		run.step(1.0 / 60.0, false, true)
+	run.step(1.0 / 60.0, false, false)
+	assert_int(run.boss.phase).is_equal(BossMove.Phase.RETURN)
+	assert_int(run.boss.looks).is_equal(0)
+	assert_str(office.boss_says()).is_equal("")
+
+
+## With "press = hold" one tap is a long press, so it takes two for a bluff.
+func test_out_of_coffee_with_press_is_hold_asks_for_two_taps() -> void:
+	office.press_is_hold = true
+	run.boss.cups_left = 0
+	for i in 30:
+		run.step(1.0 / 60.0, false, true)
+	assert_str(office.boss_says()).is_equal("Out of coffee. TAP TAP = bluff")
+	var tip := Office.BOSS_AT + Office.HEAD + Office.MOUTH
+	var box := Office.bubble_box(tip, Style.text_width(office.boss_says()))
+	assert_bool(Rect2(0, Hud.HEIGHT, 320, 180 - Hud.HEIGHT).encloses(box)).is_true()
+	assert_bool(box.intersects(Office.BOARD)).is_false()

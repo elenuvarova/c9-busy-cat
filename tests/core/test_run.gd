@@ -390,3 +390,31 @@ func test_a_newcomer_with_the_boss_turned_away_taps_at_once() -> void:
 	run.spare_newcomer()
 	run.step(DT, true, false)
 	assert_int(run.stats.taps).is_equal(1)
+
+
+## A lecture may run past 18:00; the frame it ends is not a last chance to party.
+func test_a_tap_after_closing_time_does_not_count() -> void:
+	var t := Tuning.new()
+	var day := Run.new(t)
+	day.score = t.quota - 2
+	day.strikes = 1
+	day.elapsed = t.day_length - 0.1
+	day.boss.lecture(0.5)
+	for i in 200:
+		if day.is_over:
+			break
+		var ends_now := day.boss.phase_left() <= 1.0 / 60.0 + 0.0001
+		day.step(1.0 / 60.0, ends_now, false)
+	assert_bool(day.is_over).is_true()
+	assert_int(day.stats.taps).is_equal(0)
+	assert_str(String(day.winner)).is_equal("boss")
+
+
+func test_the_clock_shows_an_hour_only_once_it_has_come() -> void:
+	var day := Run.new(Tuning.new())
+	day.elapsed = 19.98
+	assert_str(day.clock_text()).is_equal("11:59")
+	assert_int(day.hour()).is_equal(11)
+	for i in 10:
+		day.elapsed = day.tuning.day_length * i / 9.0
+		assert_str(day.clock_text()).is_equal("%02d:00" % (9 + i))
