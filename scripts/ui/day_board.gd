@@ -4,10 +4,14 @@ extends Object
 ## day (the fastest firing, in office minutes left before 18:00).
 
 
+## An empty board says how to get on it, not that nobody did it: a bot may just have.
+const NO_CATS := "reach the quota to sign here"
+
+
 ## The boss line under its heading, e.g. "REX fired the cat at 11:40".
 static func boss_line(row: Dictionary) -> String:
 	if row.is_empty():
-		return "nobody fired yet"
+		return "fire the cat to sign here"
 	var at := DayStats.DAY_MINUTES - int(row["score"])
 	return "%s fired the cat at %02d:%02d" % [row["name"], 9 + at / 60, at % 60]
 
@@ -24,7 +28,7 @@ static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, toda
 	Style.title(canvas, Vector2(0, 28), "CATS OF THE DAY", 8, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	var rows := cats.top(BoothFlow.CAT_ROWS, today_start)
 	if rows.is_empty():
-		Style.text(canvas, Vector2(0, 60), "no cat has clocked out yet", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+		Style.text(canvas, Vector2(0, 60), NO_CATS, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	for i in rows.size():
 		var y := 46 + i * 15
 		var color := Style.ACCENT_TEXT if rows[i]["name"] == mark_name else Style.INK

@@ -2,7 +2,7 @@ class_name Hud
 extends Object
 ## The strip across the top. Left, the boss's side: warnings given and coffee
 ## cups left (one per turn). Centre: the office clock. Right, the cat's side:
-## FUN banked and a bar up to the quota.
+## a bar up to the quota and FUN banked of the FUN he needs.
 
 const HEIGHT := 12
 const CUPS_X := 36.0
@@ -10,7 +10,7 @@ const CUPS_X := 36.0
 const WARN_STEP := 11.0
 ## Room per cup: the sprite is 11 wide.
 const CUP_STEP := 12.0
-const BAR := Rect2(200, 4, 48, 4)
+const BAR := Rect2(182, 4, 40, 4)
 
 
 static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
@@ -34,7 +34,11 @@ static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
 	# The quota: a finish flag at the end of the bar.
 	if not SpriteBook.draw_prop(canvas, &"hud_quota", Vector2(BAR.end.x - 1, 0)):
 		canvas.draw_line(Vector2(BAR.end.x, 1), Vector2(BAR.end.x, HEIGHT - 1), Style.PAPER)
-	Style.typed(canvas, Vector2(0, 10), "FUN %d " % run.score, Style.ACCENT if share >= 1.0 else Style.PAPER, HORIZONTAL_ALIGNMENT_RIGHT, 320)
+	Style.typed(canvas, Vector2(0, 10), fun_text(run.score, tuning.quota), Style.ACCENT if share >= 1.0 else Style.PAPER, HORIZONTAL_ALIGNMENT_RIGHT, 320)
+
+
+static func fun_text(score: int, quota: int) -> String:
+	return "FUN %d/%d " % [score, quota]
 
 
 ## A coffee cup, full or drunk.

@@ -164,3 +164,33 @@ func test_any_button_play_never_looks_without_a_full_turn() -> void:
 				assert_float(b.phase_time + 0.0001).is_greater_equal(tuning.look_grace)
 			t += dt
 		assert_int(b.looks).is_less_equal(tuning.cups)
+
+
+## Pressed too soon after a look and still held: he turns as soon as he can.
+func test_a_press_held_through_the_pause_after_a_look_counts_when_it_ends() -> void:
+	_run(1.5, true)
+	_run(0.9, false) # turned back; the 1.5 s pause has begun
+	assert_int(boss.phase).is_equal(P.AWAY)
+	_run(0.5, true)
+	assert_bool(boss.waiting()).is_true()
+	assert_int(boss.phase).is_equal(P.AWAY)
+	_run(0.9, true)
+	assert_int(boss.phase).is_equal(P.TURN)
+	assert_bool(boss.waiting()).is_false()
+
+
+func test_a_press_let_go_during_the_pause_is_forgotten() -> void:
+	_run(1.5, true)
+	_run(0.9, false)
+	_run(0.3, true)
+	_run(2.0, false)
+	assert_int(boss.phase).is_equal(P.AWAY)
+	assert_int(phases.count(P.HINT)).is_equal(1)
+
+
+func test_a_press_while_he_turns_back_or_fakes_waits_too() -> void:
+	_run(0.1, true)
+	_run(0.1, false)
+	assert_int(boss.phase).is_equal(P.FAKE)
+	_run(1.0, true)
+	assert_int(boss.phase).is_equal(P.TURN)

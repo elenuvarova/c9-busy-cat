@@ -1,5 +1,5 @@
 {
-	"about": "Stand-ins for people, shared by tools/humans.gd (hundreds of days, no picture) and tools/web_humans.cjs (real keys in the real build). The numbers are guesses about people who have never seen the game, not measurements. react: seconds from the screen to the hand, give or take a quarter. Cat: rate = taps a second, afraid = what makes him stop, shy = seconds before he dares again, miss = share of turns he does not notice, flinch = share of \"?\" that make him stop although he knows better. Boss: when = the lowest multiplier worth a look, fakes = short presses before each look, look = seconds he keeps looking, gap = seconds between moves, blind = presses whatever the screen shows, looks = false for a boss who only fakes.",
+	"about": "Stand-ins for people, shared by tools/humans.gd (hundreds of days, no picture) and tools/web_humans.cjs (real keys in the real build). The numbers are guesses about people who have never seen the game, not measurements. react: seconds from the screen to the hand, give or take a quarter. Cat: rate = taps a second, afraid = what makes him stop, shy = seconds before he dares again, miss = share of turns he does not notice, flinch = share of \"?\" that make him stop although he knows better. Boss: when = the lowest multiplier worth a look, fakes = short presses before each look, look = seconds he keeps looking, gap = seconds between moves, blind = presses whatever the screen shows, looks = false for a boss who only fakes, dry_bluffs = plays by the card but fakes once the coffee is gone.",
 	"cats": {
 		"first_day": { "rate": 3.5, "react": 0.42, "afraid": ["hint", "fake", "turn", "look"], "shy": 1.0, "miss": 0.25, "flinch": 1.0 },
 		"second_day": { "rate": 4.2, "react": 0.35, "afraid": ["turn", "look"], "shy": 0.6, "miss": 0.15, "flinch": 0.4 },
@@ -9,6 +9,7 @@
 	},
 	"bosses": {
 		"card": { "react": 0.35, "when": 1, "fakes": 0, "look": 1.2, "gap": [0.5, 1.5] },
+		"reader": { "react": 0.35, "when": 1, "fakes": 0, "look": 1.2, "gap": [0.5, 1.5], "dry_bluffs": true },
 		"watcher": { "react": 0.35, "when": 3, "fakes": 0, "look": 0.8, "gap": [0.5, 1.5] },
 		"bluffer": { "react": 0.3, "when": 2, "fakes": 2, "look": 0.8, "gap": [0.8, 2.0] },
 		"impatient": { "react": 0.35, "when": 1, "fakes": 0, "look": 0.5, "gap": [0.2, 0.7], "blind": true },

@@ -4,7 +4,9 @@ extends RefCounted
 ## before hint_time and it was a FAKE; keep holding and he spends a cup and
 ## TURNs his shoulders for turn_time, then LOOKs while the button stays down
 ## (look_min..look_max). Let go during the TURN and he calls it off. Every new
-## action needs a fresh press. He sees the cat only in LOOK, after look_grace.
+## action needs a fresh press; one made while he turns back, fakes or rests after a
+## look counts as soon as he is free, if the button is still down. He sees the cat
+## only in LOOK, after look_grace.
 
 signal phase_changed(phase: BossMove.Phase)
 
@@ -22,6 +24,8 @@ var fakes := 0
 
 var _tuning: Tuning
 var _was_down := false
+## Pressed while he could not act yet, and held since.
+var _asked := false
 var _fake_cool := 0.0
 var _look_cool := 0.0
 var _lecture_len := 0.0
@@ -38,12 +42,17 @@ func step(dt: float, down: bool) -> void:
 	var t := clampf(dt, 0.0, _tuning.max_step)
 	var press := down and not _was_down
 	_was_down = down
+	if press:
+		_asked = phase == P.RETURN or phase == P.FAKE or (phase == P.AWAY and _look_cool > t)
+	elif not down or phase == P.LECTURE:
+		_asked = false
 	_fake_cool = maxf(_fake_cool - t, 0.0)
 	_look_cool = maxf(_look_cool - t, 0.0)
 	phase_time += t
 	match phase:
 		P.AWAY:
-			if press and _look_cool <= 0.0:
+			if (press or _asked) and _look_cool <= 0.0:
+				_asked = false
 				_enter(P.HINT)
 		P.HINT:
 			if not down:
@@ -141,6 +150,11 @@ func lecture(seconds: float) -> void:
 ## True while what he does depends on the button staying down.
 func follows_button() -> bool:
 	return phase == P.HINT or phase == P.TURN or phase == P.LOOK
+
+
+## True while a press made too soon is held and will count when he is free.
+func waiting() -> bool:
+	return _asked
 
 
 ## True when a fresh press now would start an action.

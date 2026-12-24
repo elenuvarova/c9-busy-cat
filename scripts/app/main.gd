@@ -185,6 +185,7 @@ func _peek(what: String) -> void:
 		_office.work_pose = "on the phone, nodding"
 		if what == "fired":
 			run.strikes = run.tuning.strikes_to_fire
+			_office.stamp_text = Gags.warning(run.strikes)
 			run._finish(&"fired")
 		return
 	var now := int(Time.get_unix_time_from_system())
@@ -489,7 +490,7 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 	if screen == S.PLAY and run != null:
 		_step_run(dt, cat_held, boss_down)
 		# The look is over, or never began: the next press starts a new one.
-		if run != null and not run.boss.follows_button():
+		if run != null and not run.boss.follows_button() and not run.boss.waiting():
 			boss_toggle.reset(boss_held)
 		_tick_exit(dt)
 		if run != null: # a day that just ended may have gone back to attract
@@ -580,7 +581,7 @@ func _on_finished(score: int, cause: StringName) -> void:
 	# A fired cat walks out with his box first; the timesheet follows.
 	if cause == &"fired":
 		_exit_score = score
-		_exit_left = Office.EXIT_TIME
+		_exit_left = run.tuning.catch_freeze + Office.EXIT_TIME
 		return
 	_show_result(score, cause)
 
@@ -657,8 +658,9 @@ func _draw_title() -> void:
 	Style.title(_overlay, Vector2(0, 25), "BUSY CAT", 16, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	Style.text(_overlay, Vector2(0, 37), "a duel at the office", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	var blink := int(flow.screen_time * 2.0) % 2 == 0
-	_draw_side(Vector2(58, 56), "< BOSS", "HOLD = look", "catch it 3 times", human_boss, blink)
-	_draw_side(Vector2(162, 56), "CAT >", "TAP = party", "stop if he looks", human_cat, blink)
+	var cards := side_cards(tuning_now().quota)
+	_draw_side(Vector2(58, 52), "< BOSS", cards[&"boss"], human_boss, blink)
+	_draw_side(Vector2(162, 52), "CAT >", cards[&"cat"], human_cat, blink)
 	if screen == S.JOIN:
 		var left := maxf(_tuning.join_wait - flow.screen_time, 0.0)
 		SpriteBook.draw_frame(_overlay, &"note", Rect2(70, 155, 180, 15))
@@ -668,17 +670,26 @@ func _draw_title() -> void:
 		Style.text(_overlay, Vector2(0, 166), "alone? a bot plays the other", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 
 
-## One side's card: its name, its button, its goal and, while joining, READY.
-func _draw_side(at: Vector2, name: String, verb: String, goal: String, joined: bool, blink: bool) -> void:
+## What each side does and needs; the last line is the goal.
+static func side_cards(quota: int) -> Dictionary:
+	return {
+		&"boss": ["HOLD = look", "TAP = bluff", "catch it 3 times"],
+		&"cat": ["TAP = party", "stop if he looks", "%d FUN by 18:00" % quota],
+	}
+
+
+## One side's card: its name, its three lines and, while joining, READY.
+func _draw_side(at: Vector2, name: String, lines: Array, joined: bool, blink: bool) -> void:
 	const W := 100.0
-	if not SpriteBook.draw_frame(_overlay, &"note", Rect2(at, Vector2(W, 64))):
-		_overlay.draw_rect(Rect2(at, Vector2(W, 64)), Style.PAPER)
+	const H := 78.0
+	if not SpriteBook.draw_frame(_overlay, &"note", Rect2(at, Vector2(W, H))):
+		_overlay.draw_rect(Rect2(at, Vector2(W, H)), Style.PAPER)
 	Style.title(_overlay, at + Vector2(0, 16), name, 8, Style.ACCENT_TEXT if joined else Style.INK, HORIZONTAL_ALIGNMENT_CENTER, W)
-	Style.text(_overlay, at + Vector2(0, 31), verb, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, W)
-	Style.text(_overlay, at + Vector2(0, 44), goal, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, W)
+	for i in lines.size():
+		Style.text(_overlay, at + Vector2(0, 31 + i * 13), lines[i], Style.CALM if i == lines.size() - 1 else Style.INK, HORIZONTAL_ALIGNMENT_CENTER, W)
 	if screen == S.JOIN:
 		var tag := "READY" if joined else ("press to join" if blink else "")
-		Style.text(_overlay, at + Vector2(0, 58), tag, Style.ACCENT_TEXT if joined else Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, W)
+		Style.text(_overlay, at + Vector2(0, 71), tag, Style.ACCENT_TEXT if joined else Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, W)
 
 
 ## The winner signs today's board: hold to spin a letter, let go to set it.

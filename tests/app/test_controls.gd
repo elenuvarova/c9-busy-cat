@@ -179,7 +179,7 @@ func test_a_button_held_down_all_day_does_not_block_the_side() -> void:
 
 func test_the_longest_useful_hold_is_never_taken_for_a_stuck_button() -> void:
 	var t := Tuning.new()
-	assert_float(Controls.STUCK_MSEC / 1000.0).is_greater(t.hint_time + t.turn_time + t.look_max)
+	assert_float(Controls.STUCK_MSEC / 1000.0).is_greater(t.return_time + t.look_cooldown + t.hint_time + t.turn_time + t.look_max)
 	assert_float(Controls.STUCK_MSEC / 1000.0).is_greater(t.name_step * NameSpin.LETTERS.length())
 
 

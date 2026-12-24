@@ -117,7 +117,7 @@ class Chief:
 		looked = 0.0
 		if m.get("blind", false):
 			hold = rng.randf_range(0.4, 1.3)
-		elif fakes < m.fakes or not m.get("looks", true):
+		elif fakes < m.fakes or not m.get("looks", true) or (m.get("dry_bluffs", false) and v[3] == 0):
 			fakes += 1
 			hold = rng.randf_range(0.1, 0.22)
 		else:
@@ -190,6 +190,8 @@ func _pair(models: Dictionary, cat_name: String, boss_name: String, days: int) -
 				elif not run.boss.ready():
 					_add(dead, "boss: just after a look")
 					ignored = true
+			if run.boss.phase == P.HINT:
+				ignored = false # the held press has counted after all
 			if b and ignored:
 				held_dead += DT
 			cat_was = c

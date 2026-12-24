@@ -143,6 +143,7 @@ func test_the_stamp_and_a_new_tier_pop_in_and_settle() -> void:
 func test_a_fired_cat_walks_from_his_desk_to_the_door() -> void:
 	assert_bool(office.leaving()).is_false()
 	run._finish(&"fired")
+	office._process(tuning.catch_freeze)
 	assert_bool(office.leaving()).is_true()
 	assert_vector(office.exit_at()).is_equal(Office.CAT_AT)
 	office._process(Office.EXIT_TIME / 2.0)
@@ -169,6 +170,11 @@ func test_a_bot_side_says_how_to_take_it_over_by_key_or_by_touch() -> void:
 	assert_str(Office.bot_tag(&"boss", false, true)).is_equal("BOSS: bot. press Z or its gamepad to play")
 	assert_str(Office.bot_tag(&"boss", false, true, true)).is_equal("BOSS: bot. press Z or the D-pad to play")
 	assert_str(Office.bot_tag(&"cat", false, true, true)).is_equal("CAT: bot. press M or gamepad A to play")
+	# A booth has two buttons and no letters.
+	assert_str(Office.bot_tag(&"boss", false, false, false, false)).is_equal("BOSS: bot. press the left button to play")
+	assert_str(Office.bot_tag(&"cat", false, true, false, false)).is_equal("CAT: bot. press the right button to play")
+	assert_str(Office.bot_tag(&"boss", false, true, true, false)).is_equal("BOSS: bot. press the D-pad to play")
+	assert_str(Office.bot_tag(&"cat", false, true, true, false)).is_equal("CAT: bot. press gamepad A to play")
 
 
 func test_holding_with_no_cups_left_says_out_of_coffee() -> void:
@@ -271,4 +277,33 @@ func test_the_boss_does_not_stare_at_the_chair_of_a_cat_who_has_left() -> void:
 	run.boss.phase = BossMove.Phase.LOOK
 	assert_bool(office.shows_sight()).is_true()
 	run._finish(&"fired")
+	office._process(tuning.catch_freeze)
 	assert_bool(office.shows_sight()).is_false()
+
+
+## The third catch gets its stamp and its freeze like the first two; then he walks.
+func test_the_third_catch_holds_the_stamp_before_the_cat_walks() -> void:
+	run.strikes = tuning.strikes_to_fire - 1
+	run.pot.tap()
+	run._catch()
+	assert_bool(run.is_over).is_true()
+	assert_bool(office.leaving()).is_false()
+	assert_bool(office.shows_stamp()).is_true()
+	assert_str(office.stamp_text).is_equal("FIRED")
+	assert_str(office.cat_pose()).is_equal("cat_caught")
+	assert_str(office.boss_pose()).is_equal("boss_angry")
+	office._process(tuning.catch_freeze)
+	assert_bool(office.leaving()).is_true()
+	assert_bool(office.shows_stamp()).is_false()
+
+
+func test_out_of_coffee_says_what_still_works() -> void:
+	assert_str(Office.OUT_OF_COFFEE).contains("TAP = bluff")
+
+
+func test_the_top_strip_names_the_quota_without_touching_the_bar_or_the_clock() -> void:
+	assert_str(Hud.fun_text(745, 1650)).is_equal("FUN 745/1650 ")
+	var width := Style.mono().get_string_size(Hud.fun_text(9999, 2480), HORIZONTAL_ALIGNMENT_LEFT, -1, Style.MONO_SIZE).x
+	assert_float(320.0 - width).is_greater(Hud.BAR.end.x + 8.0)
+	var clock := Style.mono().get_string_size("18:00", HORIZONTAL_ALIGNMENT_LEFT, -1, Style.MONO_SIZE).x
+	assert_float(Hud.BAR.position.x).is_greater(160.0 + clock / 2.0 + 2.0)

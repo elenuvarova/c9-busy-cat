@@ -302,7 +302,9 @@ func test_a_fired_cat_walks_out_before_the_timesheet() -> void:
 	main.run._finish(&"fired")
 	main.tick(DT, false, false)
 	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
-	_ticks(Office.EXIT_TIME + 0.1, false)
+	_ticks(Office.EXIT_TIME, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.PLAY)
+	_ticks(main.run.tuning.catch_freeze + 0.1, false)
 	assert_int(main.screen).is_equal(BoothFlow.Screen.RESULT)
 
 
@@ -469,15 +471,16 @@ func test_with_press_to_hold_every_look_takes_one_press() -> void:
 		assert_int(main.run.boss.looks).is_equal(look + 1)
 
 
-func test_with_press_to_hold_a_press_during_the_cooldown_is_not_kept() -> void:
+func test_with_press_to_hold_a_press_during_the_cooldown_waits_for_its_end() -> void:
 	_toggle_day()
 	_boss_press()
 	_ticks(0.25 + 0.6 + 2.0 + 0.3 + 0.2, false) # back turned, 1.5 s before he may turn again
 	_boss_press()
-	_ticks(2.0, false)
 	assert_int(main.run.boss.looks).is_equal(1)
-	_boss_press()
-	_ticks(1.0, false)
+	_ticks(1.5 + 0.25 + 0.6 + 2.0 + 0.3, false)
+	assert_int(main.run.boss.looks).is_equal(2)
+	# One press, one look: nothing is left latched for a third.
+	_ticks(3.0, false)
 	assert_int(main.run.boss.looks).is_equal(2)
 
 
@@ -619,3 +622,31 @@ func test_quit_keys_held_down_do_not_quit() -> void:
 	for at in [1000, 1500, 1530, 1560, 1590, 2200, 2230, 2260]:
 		quits += int(main.close_asked(at))
 	assert_int(quits).is_equal(1) # only the fresh press at 2200
+
+
+func test_press_is_hold_also_waits_through_the_pause_after_a_look() -> void:
+	main.booth.toggle_boss = true
+	main.call("_apply_booth")
+	_boss_ticks(0.1, true)
+	_boss_ticks(3.2, false)
+	var boss: Boss = main.run.boss
+	boss.set("_look_cool", 1.0)
+	_boss_ticks(0.1, true)
+	_boss_ticks(0.5, false)
+	assert_bool(boss.waiting()).is_true()
+	_boss_ticks(1.0, false)
+	assert_int(boss.phase).is_equal(BossMove.Phase.TURN)
+
+
+func test_both_cards_name_the_goal_and_the_boss_card_the_bluff() -> void:
+	var cards := main.side_cards(1650)
+	assert_array(cards[&"boss"]).contains(["HOLD = look", "TAP = bluff", "catch it 3 times"])
+	assert_array(cards[&"cat"]).contains(["TAP = party", "1650 FUN by 18:00"])
+	for side in cards:
+		for line: String in cards[side]:
+			assert_float(Style.text_width(line)).is_less(96.0)
+
+
+func _boss_ticks(seconds: float, down: bool) -> void:
+	for i in roundi(seconds / DT):
+		main.tick(DT, false, down)

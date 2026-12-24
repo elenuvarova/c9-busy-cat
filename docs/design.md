@@ -49,8 +49,8 @@ Each button sits under its character: **the boss on the left** (Z, A, ←, the f
 ## The boss: hold to look
 
 - **Every press** first shows the ear and "?" (0.25 s).
-- **A short press is a fake:** let go within 0.25 s and the ear drops. Free, but at most once every 2 s. Its job is to make the cat stop and lose the multiplier.
-- **A long press is a turn:** he drinks a coffee cup (6 in a 1:00 day, shown in the HUD) and turns his shoulders for 0.6 s, then looks for as long as the button stays down, at least 0.5 s and at most 2 s. Then he turns back and cannot turn again for 1.5 s. Each new action needs a fresh press.
+- **A short press is a fake:** let go within 0.25 s and the ear drops. Free, but at most once every 2 s. Its job is to make the cat stop and lose the multiplier. It works without coffee too, and he says so: `Out of coffee. TAP = bluff`.
+- **A long press is a turn:** he drinks a coffee cup (6 in a 1:00 day, shown in the HUD) and turns his shoulders for 0.6 s, then looks for as long as the button stays down, at least 0.5 s and at most 2 s. Then he turns back and cannot turn again for 1.5 s. Each new action needs a fresh press; one made too soon counts when he is free, if the button is still down.
 - **Letting go during the turn calls it off:** no look, but the cup is spent.
 
 One reading rule: **ear and "?" mean "maybe"; turning shoulders mean "for sure"**. From the first frame of the turn to the boss seeing there are always 0.6 s plus 0.1 s of grace in the cat's favour, however the button is played. A brute-force test of 200 random button sequences guards this.
@@ -59,7 +59,7 @@ One reading rule: **ear and "?" mean "maybe"; turning shoulders mean "for sure"*
 
 Freeze frame 0.8 s, `CAUGHT! pot lost: 340`, a warning stamp, a 2-second lecture. The cat's button does nothing meanwhile, and the clock keeps running.
 
-- Warnings: `VERBAL WARNING` → `WRITTEN WARNING` → `FIRED`.
+- Warnings: `VERBAL WARNING` → `WRITTEN WARNING` → `FIRED`. The third has the same freeze, then the cat walks out with his box.
 - The line depends on what he caught: ×1 `Is that a phone?`, ×2 `Is that a joystick?`, ×3 `Are those MY snacks?`, ×5 `Is that… a disco ball?`
 
 ## One player, two players, nobody

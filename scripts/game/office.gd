@@ -87,7 +87,7 @@ var _line_left := 0.0
 var _line_age := 0.0
 ## The boss's last phase, to tell a hint that ran out of cups from a fake.
 var _boss_was: BossMove.Phase = P.AWAY
-const OUT_OF_COFFEE := "Out of coffee."
+const OUT_OF_COFFEE := "Out of coffee. TAP = bluff"
 var _clock := 0.0
 ## The cat animation clock; it stops while a catch freezes the cat.
 var _cat_clock := 0.0
@@ -97,7 +97,8 @@ var _rng := RandomNumberGenerator.new()
 var _trauma := 0.0
 var _stamp_age := INF
 var _tier_age := INF
-## Seconds since the cat was fired; INF while he still works here.
+## Seconds since the fired cat began to walk, below 0 while the stamp comes down; INF
+## while he still works here.
 var _exit_age := INF
 
 
@@ -110,7 +111,7 @@ func setup(the_run: Run, gag_seed := 0) -> void:
 	run.boss.phase_changed.connect(_on_boss_phase)
 	run.play_started.connect(func(): cat_started = true)
 	run.tier_up.connect(_on_tier_up)
-	run.finished.connect(func(_score: int, cause: StringName): _exit_age = 0.0 if cause == &"fired" else INF)
+	run.finished.connect(func(_score: int, cause: StringName): _exit_age = -run.tuning.catch_freeze if cause == &"fired" else INF)
 	queue_redraw()
 
 
@@ -211,7 +212,7 @@ func _on_boss_phase(phase: BossMove.Phase) -> void:
 	if phase == P.AWAY and was == P.HINT and run.boss.cups_left == 0 and not run.is_over:
 		boss_line = OUT_OF_COFFEE
 		_line_age = 0.0
-		_line_left = LINE_TIME * 0.6
+		_line_left = LINE_TIME
 		return
 	# A look that saw nothing ends with a remark.
 	if phase == P.RETURN and _line_left <= 0.0 and not run.is_over:
@@ -243,9 +244,26 @@ func _draw() -> void:
 	Hud.paint(self, run, run.tuning)
 
 
-## True from the moment the cat is fired: he walks out with his box.
+## True while the fired cat walks out with his box.
 func leaving() -> bool:
-	return _exit_age < INF
+	return _exit_age >= 0.0 and _exit_age < INF
+
+
+## The third catch: the same freeze and stamp as the first two, before he walks.
+func being_fired() -> bool:
+	return _exit_age < 0.0
+
+
+func shows_stamp() -> bool:
+	return being_fired() or run.freeze_left > 0.0 or (run.boss.phase == P.LECTURE and _line_left > 0.0)
+
+
+func cat_pose() -> StringName:
+	return &"cat_caught" if being_fired() else Poses.cat(run)
+
+
+func boss_pose() -> StringName:
+	return &"boss_angry" if being_fired() else Poses.boss(run).pose
 
 
 ## Where the leaving cat's feet are now: from his desk to the door.
@@ -317,7 +335,7 @@ func _draw_screen(screen: Rect2) -> void:
 
 
 func _draw_cat() -> void:
-	var pose := Poses.cat(run)
+	var pose := cat_pose()
 	if pose == &"cat_work":
 		pose = Gags.work_sprite(work_pose)
 	# While playing, each tap is one dance step; otherwise the loop runs on the clock.
@@ -379,7 +397,7 @@ func _draw_spots() -> void:
 func _draw_boss() -> void:
 	var b := run.boss
 	var look := Poses.boss(run)
-	var pose: StringName = look.pose
+	var pose := boss_pose()
 	var at := BOSS_AT
 	if not SpriteBook.draw(self, pose, at, _clock, look.progress):
 		_draw_boss_shape(at + Vector2(0, -70), pose)
@@ -399,7 +417,7 @@ func _draw_boss() -> void:
 
 ## The line from his eyes to the cat: while he faces the desk and the cat is at it.
 func shows_sight() -> bool:
-	return not leaving() and Poses.boss(run).pose in [&"boss_look", &"boss_angry"]
+	return not leaving() and boss_pose() in [&"boss_look", &"boss_angry"]
 
 
 func _draw_boss_shape(at: Vector2, pose: StringName) -> void:
@@ -433,16 +451,16 @@ func _draw_labels() -> void:
 	if early and not boss_turned and not bot_boss:
 		_note(HOLD_AT, "HOLD = LOOK", Style.ACCENT_TEXT, true)
 	# Bot strips sit 4 px inside the bottom edge (their frame spans y-11..y+4).
-	if bot_boss and not leaving():
-		_note(Vector2(4, 175), bot_tag(&"boss", touch, Controls.has_pad(), Controls.shared_pad()), Style.CALM)
-	if bot_cat and not leaving():
-		var tag := bot_tag(&"cat", touch, Controls.has_pad(), Controls.shared_pad())
+	if bot_boss and _exit_age == INF:
+		_note(Vector2(4, 175), bot_tag(&"boss", touch, Controls.has_pad(), Controls.shared_pad(), OS.has_feature("web")), Style.CALM)
+	if bot_cat and _exit_age == INF:
+		var tag := bot_tag(&"cat", touch, Controls.has_pad(), Controls.shared_pad(), OS.has_feature("web"))
 		_note(Vector2(316 - Style.text_width(tag), 175), tag, Style.CALM)
 	if shows_stop():
 		_note(CAT_AT + Vector2(-30, -98), "STOP!", Style.DANGER, true)
 	if _line_left > 0.0 and boss_line != "":
 		_bubble(BOSS_AT + HEAD + MOUTH, boss_line, _line_age, _line_left)
-	if run.freeze_left > 0.0 or (run.boss.phase == P.LECTURE and _line_left > 0.0):
+	if shows_stamp():
 		draw_set_transform(STAMP_AT, -0.12, Vector2.ONE * stamp_scale())
 		var w := Style.title_width(stamp_text)
 		if not SpriteBook.draw_frame(self, &"stamp", Rect2(-w / 2 - 7, -15, w + 14, 21)):
@@ -464,7 +482,7 @@ func shows_stop() -> bool:
 
 ## Where "+120" or "CAUGHT!" is now: it rises while it shows, but not in the freeze.
 func float_at() -> Vector2:
-	var rise := maxf(1.0 - _float_left / FLOAT_TIME, 0.0) * 8.0 if run.freeze_left <= 0.0 else 0.0
+	var rise := maxf(1.0 - _float_left / FLOAT_TIME, 0.0) * 8.0 if run.freeze_left <= 0.0 and not being_fired() else 0.0
 	return Vector2(4, 61 - rise)
 
 
@@ -526,11 +544,14 @@ func _cut_rect(r: Rect2, c: Color) -> void:
 ## The strip over a side a bot plays: how to take it over, by key on a
 ## keyboard, by a tap on that half of the screen on a phone. With gamepads the
 ## free one plays it; with a single, shared one, that hand's buttons do.
-static func bot_tag(side: StringName, on_touch: bool, pad := false, shared := false) -> String:
+static func bot_tag(side: StringName, on_touch: bool, pad := false, shared := false, letters := true) -> String:
 	var boss := side == &"boss"
 	var who := "BOSS" if boss else "CAT"
 	if on_touch:
 		return "%s: bot. tap this side to play" % who
+	if not letters: # the booth: two buttons, or a gamepad
+		var it := ("the D-pad" if boss else "gamepad A") if pad and shared else ("the left button" if boss else "the right button")
+		return "%s: bot. press %s to play" % [who, it]
 	var button := "Z" if boss else "M"
 	if pad and shared:
 		button += " or the D-pad" if boss else " or gamepad A"
