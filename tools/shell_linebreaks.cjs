@@ -22,11 +22,20 @@ const SHORT = ["a", "an", "the", "and", "or", "but", "nor", "of", "to", "in", "o
 	await new Promise((r) => server.listen(0, "127.0.0.1", r));
 	const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ["--mute-audio"] });
 	let bad = 0;
-	for (const [w, h] of SIZES) {
+	// The loading screen, then both forms of the lost-graphics message (the fourth loss reads differently).
+	for (const losses of [0, 1, 4]) for (const [w, h] of SIZES) {
 		const touch = w < 900;
 		const page = await (await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 3 : 1 })).newPage();
 		await page.goto(`http://127.0.0.1:${server.address().port}/?sim=60`);
 		await page.waitForTimeout(400);
+		if (losses) {
+			await page.evaluate((n) => {
+				sessionStorage.setItem("busycat.lost", JSON.stringify(Array(n - 1).fill(Date.now())));
+				document.getElementById("canvas").dispatchEvent(new Event("webglcontextlost"));
+				document.getElementById("boot").style.display = "none";
+			}, losses);
+			if (!(await page.isVisible("#lost"))) { console.log(`${w}x${h}: no lost-graphics message`); bad++; }
+		}
 		const lines = await page.evaluate(() => {
 			// Every visible text node, split into words with their line (by the top of each word's box).
 			const out = [];

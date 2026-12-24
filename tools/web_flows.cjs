@@ -611,6 +611,80 @@ const SCENARIOS = {
 		await s.close();
 	},
 
+	// The browser drops the game's graphics: no alert, the page's own message and silence; then a
+	// reload by itself or at a press, and after a few in a short time only the button.
+	async graphics_lost(open) {
+		const PHONE = { size: "844x390", touch: true };
+		const lose = async (s) => {
+			await s.page.evaluate(() => { window.__old = true; document.getElementById("canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext(); });
+			await sleep(300);
+		};
+		const shown = (s) => s.page.evaluate(() => { const e = document.getElementById("lost"); return !!e && !e.hidden && e.getClientRects().length > 0; });
+		const says = (s) => s.page.evaluate(() => (document.getElementById("lost") || {}).innerText || "");
+		// True once a fresh page has loaded. What the dead one logged is the engine drawing into nothing.
+		const reloaded = async (s, seconds) => {
+			try {
+				await s.page.waitForFunction(() => !window.__old, null, { timeout: seconds * 1000 });
+			} catch (e) { return false; }
+			s.errors.length = 0;
+			await s.ready();
+			return true;
+		};
+		// Not awaited: the press that reloads can take the page away before the browser answers for it.
+		const poke = (input) => { input.catch(() => {}); };
+		const alerts = [];
+		const begin = async (opts) => {
+			const s = await open(opts);
+			s.page.on("dialog", (d) => { alerts.push(d.message()); d.dismiss().catch(() => {}); });
+			await sleep(600);
+			return s;
+		};
+
+		let s = await begin({ files: { "cats.json": boardFile(FIVE) } });
+		await s.press("m"); await s.until((x) => x.screen === "play", 5, "play"); await sleep(500);
+		const sound = () => s.page.evaluate(() => window.__audio());
+		s.check((await sound()).includes("running"), "the day has its sound", await sound());
+		await lose(s); await s.shot("message");
+		const up = await shown(s);
+		s.check(up && !alerts.length, "the page says the graphics are lost, with no alert", { up, alerts });
+		s.check(!(await sound()).includes("running"), "and is silent", await sound());
+		await s.press("m"); await sleep(200);
+		s.check(await s.page.evaluate(() => !!window.__old), "a press in the first second is still the game's drumming");
+		s.check(await reloaded(s, 8), "it reloads by itself");
+		s.check((await s.state()).cats === FIVE.length, "the saved board survives", (await s.state()).cats);
+		if (!up) { s.errors.length = 0; return s.close(); }
+
+		await lose(s); await sleep(900); poke(s.page.keyboard.press("m"));
+		s.check(await reloaded(s, 2), "a key reloads at once");
+		await lose(s); await sleep(900); poke(s.page.mouse.click(60, 60));
+		s.check(await reloaded(s, 2), "a click reloads at once");
+		await lose(s); await sleep(6500);
+		const text = await says(s);
+		await s.shot("keeps-happening");
+		s.check(await s.page.evaluate(() => !!window.__old) && /keeps happening/.test(text), "the fourth loss in two minutes does not reload by itself", text);
+		await s.press("m"); await sleep(1500);
+		s.check(await s.page.evaluate(() => !!window.__old), "nor at the cat's key");
+		poke(s.page.click("#lost-button", { timeout: 2000 }));
+		s.check(await reloaded(s, 3), "the button reloads");
+		await s.close();
+
+		for (const [label, size] of [["sideways", "844x390"], ["upright", "390x844"], ["small", "568x320"]]) {
+			s = await begin({ ...PHONE, size });
+			await lose(s); await s.shot("phone-" + label);
+			const fits = await s.page.evaluate(() => { const r = document.querySelector("#lost .box").getBoundingClientRect(); return r.x >= 0 && r.y >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
+			s.check(fits, `the message fits a phone held ${label}`);
+			await sleep(900); poke(s.page.touchscreen.tap(30, 30));
+			s.check(await reloaded(s, 2), `a tap reloads at once (${label})`);
+			await s.close();
+		}
+
+		s = await begin({ init: [[PADS]] });
+		await s.page.evaluate(() => window.__pad.plug(0, true)); await sleep(300);
+		await lose(s); await sleep(900); await s.page.evaluate(() => window.__pad.set(0, [0]));
+		s.check(await reloaded(s, 2), "a gamepad button reloads at once");
+		await s.close();
+	},
+
 	// The loudest moments, as the speakers get them: nothing above full scale.
 	// The field fits every window, a desktop gets whole pixels, and one frame of the title and of play is kept.
 	async sizes(open) {

@@ -41,6 +41,14 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--ink); overfl
 #rotate { display: none; position: fixed; left: 0; right: 0; bottom: 8vh; text-align: center; font: 600 18px / 1.3 "Libre Franklin", sans-serif; color: var(--paper); pointer-events: none; z-index: 11; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: block; } }
 #boot.failed #sub { font-weight: 700; }
+/* The browser dropped its graphics: the picture under this is dead, so nothing of it shows through. */
+#lost { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--wall); color: var(--ink); z-index: 20; }
+#lost[hidden], #lost [hidden] { display: none; }
+#lost .box { box-sizing: border-box; width: min(100vw - 32px, max(288px, var(--s) * 170px)); background: var(--paper); border: calc(var(--s) * 2px) solid var(--ink); box-shadow: calc(var(--s) * 3px) calc(var(--s) * 3px) 0 var(--ink); padding: calc(var(--s) * 10px); text-align: center; font: max(15px, var(--s) * 8px) / 1.35 "Libre Franklin", sans-serif; text-wrap: balance; }
+#lost h2 { font: max(22px, var(--s) * 13px) / 1.1 "Bevan", serif; margin: 0 0 0.7em; }
+#lost p { margin: 0 0 0.7em; }
+#lost p:last-of-type { margin-bottom: 0; }
+#lost button { margin-top: 0.9em; min-width: 8em; min-height: 44px; font: inherit; font-weight: 700; color: var(--ink); background: var(--accent); border: calc(var(--s) * 1px + 1px) solid var(--ink); cursor: pointer; }
 </style>
 $GODOT_HEAD_INCLUDE
 </head>
@@ -56,6 +64,15 @@ $GODOT_HEAD_INCLUDE
 		<div id="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="fill"></div></div>
 	</div>
 	<div id="sub" aria-live="polite"><span class="nw">cat: tap to party&nbsp;·</span> <span class="nw">boss: hold to look&nbsp;·</span> <span class="nw">alone? a&nbsp;bot plays the&nbsp;other&nbsp;side</span></div>
+</div>
+<div id="lost" role="alertdialog" aria-modal="true" aria-labelledby="lost-title" aria-describedby="lost-why" hidden>
+	<div class="box">
+		<h2 id="lost-title">GRAPHICS LOST</h2>
+		<p id="lost-why">Your browser lost its&nbsp;graphics.</p>
+		<p id="lost-auto"><span class="nw">Reloading in&nbsp;<span id="lost-left">5&nbsp;seconds</span>.</span> <span class="nw">Press or&nbsp;tap to&nbsp;reload&nbsp;now.</span></p>
+		<p id="lost-stop" hidden><span class="nw">It keeps happening.</span> <span class="nw">Close other tabs,</span> <span class="nw">then reload.</span></p>
+		<button id="lost-button" type="button">Reload</button>
+	</div>
 </div>
 <script src="$GODOT_URL"></script>
 <script>
@@ -170,12 +187,16 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	// ---------- sound ----------
 	// The game stands still in a hidden tab, so its sound does too.
 	const audio = [];
+	let lost = false;
+	// For good: the game asks for its sound back at every press.
+	function silence(c) { c.suspend().catch(() => {}); c.resume = () => Promise.resolve(); }
 	if (window.AudioContext) {
 		const Real = window.AudioContext;
 		window.AudioContext = class extends Real {
 			constructor(options) {
 				super(options);
 				audio.push(this);
+				if (lost) silence(this);
 			}
 		};
 	}
@@ -190,6 +211,87 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 			hushed = [];
 		}
 	});
+
+	// ---------- lost graphics ----------
+	// A browser may drop the WebGL context (driver reset, sleep, too little memory). Godot answers
+	// with alert() and a dead picture. This listener is on the window in the capture phase, so it
+	// runs before any on the canvas and stops the event there. The page then says what happened and
+	// reloads; what the game has saved is in IndexedDB and comes back with it. The engine is left
+	// running behind the message, so a write still on its way can finish.
+	const AUTO_S = 5;      // seconds until the page reloads by itself
+	const ARM_MS = 1000;   // players are mid-drumming when it happens: presses count after this
+	const TIMES = 3;       // losses within WINDOW_MS that still reload by themselves
+	const WINDOW_MS = 120000;
+	// True while the page may reload by itself. Without storage it cannot count, so it never does.
+	function countLoss() {
+		try {
+			const now = Date.now();
+			const times = JSON.parse(sessionStorage.getItem("busycat.lost") || "[]").filter((t) => now - t < WINDOW_MS);
+			times.push(now);
+			sessionStorage.setItem("busycat.lost", JSON.stringify(times));
+			return times.length <= TIMES;
+		} catch (e) {
+			return false;
+		}
+	}
+	function padsDown() {
+		const out = [];
+		for (const pad of navigator.getGamepads ? navigator.getGamepads() : []) {
+			if (pad) pad.buttons.forEach((b, i) => { if (b.pressed) out.push(pad.index + ":" + i); });
+		}
+		return out;
+	}
+	let auto = false, armed = false, leaving = false;
+	function reload() {
+		if (leaving) return;
+		leaving = true;
+		location.reload();
+	}
+	addEventListener("webglcontextlost", (e) => {
+		e.stopPropagation();
+		if (lost) return;
+		releaseAll();
+		lost = true;
+		audio.forEach(silence);
+		auto = countLoss();
+		$("lost-auto").hidden = !auto;
+		$("lost-stop").hidden = auto;
+		$("lost").hidden = false;
+		let shown = 0, left = AUTO_S * 1000, held = padsDown();
+		const step = 100;
+		setInterval(() => {
+			// A hidden tab may get no graphics back: the clock waits until someone can see it.
+			if (document.hidden) return;
+			shown += step;
+			if (!armed && shown >= ARM_MS) {
+				armed = true;
+				$("lost-button").focus();
+			}
+			const now = padsDown();
+			if (auto && armed && now.some((b) => !held.includes(b))) reload();
+			held = now;
+			if (!auto) return;
+			left -= step;
+			const s = Math.max(1, Math.ceil(left / 1000));
+			$("lost-left").textContent = s + (s === 1 ? "\u00a0second" : "\u00a0seconds");
+			if (left <= 0) reload();
+		}, step);
+	}, true);
+	// While the message is up the game gets no presses.
+	addEventListener("keydown", (e) => {
+		if (!lost) return;
+		e.stopPropagation();
+		if (["Tab", "Shift", "Control", "Alt", "Meta"].includes(e.key) || e.ctrlKey || e.metaKey || e.altKey) return;
+		// Before the guard is over, Enter or Space must not click the button either.
+		if (!armed || e.repeat) e.preventDefault();
+		else if (auto) reload();
+	}, true);
+	addEventListener("pointerdown", (e) => {
+		if (!lost) return;
+		e.stopPropagation();
+		if (auto && armed) reload();
+	}, true);
+	$("lost-button").addEventListener("click", reload);
 
 	// ---------- the engine ----------
 	if (SIM) {
