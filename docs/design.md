@@ -69,7 +69,7 @@ Freeze frame 0.8 s, `CAUGHT! pot lost: 340`, a warning stamp, a 2-second lecture
 - A side taken over mid-day signs the board only for what the person did. The cat's board takes their own FUN (the total less what the bot's play put into it, its pot included if it was saved, with any spotless bonus on that share only; the timesheet shows it, and 0 does not sign), and the boss signs only if every warning of the day came after they took over. The day itself (quota, winner, total) does not change.
 - Playing the boss against a cat bot is a mode neither Quack nor Moo has.
 - After 20 s with neither button pressed the run ends quietly, unless the cat has made the quota: he may be sitting still on purpose, so that day runs to 18:00 and he wins it.
-- The attract screen plays a scripted day under a strip that always says `DEMO – press to play`. `--demo` is bot against bot, for soak runs and filming.
+- The attract screen plays a scripted day under a strip that always says `DEMO – press to play` (only its colour changes). `--demo` is bot against bot, for soak runs and filming.
 
 ## Result: the timesheet
 

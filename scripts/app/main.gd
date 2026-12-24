@@ -799,7 +799,9 @@ func _draw_demo() -> void:
 	if run == null:
 		return
 	SpriteBook.draw_frame(_overlay, &"note", DEMO_STRIP)
-	_card_text(Vector2(0, Hud.HEIGHT + 12), "DEMO – %s to play" % _press(), Style.DANGER, 320)
+	# The words stay; only their colour changes, every half second, to catch a passer-by's eye.
+	var red := int(flow.screen_time * 2.0) % 2 == 0
+	_card_text(Vector2(0, Hud.HEIGHT + 12), "DEMO – %s to play" % _press(), Style.DANGER if red else Style.INK, 320)
 	var line := DemoScript.caption(run.boss.phase, run.pot.mult())
 	var w := Style.text_width(line) + 14
 	SpriteBook.draw_frame(_overlay, &"stamp" if run.boss.phase == BossMove.Phase.LOOK else &"note", Rect2(160 - w / 2, 158, w, 16))

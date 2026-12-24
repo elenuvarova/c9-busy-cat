@@ -221,13 +221,17 @@ func test_the_demo_says_all_the_time_how_to_play() -> void:
 	main.set_process(false)
 	while main.flow.screen_time < main.tuning_now().attract_title_time + 0.1:
 		main.tick(DT, false, false)
+	var colours := []
 	for i in 4:
 		main.touch = i >= 2
 		assert_int(main.flow.attract_phase()).is_equal(BoothFlow.AttractPhase.DEMO)
 		await _drawn_main(main)
-		assert_array(_off_card(main)).contains(["DEMO – tap to play" if main.touch else "DEMO – press to play"])
+		assert_array(_off_card(main)).contains_exactly(["DEMO – tap to play" if main.touch else "DEMO – press to play"])
+		colours.append(main.written[""][0][2])
 		for j in 30:
 			main.tick(DT, false, false)
+	# What catches the eye is the colour; both of them read well on paper.
+	assert_array(colours).contains_exactly([Style.DANGER, Style.INK, Style.DANGER, Style.INK])
 	# The caption at the bottom tells the demo's story; the pot's strip next to this one is short.
 	assert_str(main._office.pot_label()).is_equal("pot %d" % roundi(main.run.pot.pot))
 
