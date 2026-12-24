@@ -519,10 +519,14 @@ const SCENARIOS = {
 		await s.press("z"); await s.until((x) => x.screen === "play", 5, "play"); await sleep(2300);
 		let whole = 0; // a bot cat caught under a look cuts it short with a lecture
 		for (let i = 0; i < 3; i++) {
-			const before = (await s.state()).strikes; await s.press("z", 60);
+			const before = (await s.state()).strikes;
+			await s.record(true); // by the game's clock, frame by frame: a busy browser answers late
+			await s.press("z", 60);
 			let st = await s.until((x) => x.boss === "look", 2, "he looks"); s.check(!st.boss_held, `look ${i + 1}: one press, the button is up`, st.boss_held);
-			const t0 = Date.now(); st = await s.until((x) => x.boss !== "look", 3, "and turns back"); const took = Date.now() - t0;
-			if (st.strikes === before) { whole += 1; s.check(Math.abs(took - 2000) < 250, "after his full two seconds", took); }
+			st = await s.until((x) => x.boss !== "look", 3, "and turns back");
+			const seen = await s.frames(), from = seen.findIndex((f) => f.boss === "look"), to = seen.findIndex((f, n) => n > from && f.boss !== "look");
+			const took = Math.round((seen[to].elapsed - seen[from].elapsed) * 1000);
+			if (st.strikes === before) { whole += 1; s.check(Math.abs(took - 2000) < 100, "after his full two seconds", took); }
 			await s.until((x) => x.boss === "away", 5, "he is back at his desk"); await sleep(1700);
 		}
 		s.check(whole > 0, "at least one look nobody was caught in", whole);
