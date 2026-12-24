@@ -337,6 +337,18 @@ func test_the_operator_menu_names_every_key_it_needs() -> void:
 	assert_float(Style.text_width(OperatorMenuView.HELP)).is_less(212.0)
 
 
+## The warning sits under the title and above the first row, with all rows (desktop) or
+## two fewer (browser).
+func test_the_unsaved_warning_fits_and_covers_nothing() -> void:
+	var font := Style.small()
+	assert_float(Style.text_width(OperatorMenuView.UNSAVED)).is_less(212.0)
+	var y := OperatorMenuView.UNSAVED_Y
+	assert_float(y - font.get_ascent(Style.TEXT_SIZE) * 0.8).is_greater_equal(OperatorMenuView.TITLE_Y)
+	for rows in [OperatorMenu.Item.size(), OperatorMenu.Item.size() - 2]:
+		var first_row_highlight := OperatorMenuView.rows_top(rows) - 9.0
+		assert_float(y + font.get_descent(Style.TEXT_SIZE)).is_less_equal(first_row_highlight)
+
+
 ## A boss wins two ways; the card names both.
 func test_the_boss_card_names_both_ways_to_win_and_fits() -> void:
 	for held in [false, true]:

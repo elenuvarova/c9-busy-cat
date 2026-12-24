@@ -26,7 +26,7 @@ The attract screen repeats: the title for 7 seconds, a demo day for 8 (the cat p
 
 ## Operator menu
 
-Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and right change, Enter or Space selects, Esc closes. Changes are saved at once to `booth.cfg` and survive restarts. A menu left alone closes by itself after a minute. The line above the key help names the build.
+Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and right change, Enter or Space selects, Esc closes. Changes are saved at once to `booth.cfg` and survive restarts; if the file cannot be written, the menu says "settings not saved" under its title until a save works. A menu left alone closes by itself after a minute. The line above the key help names the build.
 
 | Setting | What it does |
 |---|---|
@@ -41,7 +41,7 @@ Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and ri
 
 In the browser build the menu has no Display and Fullscreen rows (the browser decides both).
 
-**Closing the game.** Cmd+Q (macOS) or Alt+F4 (Windows) once only asks: `QUIT?`. Press it again within 5 seconds, as a fresh press, and the game closes. Left alone, the question goes away and the day plays on. Close the game before you shut the computer down, because it asks the system the same question.
+**Closing the game.** Cmd+Q (macOS) or Alt+F4 (Windows) once only asks: `QUIT?`. Let go of the keys, press it again within 5 seconds, and the game closes. Left alone, the question goes away and the day plays on. Close the game before you shut the computer down, because it asks the system the same question.
 
 ## In a browser or on a phone
 

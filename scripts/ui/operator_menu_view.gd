@@ -3,9 +3,15 @@ extends Node2D
 ## Draws the operator menu over whatever is on screen. Adapted from Quack.
 
 const HELP := "arrows: choose   enter: select   esc: close"
+const UNSAVED := "settings not saved"
+## Baselines of the title and of the warning under it.
+const TITLE_Y := 26.0
+const UNSAVED_Y := 34.0
 
 var menu: OperatorMenu
 var build := OperatorMenu.read_build_label()
+## The settings could not be written.
+var unsaved := false
 
 
 func _draw() -> void:
@@ -13,12 +19,14 @@ func _draw() -> void:
 	var box := Rect2(50, 8, 220, 166)
 	if not SpriteBook.draw_frame(self, &"note", box):
 		draw_rect(box, Style.PAPER)
-	Style.title(self, Vector2(0, 26), "OPERATOR", 8, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	Style.title(self, Vector2(0, TITLE_Y), "OPERATOR", 8, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	if unsaved:
+		Style.text(self, Vector2(0, UNSAVED_Y), notice(), Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	if menu == null:
 		return
 	var rows := menu.rows()
 	var items := menu.shown()
-	var top := 46.0 + (OperatorMenu.Item.size() - items.size()) * 6.0
+	var top := rows_top(items.size())
 	for row in items.size():
 		var i: int = items[row]
 		var y := top + row * 12.0
@@ -33,3 +41,12 @@ func _draw() -> void:
 			Style.text(self, Vector2(140, y), shown, Style.DANGER if danger else Style.INK, HORIZONTAL_ALIGNMENT_RIGHT, 118)
 	Style.text(self, Vector2(0, 155), build, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	Style.text(self, Vector2(0, 166), HELP, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+
+
+func notice() -> String:
+	return UNSAVED if unsaved else ""
+
+
+## Baseline of the first row: fewer rows sit lower, to stay in the middle.
+static func rows_top(shown: int) -> float:
+	return 46.0 + (OperatorMenu.Item.size() - shown) * 6.0

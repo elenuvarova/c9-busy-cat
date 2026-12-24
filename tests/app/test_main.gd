@@ -606,9 +606,10 @@ func test_taking_the_cat_over_during_a_look_is_no_warning() -> void:
 
 
 func test_one_close_request_asks_and_a_second_one_quits() -> void:
-	assert_bool(main.close_asked(1000)).is_false()
+	var at := Time.get_ticks_msec()
+	assert_bool(main.close_asked(at)).is_false()
 	assert_bool(main.qa_state().quit_asked).is_true()
-	assert_bool(main.close_asked(2500)).is_true()
+	assert_bool(_asked_after_a_frame(at + 1500)).is_true()
 
 
 func test_a_close_request_long_after_the_first_asks_again() -> void:
@@ -616,12 +617,106 @@ func test_a_close_request_long_after_the_first_asks_again() -> void:
 	assert_bool(main.close_asked(1000 + Main.QUIT_WINDOW + 1)).is_false()
 
 
-func test_quit_keys_held_down_do_not_quit() -> void:
-	# A key held down repeats, about 0.5 s after the press and then many times a second.
-	var quits := 0
-	for at in [1000, 1500, 1530, 1560, 1590, 2200, 2230, 2260]:
-		quits += int(main.close_asked(at))
-	assert_int(quits).is_equal(1) # only the fresh press at 2200
+func _key(code: Key, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = code
+	event.physical_keycode = code
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+
+## Frames go by between two requests, and Godot sees what the hands do.
+func _asked_after_a_frame(at: int) -> bool:
+	main._process(0.0)
+	return main.close_asked(at)
+
+
+func test_quick_repeats_of_a_key_godot_never_sees_do_not_quit() -> void:
+	var at := Time.get_ticks_msec()
+	assert_bool(main.close_asked(at)).is_false()
+	for after in [500, 530, 560, 590]:
+		assert_bool(_asked_after_a_frame(at + after)).is_false()
+
+
+func test_quit_keys_held_down_never_quit() -> void:
+	for keys: Array in [[KEY_META, KEY_Q], [KEY_ALT, KEY_F4], [KEY_META], [KEY_Q]]:
+		for code: Key in keys:
+			_key(code, true)
+		var start := Time.get_ticks_msec()
+		main.close_asked(start)
+		var quits := 0
+		# A system whose key repeat starts late, then repeats slowly.
+		for after in [1200, 1900, 2600, 3300, 4000, 4700]:
+			quits += int(_asked_after_a_frame(start + after))
+		for code: Key in keys:
+			_key(code, false)
+		assert_int(quits).override_failure_message("held %s quit %d times" % [keys, quits]).is_equal(0)
+		main._close_at = -1
+
+
+func test_quit_keys_let_go_and_pressed_again_quit() -> void:
+	for keys: Array in [[KEY_META, KEY_Q], [KEY_ALT, KEY_F4]]:
+		main._close_at = -1
+		for code: Key in keys:
+			_key(code, true)
+		var at := Time.get_ticks_msec()
+		assert_bool(main.close_asked(at)).is_false()
+		main._process(0.0)
+		for code: Key in keys:
+			_key(code, false)
+		main._process(0.0)
+		for code: Key in keys:
+			_key(code, true)
+		var again := _asked_after_a_frame(at + 1500)
+		for code: Key in keys:
+			_key(code, false)
+		assert_bool(again).is_true()
+
+
+## The window's button, the menu and the Dock send no key at all.
+func test_a_second_request_without_keys_quits_after_held_keys_are_let_go() -> void:
+	_key(KEY_ALT, true)
+	var at := Time.get_ticks_msec()
+	assert_bool(main.close_asked(at)).is_false()
+	assert_bool(_asked_after_a_frame(at + 1000)).is_false()
+	_key(KEY_ALT, false)
+	assert_bool(_asked_after_a_frame(at + 2000)).is_true()
+
+
+const NOWHERE := "user://test_main_no_such_folder/booth.cfg"
+
+
+func test_the_menu_says_when_the_settings_cannot_be_saved() -> void:
+	main.booth_path = NOWHERE
+	main.tick(DT, true, true)
+	_esc(2.1)
+	assert_str(main._menu_view.notice()).is_empty()
+	main.operator_input(DT, false, Vector2.RIGHT, false)
+	assert_str(main._menu_view.notice()).is_equal("settings not saved")
+	# Still said when the menu is opened again.
+	main.close_operator_menu()
+	main.open_operator_menu()
+	assert_str(main._menu_view.notice()).is_equal("settings not saved")
+	# Gone once a save works.
+	main.booth_path = BOOTH
+	main.operator_input(DT, false, Vector2.ZERO, false)
+	main.operator_input(DT, false, Vector2.LEFT, false)
+	assert_str(main._menu_view.notice()).is_empty()
+	main.close_operator_menu()
+	# The game goes on.
+	var at := main.run.elapsed
+	main.tick(DT, true, true)
+	assert_float(main.run.elapsed).is_greater(at)
+
+
+func test_a_save_that_fails_as_the_menu_closes_is_said_next_time() -> void:
+	main.booth_path = NOWHERE
+	main.open_operator_menu()
+	main.close_operator_menu()
+	main.open_operator_menu()
+	assert_str(main._menu_view.notice()).is_equal("settings not saved")
+	main.close_operator_menu()
 
 
 func test_press_is_hold_also_waits_through_the_pause_after_a_look() -> void:

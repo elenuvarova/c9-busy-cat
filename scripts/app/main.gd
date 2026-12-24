@@ -19,9 +19,12 @@ const OPERATOR_HOLD := 2.0
 const OPERATOR_IDLE := 60.0
 const OPERATOR_IDLE_MAX := 180.0
 ## Cmd+Q, Alt+F4 or the window's button asks first; again within QUIT_WINDOW msec quits.
-## Requests closer than QUIT_FRESH are one key held down.
+## "Again" means the keys were let go in between: a held key repeats, and how late that
+## starts is the system's setting. Requests closer than QUIT_FRESH are one key too,
+## should the system keep the keys to itself.
 const QUIT_WINDOW := 5000
 const QUIT_FRESH := 600
+const QUIT_KEYS: Array[Key] = [KEY_Q, KEY_F4, KEY_META, KEY_ALT]
 const S = BoothFlow.Screen
 
 var flow: BoothFlow
@@ -63,6 +66,8 @@ var _esc_was := false
 var _menu_idle := 0.0
 var _menu_unpressed := 0.0
 var _menu_input := []
+## The last save of the operator's settings failed; the menu says so.
+var _booth_unsaved := false
 ## The arrows as last read, so one held while the menu opens is not a choice.
 var _arrows := Vector2.ZERO
 var _office: Office
@@ -96,6 +101,8 @@ var _qa_wait := 0.0
 var _no_shake := false
 ## When the game was last asked to close (msec), or -1 when nothing is asked.
 var _close_at := -1
+## A frame with none of the quit keys down has gone by since that request.
+var _quit_let_go := false
 var _quit_note: Node2D
 
 
@@ -213,6 +220,8 @@ func _process(delta: float) -> void:
 	if _quit_note.visible and Time.get_ticks_msec() - _close_at > QUIT_WINDOW:
 		_quit_note.visible = false
 		_close_at = -1
+	if not QUIT_KEYS.any(Input.is_key_pressed):
+		_quit_let_go = true
 	var arrows := Vector2(
 		float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
 		float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
@@ -330,8 +339,9 @@ func _notification(what: int) -> void:
 ## The game is asked to close. True when it should: asked before, a moment ago, by another press.
 func close_asked(now := Time.get_ticks_msec()) -> bool:
 	var since := now - _close_at
-	var again := _close_at >= 0 and since >= QUIT_FRESH and since <= QUIT_WINDOW
+	var again := _close_at >= 0 and _quit_let_go and since >= QUIT_FRESH and since <= QUIT_WINDOW
 	_close_at = now
+	_quit_let_go = false
 	_quit_note.visible = true
 	return again
 
@@ -381,7 +391,7 @@ func operator_input(dt: float, esc: bool, arrows: Vector2, select: bool) -> bool
 	match _menu.tick(arrows, select):
 		&"changed":
 			_apply_booth()
-			booth.save(booth_path)
+			_save_booth()
 		&"reset":
 			cats.reset()
 			bosses.reset()
@@ -407,14 +417,24 @@ func open_operator_menu() -> void:
 	_menu_input = [_arrows, false, false]
 	_menu_view = OperatorMenuView.new()
 	_menu_view.menu = _menu
+	_menu_view.unsaved = _booth_unsaved
 	_menu_view.z_index = 20
 	add_child(_menu_view)
 	get_tree().paused = true
 	sound.hushed = true # sound runs while the tree is paused, so hold the music by hand
 
 
+## The game goes on without the file; only the operator is told, in the menu.
+func _save_booth() -> void:
+	_booth_unsaved = booth.save(booth_path) != OK
+	if _booth_unsaved:
+		push_warning("booth settings not writable: %s" % booth_path)
+	if is_instance_valid(_menu_view):
+		_menu_view.unsaved = _booth_unsaved
+
+
 func close_operator_menu() -> void:
-	booth.save(booth_path)
+	_save_booth()
 	if is_instance_valid(_menu_view):
 		_menu_view.queue_free()
 	_menu = null
