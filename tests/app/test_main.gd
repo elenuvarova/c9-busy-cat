@@ -887,3 +887,31 @@ func test_the_first_press_after_letting_go_is_the_first_move() -> void:
 		assert_int(main.run.boss.phase).is_equal(BossMove.Phase.HINT)
 		_boss_ticks(0.5, not mode) # "press = hold": one press was enough
 		assert_int(main.run.boss.phase).is_equal(BossMove.Phase.TURN)
+
+
+## ?hold in the address: the menu says what the button really does, and can change it.
+func test_the_menu_shows_and_changes_press_is_hold_asked_by_the_address() -> void:
+	main.queue_free()
+	main = auto_free(load("res://scenes/main.tscn").instantiate())
+	main.toggle_flag = true
+	main.session_path = LOG
+	main.cats_path = CATS
+	main.bosses_path = BOSSES
+	main.booth_path = BOOTH
+	add_child(main)
+	assert_bool(main.boss_toggle.enabled).is_true()
+	main.open_operator_menu()
+	assert_str(main._menu.rows()[OperatorMenu.Item.HOLD][1]).is_equal("press = hold")
+	main.menu_select(OperatorMenu.Item.VOLUME)
+	main.operator_input(DT, false, Vector2.LEFT, false)
+	assert_bool(BoothConfig.load_from(BOOTH).toggle_boss).override_failure_message("the address was saved as the operator's choice").is_false()
+	main.menu_select(OperatorMenu.Item.HOLD)
+	main.operator_input(DT, false, Vector2.ZERO, false)
+	main.operator_input(DT, false, Vector2.RIGHT, false)
+	assert_str(main._menu.rows()[OperatorMenu.Item.HOLD][1]).is_equal("hold")
+	assert_bool(main.boss_toggle.enabled).is_false()
+	main.operator_input(DT, false, Vector2.ZERO, false)
+	main.operator_input(DT, false, Vector2.RIGHT, false)
+	main.close_operator_menu()
+	assert_bool(main.boss_toggle.enabled).is_true()
+	assert_bool(BoothConfig.load_from(BOOTH).toggle_boss).is_true()

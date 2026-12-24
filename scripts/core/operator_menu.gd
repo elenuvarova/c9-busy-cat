@@ -58,7 +58,7 @@ func _step(move: Vector2) -> Vector2i:
 func _change(direction: int) -> bool:
 	match selected:
 		Item.HOLD:
-			config.toggle_boss = not config.toggle_boss
+			config.flip_press_is_hold()
 		Item.DAY:
 			config.step_day_length(direction)
 		Item.VOLUME:
@@ -105,7 +105,7 @@ func shown() -> Array[Item]:
 func rows() -> Array:
 	var c := config
 	return [
-		["Boss button", "press = hold" if c.toggle_boss else "hold"],
+		["Boss button", "press = hold" if c.press_is_hold() else "hold"],
 		["Workday", BoothConfig.length_text(c.day_length)],
 		["Volume", "%d%%" % roundi(c.volume * 100.0)],
 		["Music", "on" if c.music else "off"],

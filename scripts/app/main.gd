@@ -62,7 +62,8 @@ var boss_toggle := HoldToggle.new()
 var _tuning: Tuning
 ## The boss's button as read, before the toggle.
 var _boss_raw := false
-var _toggle_flag := false
+## --toggle-boss (in the browser ?hold); tests set it before the scene is added, like demo.
+var toggle_flag := false
 var _menu: OperatorMenu
 var _menu_view: OperatorMenuView
 var _esc_held := 0.0
@@ -120,7 +121,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_args() + OS.get_cmdline_user_args()
 	demo = demo or "--demo" in args
-	_toggle_flag = "--toggle-boss" in args
+	toggle_flag = toggle_flag or "--toggle-boss" in args
 	_qa = "--qa" in args
 	_no_shake = "--no-shake" in args
 	SpriteBook.grey = "--grey" in args
@@ -138,6 +139,7 @@ func _ready() -> void:
 	sound.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(sound)
 	booth = BoothConfig.load_from(booth_path)
+	booth.hold_asked = toggle_flag
 	_apply_booth()
 	cats = Scores.new()
 	cats.path = cats_path
@@ -462,7 +464,7 @@ func menu_select(item: OperatorMenu.Item) -> void:
 
 ## Puts the booth settings into effect; the workday length from the next day on.
 func _apply_booth() -> void:
-	boss_toggle.enabled = booth.toggle_boss or _toggle_flag
+	boss_toggle.enabled = booth.press_is_hold()
 	_tuning.set_workday(booth.day_length, load(TUNING_PATH))
 	if sound != null:
 		sound.volume = booth.volume

@@ -11,6 +11,8 @@ const DEFAULT_DAY := 60.0
 
 ## "Press to hold" on the boss's button, for players who cannot hold one.
 var toggle_boss := false
+## The same, asked for by --toggle-boss or ?hold: on until the operator changes the row, never saved.
+var hold_asked := false
 var day_length := DEFAULT_DAY
 ## Master volume, 0..1 in steps of 0.1.
 var volume := 0.8
@@ -21,6 +23,16 @@ var shake := true
 var screen := 0
 ## Full screen in exported desktop builds, so the booth shows no window frame.
 var fullscreen := true
+
+
+func press_is_hold() -> bool:
+	return toggle_boss or hold_asked
+
+
+## The operator's choice, turning over what is in effect now.
+func flip_press_is_hold() -> void:
+	toggle_boss = not press_is_hold()
+	hold_asked = false
 
 
 func step_day_length(direction: int) -> void:
