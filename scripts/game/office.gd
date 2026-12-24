@@ -624,13 +624,16 @@ static func bot_tag(side: StringName, on_touch: bool, pad := false, shared := fa
 
 
 ## The same for the title and the join screen, where each side has a card of its own: one
-## short line, verb "start" or "join". In a browser the keys work whatever else is plugged in.
+## short line, verb "start" or "join". In a browser the keys work beside any gamepad.
 static func start_tag(side: StringName, verb: String, on_touch: bool, pad := false, shared := false, letters := true) -> String:
 	var boss := side == &"boss"
 	if on_touch:
 		return "tap here to %s" % verb
 	if letters:
-		return "press %s to %s" % ["Z" if boss else "M", verb]
+		var key := "Z" if boss else "M"
+		if not pad:
+			return "press %s to %s" % [key, verb]
+		return "%s or %s to %s" % [key, ("D-pad" if boss else "pad A") if shared else "pad", verb]
 	if pad and shared:
 		return "%s to %s" % ["D-pad" if boss else "gamepad A", verb]
 	return "%s %s to %s" % ["left" if boss else "right", "pad" if pad else "button", verb]

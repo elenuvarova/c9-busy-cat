@@ -234,8 +234,11 @@ func test_a_card_names_the_key_the_button_the_gamepad_or_the_place_to_tap() -> v
 		[&"boss", false, false, false, true, "press Z to start"],
 		[&"cat", false, false, false, true, "press M to start"],
 		# In a browser the keys go on working beside any gamepad.
-		[&"boss", false, true, false, true, "press Z to start"],
-		[&"cat", false, true, true, true, "press M to start"],
+		[&"boss", false, true, false, true, "Z or pad to start"],
+		[&"cat", false, true, false, true, "M or pad to start"],
+		[&"boss", false, true, true, true, "Z or D-pad to start"],
+		[&"cat", false, true, true, true, "M or pad A to start"],
+		[&"cat", false, false, true, true, "press M to start"], # the one pad is out
 		[&"boss", true, false, false, true, "tap here to start"],
 		[&"cat", true, false, false, true, "tap here to start"],
 		# A booth has two buttons and no letters, or gamepads.
