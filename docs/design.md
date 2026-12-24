@@ -1,13 +1,13 @@
 # Busy Cat: game design
 
-The rules of the game. All numbers are in `scripts/core/tuning.gd`; `data/tuning.tres` can override any of them without touching code. The build plan is `docs/plan.md`.
+The rules of the game. All numbers are in `scripts/core/tuning.gd`; `data/tuning.tres` can override any of them without touching code, except the length of the day, which the operator menu sets. The build plan is `docs/plan.md`.
 
 ## One sentence, one frame
 
 A duel at the office, two buttons, two players. The bulldog boss stands with his back to the room; the cat sits at its desk behind him. **The cat taps** to party and collect FUN. **The boss holds** his button to turn round and look. A workday from 09:00 to 18:00 lasts 60 seconds.
 
 ```
- ! ! ! ▪▪▪▪▪▪          10:42           ▓▓▓▓░░│   FUN 1240
+ ! ! ! ▪▪▪▪▪▪          10:42           ▓▓▓░░░│  FUN 742/1650
  ───────────────────────────────────────────────────────────
   x3 IN THE ZONE                  ?
   pot 128             ┌─────┐   ▄████▄                /\_/\
@@ -48,9 +48,9 @@ Each button sits under its character: **the boss on the left** (Z, A, ←, the f
 
 ## The boss: hold to look
 
-- **Every press** first shows the ear and "?" (0.25 s).
+- **Every press he is free for** first shows the ear and "?" (0.25 s).
 - **A short press is a fake:** let go within 0.25 s and the ear drops. Free, but at most once every 2 s. Its job is to make the cat stop and lose the multiplier. It works without coffee too, and he says so: `Out of coffee. TAP = bluff`.
-- **A long press is a turn:** he drinks a coffee cup (6 in a 1:00 day, shown in the HUD) and turns his shoulders for 0.6 s, then looks for as long as the button stays down, at least 0.5 s and at most 2 s. Then he turns back and cannot turn again for 1.5 s. Each new action needs a fresh press; one made too soon counts when he is free, if the button is still down.
+- **A long press is a turn:** he drinks a coffee cup (6 in a 1:00 day, shown in the HUD) and turns his shoulders for 0.6 s, then looks for as long as the button stays down, at least 0.5 s and at most 2 s. Then he turns back and cannot turn again for 1.5 s. Each new action needs a fresh press; one made too soon counts when he is free, if the button is still down (not one made during a lecture).
 - **Letting go during the turn calls it off:** no look, but the cup is spent.
 
 One reading rule: **ear and "?" mean "maybe"; turning shoulders mean "for sure"**. From the first frame of the turn to the boss seeing there are always 0.6 s plus 0.1 s of grace in the cat's favour, however the button is played. A brute-force test of 200 random button sequences guards this.
@@ -115,4 +115,4 @@ The freeze-when-watched rule is the playground game Red Light, Green Light (Gran
 
 ## Booth screens
 
-`ATTRACT → JOIN → PLAY → TIMESHEET → NAME (the winner, if a person) → BOARD → ATTRACT`. The booth shell (name entry, board, second monitor, operator menu) comes from Quack: the winner signs the board with their own button; the board lists the best cats of the day by FUN and, on its own line, the "boss of the day" (fastest firing). For people who cannot hold a button: with "press = hold" in the operator menu (or `?hold` in the web address) one press holds the boss's button until the look is over. There is no such help for the cat: a held button is one tap.
+`ATTRACT → JOIN → PLAY → TIMESHEET → NAME (the winner, if a person) → BOARD → ATTRACT`. The booth shell (name entry, board, second monitor, operator menu) comes from Quack: the winner signs the board with their own button; the board lists the best cats of the day by FUN and, on its own line, the "boss of the day" (fastest firing). For people who cannot hold a button: with "press = hold" in the operator menu (or `?hold` in the web address) one press holds the boss's button until the look is over, two quick ones are a bluff, and the words on screen say so. There is no such help for the cat: a held button is one tap.

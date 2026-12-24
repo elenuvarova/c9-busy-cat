@@ -49,13 +49,13 @@ Godot 4.7 and GDScript in **JetBrains Rider**, with **JetBrains Air** running Cl
 
 The whole duel is one plain class, `Run.step(dt, cat_down, boss_down)`, with no scene nodes; scenes only draw its state. The same class is driven by players, by the automated tests, by the bots, by a balance table that plays bots against each other, and by a soak harness that plays 1000 full booth cycles in a row.
 
-Elena made the product decisions: the duel itself, the cast (a lanky black cat and a bulldog in braces), which art was final, the 1940s poster type. The agent wrote the code, the tests and the tools, and generated the pixel art and sound with PixelLab. Every asset is listed in `assets/ASSETS.md`; `AI_SHOWCASE.md` logs who did and decided what.
+Elena made the product decisions: the duel itself, the cast (a lanky black cat and a bulldog in braces), the plan for the art, the 1940s poster type. The agent wrote the code, the tests and the tools, and generated the pixel art and sound with PixelLab. Every asset is listed in `assets/ASSETS.md`; `AI_SHOWCASE.md` logs who did and decided what.
 
 The booth plumbing (screen flow, offline scoreboard, second monitor, operator menu, soak test, web export) is shared with Elena's other entry, Quack, and was copied from it with its tests. The game itself is new.
 
 ## Challenges we ran into
 
-- **The first version was too close to another entry.** Busy Cat started as a one-player hold-and-release game. That matched Elena's other entry, Moo, and the rules ask one author's entries to be substantially different, so on day two it became a two-player duel. The old loop is kept as a git tag.
+- **The first version was too close to another entry.** Busy Cat started as a one-player hold-and-release game. That matched Elena's other entry, Moo, and the rules ask one author's entries to be substantially different, so on day two it became a two-player duel. The old loop is still in the git history.
 - **Fair looks.** A boss who can turn instantly is no fun to play against. A brute-force test plays 200 sequences of button presses and checks that no look ever happens without a full 0.6 s turn first.
 - **The quota.** Bots of three skill levels play each other in a table; the FUN quota (1650) is the value at which an average cat beats an average boss about half the time.
 
@@ -102,7 +102,7 @@ godot, gdscript, jetbrains-rider, jetbrains-air, claude, pixellab, higgsfield, g
 ```markdown
 The category asks for a booth game that is fast, instantly understood, and survives a day of strangers. We designed for two strangers who meet at the booth.
 
-**Instantly understood.** Two buttons, each under its character: the cat taps, the boss holds. The title screen says it in six words per side, and the attract screen plays a scripted demo of both sides. Anyone alone plays against a bot.
+**Instantly understood.** Two buttons, each under its character: the cat taps, the boss holds. The title screen says it in three short lines per side, and the attract screen plays a scripted demo of both sides. Anyone alone plays against a bot.
 
 **Fast.** A working day is 60 seconds. The timesheet and board are short, and a quiet name screen saves itself after fifteen seconds, so the next pair is never kept waiting.
 
@@ -115,7 +115,7 @@ The category asks for a booth game that is fast, instantly understood, and survi
 
 ```markdown
 - **JetBrains Rider**: the IDE for the whole project: Godot project and GDScript editing, running and debugging, version control. The `.idea` folder is committed.
-- **JetBrains Air, with Claude as the agent, inside Rider**: the builder. From a written, dated plan it wrote the duel core test-first, the bots and the balance table, the booth screens, the web loading screen and the publishing scripts, and generated the sound and the pixel art in PixelLab; Elena reviewed the art. `AI_SHOWCASE.md` logs every task, what was kept, what was rejected and who decided.
+- **JetBrains Air, with Claude as the agent, inside Rider**: the builder. From a written, dated plan it wrote the duel core test-first, the bots and the balance table, the booth screens, the web loading screen and the publishing scripts, and generated the sound and the pixel art in PixelLab; Elena picked the cast and approved the art plan. `AI_SHOWCASE.md` is a running log of the tasks: what was kept, what was rejected and who decided.
 ```
 
 ## Bonus: Best AI-Powered Workflow Story
@@ -164,8 +164,8 @@ Each step is Elena's; none of them has been done.
 1. Re-run `tools/test.sh` and `tools/soak.sh 1000`; update the numbers here, in the README and in `AI_SHOWCASE.md` if they changed.
 2. Merge `proto/greybox` into `main`.
 3. Make the GitHub repository public; check the About panel shows "MIT license", set the website to https://busycat.ontwrpn.com.
-4. Build with `tools/export.sh`, tag `v1.0`, attach the macOS and Windows builds to a GitHub Release.
-5. Remove `noindex` from `web/shell.src.html` here and from `nginx.conf` in the `busycat-web` repo, then republish with `tools/publish_web.sh`.
+4. Build with `tools/export.sh`, tag `v1.0`, attach the macOS and Windows builds to a GitHub Release, with "The first start" from the [booth guide](booth-guide.md) in its notes: a judge's Mac blocks the app too.
+5. Remove `noindex` from `web/shell.src.html` here and from `nginx.conf` in the `busycat-web` repo, and `Disallow: /` from its `robots.txt`, then republish with `tools/publish_web.sh`.
 6. Upload the final video to YouTube as Public with the text above.
 7. On Devpost: create the project, choose Category 3, opt into the Best AI-Powered Workflow Story bonus, paste each section, upload the gallery, add the YouTube link, submit by 11 Jan.
 8. Open every link from a private browser window.

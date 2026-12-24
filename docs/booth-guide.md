@@ -4,12 +4,17 @@ One page for whoever runs the booth.
 
 ## Start
 
-1. Plug in the keyboard or the two gamepads, then start Busy Cat (macOS: `Busy Cat.app` from `BusyCat.zip`; Windows: `BusyCat.exe`). It opens full screen on the attract screen. To get a window instead, turn off Fullscreen in the operator menu.
+1. Unzip the game: `BusyCat-mac.zip` gives `Busy Cat.app`, `BusyCat-windows.zip` gives `BusyCat.exe`. Plug in the two gamepads if there are any, and a keyboard in any case: only a keyboard opens the operator menu. Then start Busy Cat; the first time the computer will object, see "The first start" below. It opens full screen on the attract screen. To get a window instead, turn off Fullscreen in the operator menu.
 2. Two buttons, each under its character. **Left = the boss** (Z, A, Left arrow, or the first gamepad). **Right = the cat** (M, L, Right arrow, Enter, Space, or the second gamepad). Put the first gamepad on the left: the screen says "take the left gamepad to play". **Gamepads:** every button works except the stick clicks and the logo button. The first pad plugged in is the boss, the second the cat, and a pad that drops out and comes back keeps its side. With only one pad two people share it: the left hand (D-pad, L1, L2, Back) is the boss, the right hand (A B X Y, R1, R2, Start) the cat. Going from two pads to one for good, or a side gone dead after a pad's cable was plugged in: restart the game. On a touch screen or with a mouse, the left half of the screen is the boss and the right half the cat.
 3. Press your side to play it. The other side has 3 seconds to join; after that a bot plays it. Pressing the bot's button during the day takes that side over. Somebody who takes the cat over while the boss is looking gets no warning for it; the cat's button works once he turns back.
 4. A workday lasts 1:00 (the operator can change it). After it: the timesheet, then the winner signs today's board (a person only, never a bot), then the board, then back to attract. Nothing needs resetting between players.
 
-**Signing the board.** Only the winner's button works. Hold it and the letter spins; let go and after 1.2 seconds the letter is set and the next one starts. Three letters. If nobody touches the button for 15 seconds, the letters shown are saved; no name screen stays open longer than a minute. A rude word goes on the board as CAT.
+**The first start.** The game is not registered with Apple or Microsoft, so a computer that downloaded it asks first. Do this before the event, once per computer.
+
+- **macOS** says "Busy Cat" Not Opened. Click Done, open System Settings → Privacy & Security, scroll down to the line about Busy Cat, click **Open Anyway** and confirm with the password.
+- **Windows** may show "Windows protected your PC". Click **More info**, then **Run anyway**.
+
+**Signing the board.** Only the winner's button works. Hold it and the letter spins; let go and after 1.2 seconds the letter is set and the next one starts. Three letters. If nobody touches the button for 15 seconds, the letters shown are saved; no name screen stays open longer than a minute. The commonest rude words (a short list) go on the board as CAT.
 
 **Two boards.** *Cats of the day*: the five best FUN scores of cats who clocked out over the quota. *Boss of the day*: one line, the fastest firing (three warnings), shown as the time of day the cat was fired. A boss who wins because the cat missed the quota does not go on the board.
 
@@ -25,7 +30,7 @@ Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and ri
 
 | Setting | What it does |
 |---|---|
-| Boss button | "hold" (default), or "press = hold": one press holds the boss's button until the look is over, a second press lets go early, for players who cannot hold a button. Works on the name screen too, one press to spin and one to set. |
+| Boss button | "hold" (default), or "press = hold": one press holds the boss's button until the look is over, a second press lets go early, for players who cannot hold a button. Two quick presses are a bluff. Works on the name screen too, one press to spin and one to set. The words on screen follow the setting. |
 | Workday | 0:45, 1:00 (default), 1:15 or 1:30, from the next day on. Shorter days move a long queue faster. The FUN quota and the boss's coffee follow the length, so the duel stays as even. The board compares plain FUN, so after a change of length reset the boards, or cats of the shorter day will hardly get on. |
 | Volume | 0–100 % in steps of 10 (default 80 %). The attract demo is always silent; sound starts with a real day. |
 | Music | on (default) or off. Effects stay on. |
