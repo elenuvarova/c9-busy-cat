@@ -778,7 +778,8 @@ const SCENARIOS = {
 	// The game in a frame on another site: a click in it, on the field or beside it, gives it the keys.
 	async framed(open) {
 		for (const [label, at] of [["on the field", 0.5], ["beside it", 0.02]]) {
-			const s = await open({ unready: true });
+			// A page of text first: the game left half-loaded would complain in the console.
+			const s = await open({ unready: true, query: "NOTICES.txt" });
 			// "localhost" and "127.0.0.1" are two sites to a browser, both allowed what the game needs.
 			const host = http.createServer((q, r) => { r.writeHead(200, { "Content-Type": "text/html" }); r.end(`<body style="margin:0"><input id="other"><br><iframe src="http://127.0.0.1:${s.port}/" style="border:0;width:1200px;height:560px"></iframe></body>`); });
 			await new Promise((r) => host.listen(0, "127.0.0.1", r));
