@@ -243,6 +243,28 @@ const SCENARIOS = {
 		await s.close();
 	},
 
+	// Drumming on the loading screen starts nothing behind it; the first press after it does.
+	async loading_press(open) {
+		const drum = () => {
+			window.__drummed = 0;
+			const each = setInterval(() => {
+				const boot = document.getElementById("boot");
+				if (!boot) return;
+				if (boot.classList.contains("gone")) return clearInterval(each);
+				const at = document.activeElement || document.body;
+				for (const type of ["keydown", "keyup"]) for (const [key, code, keyCode] of [["m", "KeyM", 77], ["z", "KeyZ", 90]]) at.dispatchEvent(new KeyboardEvent(type, { key, code, keyCode, which: keyCode, bubbles: true, cancelable: true }));
+				window.__drummed += 1;
+			}, 20);
+		};
+		const s = await open({ init: [[drum]] });
+		const drummed = await s.page.evaluate(() => window.__drummed);
+		await sleep(300); const st = await s.state();
+		s.check(drummed > 5 && st.screen === "attract", "presses on the loading screen start nothing", [drummed, st.screen, st.human_boss, st.human_cat]);
+		await s.press("m"); const after = await s.until((x) => x.screen === "join", 3, "a press on the title");
+		s.check(after.human_cat && !after.human_boss, "the first press on the title counts", [after.human_boss, after.human_cat]);
+		await s.close();
+	},
+
 	// ---------------------------------------------------------------- closed at once
 	// A name, a setting and a reset are there on the next load, though IndexedDB never got them.
 	async closed_at_once(open) {

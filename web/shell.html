@@ -170,6 +170,9 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	}
 	addEventListener("pointerup", lift);
 	addEventListener("pointercancel", lift);
+	// The game already runs for a moment behind the loading screen. A key pressed then is no press:
+	// it would start a day that nobody sees.
+	addEventListener("keydown", (e) => { if (!lost && !boot.classList.contains("gone")) e.stopImmediatePropagation(); }, true);
 	// Keys held on the real keyboard, so that leaving the page can let go of them: the engine
 	// never hears the key-up that happens while another tab or app has the focus.
 	const down = new Map(); // code -> init
