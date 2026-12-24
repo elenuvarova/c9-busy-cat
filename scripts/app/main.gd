@@ -11,6 +11,8 @@ const TUNING_PATH := "res://data/tuning.tres"
 const DEMO_SCORE_TIME := 3.0
 ## "DEMO – press to play": under the HUD strip, so the cups and the quota bar stay in view.
 const DEMO_STRIP := Rect2(96, Hud.HEIGHT + 2, 128, 14)
+## One side's card on the title.
+const CARD := Vector2(100, 78)
 ## Seconds Esc must be held to open the operator menu.
 const OPERATOR_HOLD := 2.0
 ## Seconds without a change of input before a forgotten operator menu closes
@@ -703,16 +705,23 @@ static func side_cards(quota: int, press_is_hold := false) -> Dictionary:
 
 ## One side's card: its name, its three lines and, while joining, READY.
 func _draw_side(at: Vector2, name: String, lines: Array, joined: bool, blink: bool) -> void:
-	const W := 100.0
-	const H := 78.0
-	if not SpriteBook.draw_frame(_overlay, &"note", Rect2(at, Vector2(W, H))):
-		_overlay.draw_rect(Rect2(at, Vector2(W, H)), Style.PAPER)
-	Style.title(_overlay, at + Vector2(0, 16), name, 8, Style.ACCENT_TEXT if joined else Style.INK, HORIZONTAL_ALIGNMENT_CENTER, W)
+	if not SpriteBook.draw_frame(_overlay, &"note", Rect2(at, CARD)):
+		_overlay.draw_rect(Rect2(at, CARD), Style.PAPER)
+	_card_title(at + Vector2(0, 16), name, Style.ACCENT_TEXT if joined else Style.INK, CARD.x)
 	for i in lines.size():
-		Style.text(_overlay, at + Vector2(0, 31 + i * 13), lines[i], Style.CALM if i == lines.size() - 1 else Style.INK, HORIZONTAL_ALIGNMENT_CENTER, W)
+		_card_text(at + Vector2(0, 31 + i * 13), lines[i], Style.CALM if i == lines.size() - 1 else Style.INK, CARD.x)
 	if screen == S.JOIN:
 		var tag := "READY" if joined else ("press to join" if blink else "")
-		Style.text(_overlay, at + Vector2(0, 71), tag, Style.ACCENT_TEXT if joined else Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, W)
+		_card_text(at + Vector2(0, 71), tag, Style.ACCENT_TEXT if joined else Style.DANGER, CARD.x)
+
+
+## Every word on a card goes through these two, so a test can see where it is put.
+func _card_title(pos: Vector2, s: String, color: Color, width: float) -> void:
+	Style.title(_overlay, pos, s, 8, color, HORIZONTAL_ALIGNMENT_CENTER, width)
+
+
+func _card_text(pos: Vector2, s: String, color: Color, width: float) -> void:
+	Style.text(_overlay, pos, s, color, HORIZONTAL_ALIGNMENT_CENTER, width)
 
 
 ## How a letter is spun and how it is set.

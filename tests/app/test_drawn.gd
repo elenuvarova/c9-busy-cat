@@ -38,7 +38,18 @@ class MainSpy extends Main:
 	var cards := {}
 	func _draw_side(at: Vector2, side: String, lines: Array, joined: bool, blink: bool) -> void:
 		cards[side] = [at, lines]
+		written[side] = []
+		_side = side
 		super(at, side, lines, joined, blink)
+	## side -> [words, where, colour, width] as really asked of the two card writers.
+	var written := {}
+	var _side := ""
+	func _card_title(pos: Vector2, s: String, color: Color, width: float) -> void:
+		written[_side].append([s, pos, color, width])
+		super(pos, s, color, width)
+	func _card_text(pos: Vector2, s: String, color: Color, width: float) -> void:
+		written[_side].append([s, pos, color, width])
+		super(pos, s, color, width)
 
 
 func _spy() -> OfficeSpy:
@@ -123,7 +134,7 @@ func test_every_letter_a_hint_or_the_readme_names_counts_by_its_print() -> void:
 	assert_array(Controls.LETTERS).contains([KEY_Z, KEY_A, KEY_M, KEY_L])
 
 
-func test_the_title_draws_its_cards_with_todays_quota_side_by_side() -> void:
+func _title() -> MainSpy:
 	var main := MainSpy.new()
 	main.session_path = FILES[0]
 	main.cats_path = FILES[1]
@@ -131,12 +142,106 @@ func test_the_title_draws_its_cards_with_todays_quota_side_by_side() -> void:
 	main.booth_path = FILES[3]
 	auto_free(main)
 	add_child(main)
+	return main
+
+
+func test_the_title_draws_its_cards_with_todays_quota_side_by_side() -> void:
+	var main := _title()
 	main.tick(DT, false, false)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_array(main.cards["CAT >"][1]).is_equal(Main.side_cards(main.tuning_now().quota)[&"cat"])
 	assert_array(main.cards["< BOSS"][1]).is_equal(Main.side_cards(main.tuning_now().quota)[&"boss"])
 	assert_float(main.cards["CAT >"][0].y).is_equal(main.cards["< BOSS"][0].y)
+
+
+## Each card's words in reading order, one under another and inside the card.
+func _assert_card(main: MainSpy, side: String, words: Array, colors: Array) -> void:
+	var at: Vector2 = main.cards[side][0]
+	var rows: Array = main.written[side]
+	assert_array(rows.map(func(r: Array) -> String: return r[0])).is_equal(words)
+	assert_array(rows.map(func(r: Array) -> Color: return r[2])).is_equal(colors)
+	var above := at.y
+	for r in rows:
+		var pos: Vector2 = r[1]
+		assert_float(pos.x).is_equal(at.x) # centred over the card's own width
+		assert_float(r[3]).is_equal(Main.CARD.x)
+		assert_float(pos.y).is_greater_equal(above + 10.0)
+		assert_float(pos.y).is_less_equal(at.y + Main.CARD.y - 4.0)
+		above = pos.y
+
+
+func test_each_card_writes_its_own_rules_in_order_inside_the_card() -> void:
+	var main := _title()
+	main.set_process(false)
+	main.tick(DT, false, false)
+	await _drawn_main(main)
+	var goal := "%d FUN by 18:00" % main.tuning_now().quota
+	_assert_card(main, "< BOSS", ["< BOSS", "HOLD = look", "TAP = bluff", "3 catches / low FUN"],
+		[Style.INK, Style.INK, Style.INK, Style.CALM])
+	_assert_card(main, "CAT >", ["CAT >", "TAP = party", "stop if he looks", goal],
+		[Style.INK, Style.INK, Style.INK, Style.CALM])
+	assert_float(main.cards["< BOSS"][0].x + Main.CARD.x).is_less(main.cards["CAT >"][0].x)
+
+
+func test_while_joining_each_card_says_ready_or_press_to_join() -> void:
+	var main := _title()
+	main.set_process(false)
+	main.tick(DT, false, false)
+	main.tick(DT, false, true) # the boss joins
+	assert_int(main.screen).is_equal(BoothFlow.Screen.JOIN)
+	var goal := "%d FUN by 18:00" % main.tuning_now().quota
+	for blink: bool in [true, false]:
+		main.flow.screen_time = 0.1 if blink else 0.6
+		await _drawn_main(main)
+		_assert_card(main, "< BOSS", ["< BOSS", "HOLD = look", "TAP = bluff", "3 catches / low FUN", "READY"],
+			[Style.ACCENT_TEXT, Style.INK, Style.INK, Style.CALM, Style.ACCENT_TEXT])
+		_assert_card(main, "CAT >", ["CAT >", "TAP = party", "stop if he looks", goal, "press to join" if blink else ""],
+			[Style.INK, Style.INK, Style.INK, Style.CALM, Style.DANGER])
+
+
+func _drawn_main(main: Main) -> void:
+	main._overlay.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func test_the_hud_is_given_the_days_own_quota() -> void:
+	var office := _spy()
+	office.run.tuning.quota = 1234
+	office.run.score = 56
+	await _drawn(office)
+	assert_str(office.hud_fun).is_equal("FUN 56/1234 ")
+
+
+func test_an_empty_board_is_drawn_with_its_way_in() -> void:
+	var cats := ScoreTable.new()
+	var bosses := ScoreTable.new()
+	var canvas: Node2D = auto_free(Node2D.new())
+	var notes := []
+	canvas.draw.connect(func() -> void: notes.append(DayBoard.paint(canvas, cats, bosses, 0)))
+	add_child(canvas)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_str(str(notes.back())).is_equal("reach the quota to sign here")
+	cats.submit("MIA", 2410, 1)
+	canvas.queue_redraw()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_str(str(notes.back())).is_equal("")
+
+
+func test_in_a_browser_the_bot_strips_name_the_keys() -> void:
+	var office := _spy()
+	office.web = true
+	office.touch = false
+	office.bot_boss = true
+	office.bot_cat = true
+	await _drawn(office)
+	var strips := office.notes.keys().filter(func(s: String) -> bool: return s.contains("bot."))
+	assert_int(strips.size()).is_equal(2)
+	for s: String in strips:
+		assert_str(s).contains("press Z" if s.begins_with("BOSS") else "press M")
 
 
 func test_the_demo_strip_leaves_the_hud_in_view() -> void:

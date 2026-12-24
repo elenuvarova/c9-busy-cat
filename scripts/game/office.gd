@@ -76,6 +76,10 @@ var bot_cat := false
 var bot_boss := false
 ## "Press = hold": one tap of the boss starts a look.
 var press_is_hold := false
+## In a browser the bot strips name the keyboard's letters.
+var web := OS.has_feature("web")
+## The FUN line the HUD last wrote.
+var hud_fun := ""
 ## A touch screen: bot strips say "tap this side" instead of naming a key.
 var touch := DisplayServer.is_touchscreen_available()
 ## Whether each side has acted yet; the hint over it shows until then.
@@ -250,7 +254,7 @@ func _draw() -> void:
 		_draw_desk()
 	_draw_party()
 	_draw_labels()
-	Hud.paint(self, run, run.tuning)
+	hud_fun = Hud.paint(self, run, run.tuning)
 
 
 ## True while the fired cat walks out with his box.
@@ -478,9 +482,9 @@ func _draw_labels() -> void:
 		_note(HOLD_AT, look_hint(), Style.ACCENT_TEXT, true)
 	# Bot strips sit 4 px inside the bottom edge (their frame spans y-11..y+4).
 	if bot_boss and _exit_age == INF:
-		_note(Vector2(4, 175), bot_tag(&"boss", touch, Controls.has_pad(&"boss"), Controls.shared_pad(), OS.has_feature("web")), Style.CALM)
+		_note(Vector2(4, 175), bot_tag(&"boss", touch, Controls.has_pad(&"boss"), Controls.shared_pad(), web), Style.CALM)
 	if bot_cat and _exit_age == INF:
-		var tag := bot_tag(&"cat", touch, Controls.has_pad(&"cat"), Controls.shared_pad(), OS.has_feature("web"))
+		var tag := bot_tag(&"cat", touch, Controls.has_pad(&"cat"), Controls.shared_pad(), web)
 		_note(Vector2(316 - Style.text_width(tag), 175), tag, Style.CALM)
 	if shows_stop():
 		_note(CAT_AT + Vector2(-30, -98), "STOP!", Style.DANGER, true)

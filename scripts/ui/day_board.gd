@@ -16,7 +16,8 @@ static func boss_line(row: Dictionary) -> String:
 	return "%s fired the cat at %02d:%02d" % [row["name"], 9 + at / 60, at % 60]
 
 
-static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, today_start: int, mark_name := "") -> void:
+## Returns what it wrote in place of the cats' rows when there are none, else "".
+static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, today_start: int, mark_name := "") -> String:
 	if not SpriteBook.draw_prop(canvas, &"room", Vector2.ZERO, Color(0.45, 0.45, 0.5)):
 		canvas.draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
 	else:
@@ -27,8 +28,9 @@ static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, toda
 		canvas.draw_rect(sheet, Style.PAPER)
 	Style.title(canvas, Vector2(0, 28), "CATS OF THE DAY", 8, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	var rows := cats.top(BoothFlow.CAT_ROWS, today_start)
+	var empty_note := NO_CATS if rows.is_empty() else ""
 	if rows.is_empty():
-		Style.text(canvas, Vector2(0, 60), NO_CATS, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+		Style.text(canvas, Vector2(0, 60), empty_note, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	for i in rows.size():
 		var y := 46 + i * 15
 		var color := Style.ACCENT_TEXT if rows[i]["name"] == mark_name else Style.INK
@@ -41,3 +43,4 @@ static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, toda
 	SpriteBook.draw_frame(canvas, &"note", Rect2(86, 124, 148, 30))
 	Style.title(canvas, Vector2(0, 137), "BOSS OF THE DAY", 8, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	Style.text(canvas, Vector2(0, 150), boss_line(boss[0] if boss.size() > 0 else {}), Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	return empty_note

@@ -15,7 +15,8 @@ const FADED := Color(1, 1, 1, 0.4)
 const BAR := Rect2(182, 4, 40, 4)
 
 
-static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
+## Returns the FUN line it wrote.
+static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> String:
 	canvas.draw_rect(Rect2(0, 0, 320, HEIGHT), Style.INK)
 	for i in tuning.strikes_to_fire:
 		var r := Rect2(3 + i * WARN_STEP, 2, 8, 8)
@@ -36,7 +37,9 @@ static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
 	# The quota: a finish flag at the end of the bar.
 	if not SpriteBook.draw_prop(canvas, &"hud_quota", Vector2(BAR.end.x - 1, 0)):
 		canvas.draw_line(Vector2(BAR.end.x, 1), Vector2(BAR.end.x, HEIGHT - 1), Style.PAPER)
-	Style.typed(canvas, Vector2(0, 10), fun_text(run.score, tuning.quota), Style.ACCENT if share >= 1.0 else Style.PAPER, HORIZONTAL_ALIGNMENT_RIGHT, 320)
+	var fun := fun_text(run.score, tuning.quota)
+	Style.typed(canvas, Vector2(0, 10), fun, Style.ACCENT if share >= 1.0 else Style.PAPER, HORIZONTAL_ALIGNMENT_RIGHT, 320)
+	return fun
 
 
 static func fun_text(score: int, quota: int) -> String:
