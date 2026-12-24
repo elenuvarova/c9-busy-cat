@@ -186,6 +186,17 @@ func test_a_big_monkey_batch_in_which_nobody_is_caught_fails() -> void:
 	assert_int(_soak_sh("RESULT clean seed=1 cycles=3 fired=0 looks=9 fakes=9", ["--monkey", "1", "3"])).is_equal(0) # too few days to tell
 
 
+## tools/test.sh with a mistyped path ran nothing, and its exit code still said green.
+func test_the_test_script_fails_on_a_path_that_is_not_there() -> void:
+	if OS.get_name() == "Windows":
+		return # a bash script
+	var script := ProjectSettings.globalize_path("res://tools/test.sh")
+	var out := []
+	assert_int(OS.execute("env", ["GODOT_BIN=/usr/bin/true", "bash", script, "res://tests/none.gd"], out, true)).is_not_equal(0)
+	assert_int(OS.execute("env", ["GODOT_BIN=/usr/bin/true", "bash", script, "res://tests/app/test_soak.gd"], out, true)).is_equal(0)
+	assert_int(OS.execute("env", ["GODOT_BIN=/usr/bin/true", "bash", script], out, true)).is_equal(0)
+
+
 class Words extends Node2D:
 	var text := ""
 

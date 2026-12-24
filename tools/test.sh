@@ -4,6 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 GODOT="${GODOT_BIN:-godot}"
 TARGET="${1:-res://tests}"
+# GdUnit runs nothing and says "green" when the path is not there.
+[ -e "${TARGET#res://}" ] || { echo "no such test: $TARGET" >&2; exit 2; }
 
 # Rescan scripts so new class_name declarations resolve.
 "$GODOT" --headless --path . --import >/dev/null 2>&1 || true
