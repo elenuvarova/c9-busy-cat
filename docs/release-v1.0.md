@@ -4,10 +4,10 @@ Busy Cat is a two-button duel at the office, made for event booths: the cat taps
 
 ## Downloads
 
-| File | For |
-|---|---|
-| `BusyCat.zip` | macOS, Apple silicon and Intel (`Busy Cat.app`) |
-| `BusyCat-windows.zip` | Windows, 64-bit x86 (`BusyCat.exe`) |
+| File | For | Size |
+|---|---|---|
+| `BusyCat.zip` | macOS, Apple silicon and Intel (`Busy Cat.app`) | about 64 MB |
+| `BusyCat-windows.zip` | Windows, 64-bit x86 (`BusyCat.exe`) | about 41 MB |
 
 Each zip carries `NOTICES.txt` with the licences of the game, the Godot engine and the fonts.
 
