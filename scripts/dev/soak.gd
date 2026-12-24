@@ -112,6 +112,11 @@ static func sample_interval(hours_: float, runs := 1000) -> int:
 	return 5 if hours_ > 0.0 else clampi(runs / 10, 1, 100)
 
 
+## The game goes on loading sounds until about day 18; the warm-up half has to cover that.
+static func can_judge_leaks(hours_: float, runs: int) -> bool:
+	return hours_ > 0.0 or runs >= 60
+
+
 static func format_sample(s: Dictionary) -> String:
 	var line := "run=%d nodes=%d objects=%d orphans=%d resources=%d memory_mb=%.1f seconds=%.1f" % [
 		s["run"], s["nodes"], s["objects"], s["orphans"], s["resources"], float(s["memory"]) / 1048576.0, s["seconds"]]
@@ -272,9 +277,10 @@ func _sample() -> void:
 func _finish() -> void:
 	_done = true
 	var warm := warm_up(samples, runs_done)
-	leaks_found = leaks(warm, settled(samples.slice(warm.size()))) if samples.size() > warm.size() else PackedStringArray()
+	var judged := can_judge_leaks(hours, runs_done)
+	leaks_found = leaks(warm, settled(samples.slice(warm.size()))) if judged and samples.size() > warm.size() else PackedStringArray()
 	if leaks_found.is_empty():
-		_write("RESULT clean after %d runs" % runs_done)
+		_write("RESULT clean after %d runs%s" % [runs_done, "" if judged else " (too few to judge a leak)"])
 	else:
 		_write("RESULT leak after %d runs: %s" % [runs_done, ", ".join(leaks_found)])
 	finished.emit()

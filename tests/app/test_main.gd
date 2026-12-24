@@ -680,3 +680,12 @@ func test_the_words_follow_press_is_hold() -> void:
 	_boss_ticks(0.1, true)
 	_boss_ticks(3.2, false)
 	assert_str(main.get("_office").look_hint()).is_equal("TAP = LOOK")
+
+
+## The demo is where most people read how to look.
+func test_the_demo_names_the_boss_button_as_it_is_set() -> void:
+	main.boss_toggle.enabled = true
+	_ticks(9.0, false)
+	assert_int(main.screen).is_equal(BoothFlow.Screen.ATTRACT)
+	assert_object(main._office).is_not_null()
+	assert_str(main._office.look_hint()).is_equal("TAP = LOOK")

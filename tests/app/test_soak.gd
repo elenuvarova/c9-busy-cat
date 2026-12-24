@@ -145,6 +145,13 @@ func test_a_short_soak_samples_often_enough_to_tell_loading_from_a_leak() -> voi
 	assert_int(Soak.sample_interval(2.0, 1000)).is_equal(5)
 
 
+## The last sound loads at about day 18, so twenty days cannot tell a leak from loading.
+func test_a_very_short_soak_does_not_judge_leaks() -> void:
+	assert_bool(Soak.can_judge_leaks(0.0, 20)).is_false()
+	assert_bool(Soak.can_judge_leaks(0.0, 60)).is_true()
+	assert_bool(Soak.can_judge_leaks(1.0, 20)).is_true()
+
+
 ## tools/soak.sh with a stand-in for Godot that only prints `says`: its exit code.
 func _soak_sh(says: String, args: Array[String]) -> int:
 	var fake := ProjectSettings.globalize_path("user://fake_godot.sh")

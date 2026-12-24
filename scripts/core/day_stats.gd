@@ -26,6 +26,12 @@ var catches := 0
 var top_tier := 0
 
 
+## Office minutes since 09:00, rounded down as a clock shows them. The clock, the board
+## and the timesheet all count with this.
+static func office_minutes(elapsed: float, run_length: float) -> int:
+	return floori(clampf(elapsed / maxf(run_length, 0.001), 0.0, 1.0) * DAY_MINUTES + 0.001)
+
+
 ## Workday minutes spent playing, out of 9 hours, for a run of this length.
 func played_minutes(run_length: float) -> int:
 	return roundi(clampf(play_time / maxf(run_length, 0.001), 0.0, 1.0) * DAY_MINUTES)
@@ -34,7 +40,7 @@ func played_minutes(run_length: float) -> int:
 ## Workday minutes the cat was at the desk and not playing, up to the moment the
 ## day ended (elapsed): a cat fired at 09:16 worked 16 minutes, not nine hours.
 func worked_minutes(run_length: float, elapsed := -1.0) -> int:
-	var day := DAY_MINUTES if elapsed < 0.0 else roundi(clampf(elapsed / maxf(run_length, 0.001), 0.0, 1.0) * DAY_MINUTES)
+	var day := DAY_MINUTES if elapsed < 0.0 else office_minutes(elapsed, run_length)
 	return maxi(day - played_minutes(run_length), 0)
 
 

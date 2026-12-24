@@ -62,8 +62,7 @@ func hour() -> int:
 
 
 func clock_text() -> String:
-	# Rounded down, as a clock shows it, and as hour() counts.
-	var minutes := floori(clampf(elapsed / tuning.day_length, 0.0, 1.0) * DayStats.DAY_MINUTES + 0.001)
+	var minutes := DayStats.office_minutes(elapsed, tuning.day_length)
 	return "%02d:%02d" % [9 + minutes / 60, minutes % 60]
 
 

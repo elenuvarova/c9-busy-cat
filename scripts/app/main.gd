@@ -510,6 +510,7 @@ func _tick_attract(dt: float) -> void:
 	elif not showing and _demo_script != null:
 		_clear_run()
 	if _demo_script != null:
+		_office.press_is_hold = boss_toggle.enabled
 		var press := _demo_script.decide(run, dt)
 		run.step(dt, press.x > 0.5, press.y > 0.5)
 
@@ -606,7 +607,7 @@ func _show_result(score: int, cause: StringName) -> void:
 
 ## Office minutes left before 18:00 when the day ended.
 static func minutes_left(day: Run) -> int:
-	return roundi((1.0 - clampf(day.elapsed / day.tuning.day_length, 0.0, 1.0)) * DayStats.DAY_MINUTES)
+	return DayStats.DAY_MINUTES - DayStats.office_minutes(day.elapsed, day.tuning.day_length)
 
 
 func _on_name(side: StringName, name: String, value: int) -> void:

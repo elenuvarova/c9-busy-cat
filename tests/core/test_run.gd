@@ -418,3 +418,14 @@ func test_the_clock_shows_an_hour_only_once_it_has_come() -> void:
 	for i in 10:
 		day.elapsed = day.tuning.day_length * i / 9.0
 		assert_str(day.clock_text()).is_equal("%02d:00" % (9 + i))
+
+
+## The clock over the office, the board and the timesheet tell one time.
+func test_the_board_and_the_timesheet_agree_with_the_clock() -> void:
+	var main := preload("res://scripts/app/main.gd")
+	var day := Run.new(Tuning.new())
+	for i in 601:
+		day.elapsed = i * 0.1
+		assert_str(DayBoard.boss_line({name = "REX", score = main.minutes_left(day)})).is_equal("REX fired the cat at " + day.clock_text())
+		var worked := day.stats.worked_minutes(day.tuning.day_length, day.elapsed)
+		assert_str("%02d:%02d" % [9 + worked / 60, worked % 60]).is_equal(day.clock_text())
