@@ -379,6 +379,62 @@ func test_quick_taps_on_the_cat_half_start_a_day_and_count_in_it() -> void:
 	assert_bool(main.human_boss).is_false()
 
 
+## Ten frames a second and more taps than that leaves room for: the finger, or the key, comes up
+## and goes down again between two frames, and both frames find it down.
+func test_fast_taps_on_a_slow_computer_all_count() -> void:
+	main.set_process(false)
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	assert_int(main.run.stats.taps).is_equal(0)
+	for i in 3: # whole taps in frames that follow each other
+		_touch(0, 300.0, true)
+		_touch(0, 300.0, false)
+		main._process(0.1)
+	assert_int(main.run.stats.taps).is_equal(3)
+	main._process(0.1)
+	for i in 3: # down in every frame, let go in between
+		_touch(0, 300.0, true)
+		main._process(0.1)
+		_touch(0, 300.0, false)
+	assert_int(main.run.stats.taps).is_equal(6)
+	main._process(0.1)
+	for i in 3:
+		await get_tree().process_frame
+		Input.action_press(&"cat")
+		Input.action_release(&"cat")
+		main._process(0.1)
+	assert_int(main.run.stats.taps).is_equal(9)
+	await get_tree().process_frame
+	main._process(0.1)
+	# A second finger beside one that stays down is no new tap, as with two keys.
+	_touch(0, 300.0, true)
+	main._process(0.1)
+	_touch(1, 290.0, true)
+	main._process(0.1)
+	_touch(1, 290.0, false)
+	assert_int(main.run.stats.taps).is_equal(10)
+	# At full speed that is a button that bounces, not a finger.
+	_touch(0, 300.0, false)
+	_touch(0, 300.0, true)
+	main._process(DT)
+	assert_int(main.run.stats.taps).is_equal(10)
+	_touch(0, 300.0, false)
+
+
+## The same for the boss: two quick taps are a bluff and a press too soon, not one long hold.
+func test_fast_taps_of_the_boss_on_a_slow_computer_are_no_hold() -> void:
+	main.set_process(false)
+	main.tick(DT, false, true)
+	_ticks(3.1, false)
+	for i in 8:
+		_touch(0, 20.0, true)
+		main._process(0.1)
+		_touch(0, 20.0, false)
+	assert_int(main.run.boss.fakes).is_greater(0)
+	assert_int(main.run.boss.looks).is_equal(0)
+	assert_int(main.run.boss.cups_left).is_equal(main.run.tuning.cups)
+
+
 func test_the_timesheet_says_where_a_press_goes() -> void:
 	assert_str(ResultTimesheet.prompt_text(true)).is_equal("PRESS TO SIGN THE BOARD")
 	assert_str(ResultTimesheet.prompt_text(false)).is_equal("PRESS TO SEE THE BOARD")

@@ -29,6 +29,9 @@ const QUIT_WINDOW := 5000
 const QUIT_FRESH := 600
 const QUIT_SURELY := 2500
 const QUIT_KEYS: Array[Key] = [KEY_Q, KEY_F4, KEY_META, KEY_ALT]
+## A frame longer than this (s) can hide a finger that came up and went down again. In a shorter
+## one that is a button that bounces.
+const SLOW_FRAME := 0.04
 const S = BoothFlow.Screen
 
 var flow: BoothFlow
@@ -93,6 +96,8 @@ var _points := {}
 ## A side pressed since the last frame, even if already let go: a quick tap on
 ## a phone can go down and up between two frames, and must still count.
 var _tapped := {true: false, false: false}
+## The same, with no other finger on that side as it was pressed.
+var _pressed_anew := {true: false, false: false}
 var _seed := 0
 ## Bot levels; --cat=novice|calm|expert and --boss=weak|average|strong set them
 ## (handy for checking a moment, such as the ×5 party, in the demo).
@@ -245,14 +250,30 @@ func _process(delta: float) -> void:
 	cat_held = _point_held(false) or cat_held
 	boss_held = _point_held(true) or boss_held
 	if not operator_input(delta, Input.is_physical_key_pressed(KEY_ESCAPE), arrows, select):
+		if delta > SLOW_FRAME:
+			_show_let_go(cat_held, boss_held)
 		tick(delta, cat_held, boss_held)
-	_tapped[true] = false
-	_tapped[false] = false
+	_forget_taps()
 	if _qa:
 		var state := qa_state()
 		state.cat_held = cat_held
 		state.boss_held = boss_held
 		_report_qa(delta, state)
+
+
+## People drum faster than a slow computer draws: a button let go and pressed again between two
+## frames is down in both. A tick that takes no time shows the game that it was up.
+func _show_let_go(cat_held: bool, boss_held: bool) -> void:
+	var cat_anew: bool = _pressed_anew[false] or Input.is_action_just_pressed(&"cat")
+	var boss_anew: bool = _pressed_anew[true] or Input.is_action_just_pressed(&"boss")
+	if cat_anew or boss_anew:
+		tick(0.0, cat_held and not cat_anew, boss_held and not boss_anew)
+
+
+func _forget_taps() -> void:
+	for boss_side in [true, false]:
+		_tapped[boss_side] = false
+		_pressed_anew[boss_side] = false
 
 
 ## --qa: in the browser the state is on window.__busycat every frame; a desktop
@@ -324,16 +345,20 @@ func _input(event: InputEvent) -> void:
 	var half := get_viewport().get_visible_rect().size.x / 2.0
 	if event is InputEventScreenTouch:
 		if event.pressed:
-			_points[event.index] = [event.position.x < half, Time.get_ticks_msec()]
-			_tapped[event.position.x < half] = true
+			_press_point(event.index, event.position.x < half)
 		else:
 			_points.erase(event.index)
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
-			_points[-1] = [event.position.x < half, Time.get_ticks_msec()]
-			_tapped[event.position.x < half] = true
+			_press_point(-1, event.position.x < half)
 		else:
 			_points.erase(-1)
+
+
+func _press_point(id: int, boss_side: bool) -> void:
+	_pressed_anew[boss_side] = _pressed_anew[boss_side] or not _finger_on(boss_side)
+	_points[id] = [boss_side, Time.get_ticks_msec()]
+	_tapped[boss_side] = true
 
 
 ## Another app or tab took the focus: the key-up or finger-up that follows
@@ -344,8 +369,7 @@ func _notification(what: int) -> void:
 		get_tree().quit()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_WM_WINDOW_FOCUS_OUT:
 		_points.clear()
-		_tapped[true] = false
-		_tapped[false] = false
+		_forget_taps()
 		Controls.release_keys()
 
 
@@ -370,11 +394,14 @@ func _on_pads_changed(_pad: int, _connected: bool) -> void:
 	Controls.ensure()
 
 
-## Whether a finger or the mouse holds this half. One that has not moved off
-## for STUCK_MSEC (a palm, a bag on a tablet) is no player, like a stuck key.
+## Whether a finger or the mouse holds this half, or tapped it since the last frame.
 func _point_held(boss_side: bool, now := Time.get_ticks_msec()) -> bool:
-	if _tapped[boss_side]:
-		return true
+	return _tapped[boss_side] or _finger_on(boss_side, now)
+
+
+## One that has not moved off for STUCK_MSEC (a palm, a bag on a tablet) is no player, like a
+## stuck key.
+func _finger_on(boss_side: bool, now := Time.get_ticks_msec()) -> bool:
 	for id in _points:
 		if _points[id][0] == boss_side and now - int(_points[id][1]) < Controls.STUCK_MSEC:
 			return true
