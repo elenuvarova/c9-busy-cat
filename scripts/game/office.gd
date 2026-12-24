@@ -486,9 +486,10 @@ func _draw_labels() -> void:
 		_note(float_at(), float_text, Style.DANGER if float_text.begins_with("CAUGHT") else Style.INK)
 	var early := run.elapsed < HINT_TIME
 	# Each hint is for the person on that side, so none over a bot.
-	# While he turns or looks, the cat's hint is STOP!, never TAP!.
+	# While he turns or looks, the cat's hint is STOP!, never TAP!. None under a lecture either:
+	# the button is off.
 	var turning := run.boss.tell_left() >= 0.0 or run.boss.sees()
-	if early and not cat_started and not bot_cat and not turning:
+	if early and not cat_started and not bot_cat and not turning and run.boss.phase != P.LECTURE:
 		_note(TAP_AT, "TAP!", Style.ACCENT_TEXT, true)
 	if early and not boss_turned and not bot_boss:
 		_note(HOLD_AT, look_hint(), Style.ACCENT_TEXT, true)

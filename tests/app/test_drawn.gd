@@ -104,6 +104,28 @@ func test_labels_are_written_where_their_constants_say() -> void:
 	assert_bool(office.notes.has(Office.bot_tag(&"boss", false, Controls.has_pad(&"boss"), Controls.shared_pad(), OS.has_feature("web")))).is_true()
 
 
+## A first tap that is a catch: the lecture follows, and the cat's button does nothing in it.
+func test_no_tap_hint_over_a_cat_being_told_off() -> void:
+	var office := _spy()
+	var run := office.run
+	for i in 120:
+		run.step(DT, false, true)
+		if run.boss.sees():
+			break
+	assert_bool(run.boss.sees()).is_true()
+	run.step(DT, true, true)
+	assert_int(run.boss.phase).is_equal(P.LECTURE)
+	await _drawn(office)
+	assert_bool(office.notes.has("TAP!")).is_false()
+	# The lecture over and he has turned back: nothing counted yet, so the hint returns.
+	for i in 400:
+		if run.boss.phase != P.LECTURE and not run.boss.sees() and run.boss.tell_left() < 0.0:
+			break
+		run.step(DT, false, false)
+	await _drawn(office)
+	assert_bool(office.notes.has("TAP!")).is_true()
+
+
 func test_the_float_stands_still_while_the_stamp_comes_down() -> void:
 	var office := _spy()
 	office.float_text = "CAUGHT!"
