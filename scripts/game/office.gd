@@ -137,9 +137,12 @@ func _process(delta: float) -> void:
 	_tier_age += delta
 	_exit_age += delta
 	position = shake_offset()
-	_float_left = maxf(_float_left - delta, 0.0)
-	_line_left = maxf(_line_left - delta, 0.0)
-	_line_age += delta
+	# What is said about a catch lasts as long as the lecture, so these count as the run does: a
+	# slow frame is max_step of the day at most.
+	var game := minf(delta, run.tuning.max_step) if run != null else delta
+	_float_left = maxf(_float_left - game, 0.0)
+	_line_left = maxf(_line_left - game, 0.0)
+	_line_age += game
 	_vanish_left = maxf(_vanish_left - delta, 0.0)
 	_confetti_left = maxf(_confetti_left - delta, 0.0)
 	if _confetti_left <= 0.0:

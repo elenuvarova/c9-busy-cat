@@ -504,3 +504,25 @@ func test_a_tap_inside_the_bluffs_cooldown_with_no_cups_says_nothing() -> void:
 		assert_int(run.boss.phase).is_equal(BossMove.Phase.AWAY)
 		assert_int(run.boss.fakes).is_equal(1)
 		assert_str(office.boss_says()).override_failure_message("toggle %s: %s" % [toggle, office.boss_says()]).is_equal("")
+
+
+## A slow browser gives the run at most max_step a frame, so the lecture takes longer by the
+## clock on the wall. The words about it have to last as long: the line, the stamp and
+## "CAUGHT!" were gone with the cat's button still off.
+func test_on_slow_frames_the_words_of_a_catch_last_as_long_as_the_lecture() -> void:
+	const SLOW := 0.133 # 7.5 frames a second
+	_boss_button(true, 75) # hint, turn and into the look
+	assert_bool(run.boss.sees()).is_true()
+	run.step(1.0 / 60.0, true, true)
+	assert_int(run.boss.phase).is_equal(BossMove.Phase.LECTURE)
+	var frames := 0
+	while run.boss.phase == BossMove.Phase.LECTURE and frames < 200:
+		assert_str(office.boss_says()).is_equal(office.boss_line)
+		assert_bool(office.shows_stamp()).is_true()
+		assert_float(office.get("_float_left")).is_greater(0.0)
+		run.step(SLOW, false, false)
+		office._process(SLOW)
+		frames += 1
+		if run.boss.phase != BossMove.Phase.LECTURE:
+			break
+	assert_int(frames).is_greater(50)
