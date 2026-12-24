@@ -287,3 +287,44 @@ func _pull(device: int, axis: JoyAxis, value: float) -> InputEventJoypadMotion:
 	e.axis = axis
 	e.axis_value = value
 	return e
+
+
+## Which sides have a pad whose button plays them.
+func _played(pads: Array) -> Array:
+	var out: Array = []
+	for pad in pads:
+		for side in _sides_of(pad, JOY_BUTTON_A):
+			if side not in out:
+				out.append(side)
+	return out
+
+
+const BOTH: Array = [&"boss", &"cat"]
+
+
+## After a cable comes out a pad may be given a new number; two pads must still be two sides.
+func test_two_pads_always_cover_both_sides_however_they_come_back() -> void:
+	for back: Array in [[[0, 2]], [[2, 0]], [[1, 2]], [[2, 1]], [[2, 3]], [[3, 2]], [[1, 0]], [[0], [0, 2]], [[1], [1, 2]], [[2], [2, 3]]]:
+		Controls.forget_pads()
+		Controls.ensure([0, 1])
+		Controls.ensure([])
+		for pads in back:
+			Controls.ensure(pads)
+		assert_array(_played(back[-1])).override_failure_message("back as %s: %s" % [back, _played(back[-1])]).contains_exactly_in_any_order(BOTH)
+
+
+## One pad stays in; the other comes back under a new number: the one that stayed keeps its side.
+func test_a_pad_that_comes_back_under_a_new_number_takes_the_side_left_empty() -> void:
+	for row in [[0, &"boss", [2, 0]], [1, &"cat", [1, 2]]]:
+		Controls.forget_pads()
+		Controls.ensure([0, 1])
+		Controls.ensure([row[0]])
+		Controls.ensure(row[2])
+		assert_array(_sides_of(row[0], JOY_BUTTON_A)).is_equal([row[1]])
+		assert_array(_played(row[2])).contains_exactly_in_any_order(BOTH)
+
+
+func test_a_third_device_covers_a_side_whose_pad_is_gone() -> void:
+	Controls.ensure([0, 1, 2])
+	Controls.ensure([0, 2])
+	assert_array(_played([0, 2])).contains_exactly_in_any_order(BOTH)

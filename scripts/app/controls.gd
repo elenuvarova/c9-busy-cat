@@ -53,6 +53,11 @@ static func ensure(pads: Array = Input.get_connected_joypads(), now := Time.get_
 	for pad in _pads:
 		if not _pad_side.has(pad):
 			_pad_side[pad] = SIDES[_pad_side.size() % SIDES.size()]
+	# Two pads or more, and a side has none (one came back under a new number): the latest
+	# newcomer among them takes it.
+	for side in SIDES:
+		if _pads.size() > 1 and not _pads.any(func(pad: int) -> bool: return _pad_side[pad] == side):
+			_pad_side[_pad_side.keys().filter(func(pad: int) -> bool: return pad in _pads)[-1]] = side
 	for side in SIDES:
 		if InputMap.has_action(side):
 			# A pad pulled out with its button down never sends the button-up.
