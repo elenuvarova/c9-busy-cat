@@ -16,13 +16,13 @@ const fs = require("fs");
 const path = require("path");
 const playwright = require("playwright-core");
 
-const ROOT = process.env.WEB_ROOT ? path.resolve(process.env.WEB_ROOT) : path.resolve(__dirname, "..", "build", "web");
+const BUILD = process.env.WEB_ROOT ? path.resolve(process.env.WEB_ROOT) : path.resolve(__dirname, "..", "build", "web");
 const BROWSER = process.env.BROWSER || "chromium";
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".pck": "application/octet-stream", ".png": "image/png", ".txt": "text/plain" };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let failures = 0;
 
-function serve() {
+function serve(ROOT = BUILD) {
 	const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/"args":\s*\[[^\]]*\]/, '"args":["--qa"]');
 	const server = http.createServer((req, res) => {
 		const url = decodeURIComponent(req.url.split("?")[0]);
@@ -32,7 +32,7 @@ function serve() {
 			res.writeHead(200, { "Content-Type": "text/html" }); res.end(html.replace('"args":["--qa"]', () => '"args":' + JSON.stringify(["--qa", ...more]))); return;
 		}
 		const full = path.join(ROOT, url.slice(1));
-		if (!full.startsWith(ROOT) || !fs.existsSync(full)) { res.writeHead(404); res.end(); return; }
+		if (!full.startsWith(ROOT + path.sep) || !fs.existsSync(full)) { res.writeHead(404); res.end(); return; }
 		res.writeHead(200, { "Content-Type": TYPES[path.extname(full)] || "application/octet-stream" });
 		fs.createReadStream(full).pipe(res);
 	});
@@ -482,7 +482,7 @@ const SCENARIOS = {
 	},
 };
 const LONG = [];
-module.exports = { MUTE, session, serve, sleep, ROOT, BROWSER };
+module.exports = { MUTE, session, serve, sleep, ROOT: BUILD, BROWSER };
 for (const file of ["./web_flows.cjs", "./web_duels.cjs", "./web_humans.cjs"]) {
 	if (!fs.existsSync(path.join(__dirname, file))) continue;
 	const more = require(file);

@@ -172,9 +172,12 @@ func test_a_bot_side_says_how_to_take_it_over_by_key_or_by_touch() -> void:
 	assert_str(Office.bot_tag(&"cat", false, true, true)).is_equal("CAT: bot. press M or gamepad A to play")
 	# A booth has two buttons and no letters.
 	assert_str(Office.bot_tag(&"boss", false, false, false, false)).is_equal("BOSS: bot. press the left button to play")
-	assert_str(Office.bot_tag(&"cat", false, true, false, false)).is_equal("CAT: bot. press the right button to play")
+	assert_str(Office.bot_tag(&"cat", false, false, false, false)).is_equal("CAT: bot. press the right button to play")
 	assert_str(Office.bot_tag(&"boss", false, true, true, false)).is_equal("BOSS: bot. press the D-pad to play")
 	assert_str(Office.bot_tag(&"cat", false, true, true, false)).is_equal("CAT: bot. press gamepad A to play")
+	# With a gamepad each, "the left button" would be one of a dozen in the hand.
+	assert_str(Office.bot_tag(&"boss", false, true, false, false)).is_equal("BOSS: bot. take the left gamepad to play")
+	assert_str(Office.bot_tag(&"cat", false, true, false, false)).is_equal("CAT: bot. take the right gamepad to play")
 
 
 func test_holding_with_no_cups_left_says_out_of_coffee() -> void:

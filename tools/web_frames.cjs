@@ -53,7 +53,7 @@ async function main() {
 		const file = url === "/" ? "index.html" : url.slice(1);
 		if (file === "index.html") { res.writeHead(200, { "Content-Type": "text/html" }); res.end(html); return; }
 		const full = path.join(ROOT, file);
-		if (!full.startsWith(ROOT) || !fs.existsSync(full)) { res.writeHead(404); res.end(); return; }
+		if (!full.startsWith(ROOT + path.sep) || !fs.existsSync(full)) { res.writeHead(404); res.end(); return; }
 		res.writeHead(200, { "Content-Type": TYPES[path.extname(full)] || "application/octet-stream" });
 		fs.createReadStream(full).pipe(res);
 	});

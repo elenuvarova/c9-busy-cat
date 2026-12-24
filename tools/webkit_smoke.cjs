@@ -4,18 +4,12 @@
 // (or key press) on the cat's side joins. No window on screen.
 // Usage: NODE_PATH=<dir with playwright-core> node tools/webkit_smoke.cjs "$PWD/build/web" <out-dir>
 // Needs Playwright's WebKit (node <playwright-core>/cli.js install webkit).
-const http = require("http"), fs = require("fs"), path = require("path");
+const path = require("path");
 const { webkit, devices } = require("playwright-core");
-const { MUTE } = require("./web_play.cjs");
-const ROOT = process.argv[2], OUT = process.argv[3];
-const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "application/wasm", ".pck": "application/octet-stream", ".png": "image/png" };
-let html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/"args":\s*\[[^\]]*\]/, '"args":["--qa"]');
-const srv = http.createServer((q, r) => { const f = q.url.split("?")[0] === "/" ? "index.html" : q.url.split("?")[0].slice(1);
-  if (f === "index.html") { r.writeHead(200, { "Content-Type": "text/html" }); return r.end(html); }
-  const full = path.join(ROOT, f); if (!fs.existsSync(full)) { r.writeHead(404); return r.end(); }
-  r.writeHead(200, { "Content-Type": TYPES[path.extname(full)] || "application/octet-stream" }); fs.createReadStream(full).pipe(r); });
+const { MUTE, serve } = require("./web_play.cjs");
+const ROOT = path.resolve(process.argv[2]), OUT = process.argv[3];
 (async () => {
-  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const srv = await serve(ROOT);
   const b = await webkit.launch();
   for (const [label, dev] of [["desktop-safari", { viewport: { width: 1280, height: 720 } }], ["iphone15-landscape", devices["iPhone 15 landscape"]], ["ipad-landscape", devices["iPad (gen 7) landscape"]]]) {
     const ctx = await b.newContext(dev); const p = await ctx.newPage(); await p.addInitScript(MUTE); const errs = [];

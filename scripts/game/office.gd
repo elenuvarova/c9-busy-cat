@@ -549,8 +549,10 @@ static func bot_tag(side: StringName, on_touch: bool, pad := false, shared := fa
 	var who := "BOSS" if boss else "CAT"
 	if on_touch:
 		return "%s: bot. tap this side to play" % who
-	if not letters: # the booth: two buttons, or a gamepad
-		var it := ("the D-pad" if boss else "gamepad A") if pad and shared else ("the left button" if boss else "the right button")
+	if not letters: # the booth: two buttons, or gamepads
+		if pad and not shared:
+			return "%s: bot. take the %s gamepad to play" % [who, "left" if boss else "right"]
+		var it := ("the D-pad" if boss else "gamepad A") if pad else ("the left button" if boss else "the right button")
 		return "%s: bot. press %s to play" % [who, it]
 	var button := "Z" if boss else "M"
 	if pad and shared:

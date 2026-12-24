@@ -112,11 +112,11 @@ coolify_deploy() {
 		echo "Cannot reach the Coolify API from here; deploy by hand: Coolify -> busycat-web -> Redeploy" >&2
 		return 1
 	fi
-	code="$(curl -s -o /dev/null -w '%{http_code}' \
-		-X POST -H "Authorization: Bearer $(tr -d '[:space:]' < "$token_file")" \
-		-H "CF-Access-Client-Id: $(cat "$HOME/.cf_access_coolify_id")" \
-		-H "CF-Access-Client-Secret: $(cat "$HOME/.cf_access_coolify_secret")" \
-		"$COOLIFY/deploy?uuid=$APP_UUID")"
+	# The secrets go in on stdin: anything on curl's command line shows in the process list.
+	code="$(printf '%s\n' "Authorization: Bearer $(tr -d '[:space:]' < "$token_file")" \
+		"CF-Access-Client-Id: $(cat "$HOME/.cf_access_coolify_id")" \
+		"CF-Access-Client-Secret: $(cat "$HOME/.cf_access_coolify_secret")" \
+		| curl -s -o /dev/null -w '%{http_code}' -X POST -H @- "$COOLIFY/deploy?uuid=$APP_UUID")"
 	case "$code" in
 		200|201) echo "Asked Coolify to deploy" ;;
 		*) echo "Coolify API answered $code" >&2; return 1 ;;
