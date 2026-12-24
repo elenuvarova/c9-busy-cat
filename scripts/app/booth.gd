@@ -40,8 +40,8 @@ var screen_rect_source: Callable = func(screen: int) -> Rect2i:
 	return Rect2i(DisplayServer.screen_get_position(screen), DisplayServer.screen_get_size(screen))
 ## FUN of the day being played, or -1. Main sets it every frame.
 var live_score := -1
-## The name just signed, highlighted on the board.
-var mark_name := ""
+## The place on the cats' board just signed, highlighted there; 0 none.
+var mark_place := 0
 
 var mode := BoardMode.INLINE
 var window: Window
@@ -76,9 +76,9 @@ func _process(delta: float) -> void:
 		return
 	var today := cats.today_start() if cats != null else 0
 	# The window only redraws on change.
-	if _board.live_score != live_score or _board.mark_name != mark_name or _board.today_start != today:
+	if _board.live_score != live_score or _board.mark_place != mark_place or _board.today_start != today:
 		_board.live_score = live_score
-		_board.mark_name = mark_name
+		_board.mark_place = mark_place
 		_board.today_start = today
 		redraw()
 
@@ -167,7 +167,7 @@ func _open(screen: int, count: int) -> void:
 	_board.cats = cats.table if cats != null else null
 	_board.bosses = bosses.table if bosses != null else null
 	_board.live_score = live_score
-	_board.mark_name = mark_name
+	_board.mark_place = mark_place
 	_board.today_start = cats.today_start() if cats != null else 0
 	window.add_child(_board)
 	add_child(window)

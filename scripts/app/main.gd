@@ -86,6 +86,8 @@ var _cause := &""
 var _exit_left := 0.0
 var _exit_score := 0
 var _mark_name := ""
+## Its place on today's cat board, to light that row; 0 none.
+var _mark_place := 0
 ## Mouse and touch points held down, by id: [on the boss's (left) half, since when (msec)].
 var _points := {}
 ## A side pressed since the last frame, even if already let go: a quick tap on
@@ -213,6 +215,7 @@ func _peek(what: String) -> void:
 	flow.name_side = &"boss" if what == "name" else &"cat"
 	flow.screen = S.NAME if what == "name" else S.BOARD
 	_mark_name = "TOM"
+	_mark_place = 2
 	if what == "name":
 		flow.spin = NameSpin.new(_tuning)
 		flow.spin.tick(0.0, false)
@@ -527,7 +530,7 @@ func tick(dt: float, cat_held: bool, boss_held: bool) -> void:
 	elif screen == S.ATTRACT:
 		_tick_attract(dt)
 	board.live_score = run.score if screen == S.PLAY and run != null else -1
-	board.mark_name = _mark_name if screen == S.BOARD else ""
+	board.mark_place = _mark_place if screen == S.BOARD else 0
 	_overlay.queue_redraw()
 
 
@@ -562,6 +565,7 @@ func _on_screen(next: BoothFlow.Screen) -> void:
 	match next:
 		S.PLAY:
 			_mark_name = "" # the name signed after an earlier day
+			_mark_place = 0
 			_start()
 			# A button still down as the day starts only said "me!": no tap, no bluff, no cup.
 			if human_cat:
@@ -572,6 +576,7 @@ func _on_screen(next: BoothFlow.Screen) -> void:
 			_clear_run()
 		S.NAME:
 			_mark_name = ""
+			_mark_place = 0
 
 
 func _clear_run() -> void:
@@ -647,7 +652,8 @@ static func minutes_left(day: Run) -> int:
 func _on_name(side: StringName, name: String, value: int) -> void:
 	_mark_name = ScoreTable.clean_name(name)
 	sound.play(&"confirm")
-	(cats if side == &"cat" else bosses).submit(name, value)
+	var place := (cats if side == &"cat" else bosses).submit(name, value)
+	_mark_place = place if side == &"cat" else 0
 
 
 ## Who plays this day, for the log and the timesheet.
@@ -677,7 +683,7 @@ func _draw_overlay() -> void:
 		S.NAME:
 			_draw_name()
 		S.BOARD:
-			DayBoard.paint(_overlay, cats.table, bosses.table, cats.today_start(), _mark_name)
+			DayBoard.paint(_overlay, cats.table, bosses.table, cats.today_start(), _mark_place)
 
 
 ## The two sides, each above its own button: press yours to play it.

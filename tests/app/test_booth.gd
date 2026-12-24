@@ -87,11 +87,11 @@ func test_window_board_shows_the_live_score_only_while_playing() -> void:
 	var b := _booth()
 	b.refresh()
 	b.live_score = 12
-	b.mark_name = "ELE"
+	b.mark_place = 1
 	b._process(0.016)
 	var board := b.board_view()
 	assert_int(board.live_score).is_equal(12)
-	assert_str(board.mark_name).is_equal("ELE")
+	assert_int(board.mark_place).is_equal(1)
 	assert_object(board.cats).is_same(b.cats.table)
 	assert_object(board.bosses).is_same(b.bosses.table)
 	assert_str(BoardView.footer(12)).is_equal("now playing: 12 FUN")

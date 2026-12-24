@@ -915,3 +915,25 @@ func test_the_menu_shows_and_changes_press_is_hold_asked_by_the_address() -> voi
 	main.close_operator_menu()
 	assert_bool(main.boss_toggle.enabled).is_true()
 	assert_bool(BoothConfig.load_from(BOOTH).toggle_boss).is_true()
+
+
+## The lit rows of today's cat board, as it is painted after signing.
+func _lit() -> Array:
+	var rows := main.cats.table.top(BoothFlow.CAT_ROWS, main.cats.today_start())
+	var lit := []
+	for i in rows.size():
+		if DayBoard.row_color(i + 1, main.get("_mark_place")) == Style.ACCENT_TEXT:
+			lit.append(i)
+	return lit
+
+
+func test_only_the_row_just_signed_is_lit() -> void:
+	main.flow.name_confirmed.emit(&"cat", "MIA", 3000)
+	main.flow.name_confirmed.emit(&"cat", "MIA", 2000)
+	assert_array(_lit()).is_equal([1])
+
+
+func test_after_a_boss_signs_no_cat_row_is_lit() -> void:
+	main.flow.name_confirmed.emit(&"cat", "AAA", 3000)
+	main.flow.name_confirmed.emit(&"boss", "AAA", 300)
+	assert_array(_lit()).is_empty()

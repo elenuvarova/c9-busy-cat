@@ -8,8 +8,8 @@ var bosses: ScoreTable
 var today_start := 0
 ## The cat's FUN in the day being played, or -1.
 var live_score := -1
-## The name just signed, highlighted.
-var mark_name := ""
+## The place on the cats' board just signed, highlighted; 0 none.
+var mark_place := 0
 
 
 static func footer(score: int) -> String:
@@ -19,7 +19,7 @@ static func footer(score: int) -> String:
 func _draw() -> void:
 	if cats == null or bosses == null:
 		return
-	DayBoard.paint(self, cats, bosses, today_start, mark_name)
+	DayBoard.paint(self, cats, bosses, today_start, mark_place)
 	var line := footer(live_score)
 	if line != "":
 		var w := Style.text_width(line) + 14

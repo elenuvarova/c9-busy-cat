@@ -16,8 +16,13 @@ static func boss_line(row: Dictionary) -> String:
 	return "%s fired the cat at %02d:%02d" % [row["name"], 9 + at / 60, at % 60]
 
 
+## The row just signed is lit, by its place: two cats may share three letters.
+static func row_color(place: int, mark_place: int) -> Color:
+	return Style.ACCENT_TEXT if place == mark_place else Style.INK
+
+
 ## Returns what it wrote in place of the cats' rows when there are none, else "".
-static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, today_start: int, mark_name := "") -> String:
+static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, today_start: int, mark_place := 0) -> String:
 	if not SpriteBook.draw_prop(canvas, &"room", Vector2.ZERO, Color(0.45, 0.45, 0.5)):
 		canvas.draw_rect(Rect2(0, 0, 320, 180), Style.WALL)
 	else:
@@ -33,7 +38,7 @@ static func paint(canvas: CanvasItem, cats: ScoreTable, bosses: ScoreTable, toda
 		Style.text(canvas, Vector2(0, 60), empty_note, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	for i in rows.size():
 		var y := 46 + i * 15
-		var color := Style.ACCENT_TEXT if rows[i]["name"] == mark_name else Style.INK
+		var color := row_color(i + 1, mark_place)
 		Style.text(canvas, Vector2(90, y), "%d. %s" % [i + 1, rows[i]["name"]], color)
 		Style.text(canvas, Vector2(150, y), "%d FUN" % rows[i]["score"], color, HORIZONTAL_ALIGNMENT_RIGHT, 80)
 		canvas.draw_line(Vector2(86, y + 3), Vector2(234, y + 3), ResultTimesheet.RULE)
