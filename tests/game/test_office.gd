@@ -416,7 +416,9 @@ func test_the_operator_menu_names_every_key_it_needs() -> void:
 ## two fewer (browser).
 func test_the_unsaved_warning_fits_and_covers_nothing() -> void:
 	var font := Style.small()
-	assert_float(Style.text_width(OperatorMenuView.UNSAVED)).is_less(212.0)
+	for unsaved in [[true, false], [false, true], [true, true]]:
+		assert_float(Style.text_width(OperatorMenuView.unsaved_text(unsaved[0], unsaved[1]))).is_between(1.0, 212.0)
+	assert_str(OperatorMenuView.unsaved_text(false, false)).is_empty()
 	var y := OperatorMenuView.UNSAVED_Y
 	assert_float(y - font.get_ascent(Style.TEXT_SIZE) * 0.8).is_greater_equal(OperatorMenuView.TITLE_Y)
 	for rows in [OperatorMenu.Item.size(), OperatorMenu.Item.size() - 2]:

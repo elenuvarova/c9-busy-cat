@@ -409,6 +409,7 @@ func operator_input(dt: float, esc: bool, arrows: Vector2, select: bool) -> bool
 			cats.reset()
 			bosses.reset()
 			board.redraw()
+			_tell_unsaved()
 		&"close":
 			close_operator_menu()
 	if esc_pressed and _menu != null:
@@ -430,7 +431,7 @@ func open_operator_menu() -> void:
 	_menu_input = [_arrows, false, false]
 	_menu_view = OperatorMenuView.new()
 	_menu_view.menu = _menu
-	_menu_view.unsaved = _booth_unsaved
+	_tell_unsaved()
 	_menu_view.z_index = 20
 	add_child(_menu_view)
 	get_tree().paused = true
@@ -442,8 +443,13 @@ func _save_booth() -> void:
 	_booth_unsaved = booth.save(booth_path) != OK
 	if _booth_unsaved:
 		push_warning("booth settings not writable: %s" % booth_path)
+	_tell_unsaved()
+
+
+func _tell_unsaved() -> void:
 	if is_instance_valid(_menu_view):
-		_menu_view.unsaved = _booth_unsaved
+		_menu_view.settings_unsaved = _booth_unsaved
+		_menu_view.boards_unsaved = cats.unsaved or bosses.unsaved
 
 
 func close_operator_menu() -> void:

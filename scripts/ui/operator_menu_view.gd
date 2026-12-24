@@ -3,15 +3,15 @@ extends Node2D
 ## Draws the operator menu over whatever is on screen. Adapted from Quack.
 
 const HELP := "arrows: choose   enter: select   esc: close"
-const UNSAVED := "settings not saved"
 ## Baselines of the title and of the warning under it.
 const TITLE_Y := 26.0
 const UNSAVED_Y := 34.0
 
 var menu: OperatorMenu
 var build := OperatorMenu.read_build_label()
-## The settings could not be written.
-var unsaved := false
+## The settings, or the boards, could not be written.
+var settings_unsaved := false
+var boards_unsaved := false
 
 
 func _draw() -> void:
@@ -20,7 +20,7 @@ func _draw() -> void:
 	if not SpriteBook.draw_frame(self, &"note", box):
 		draw_rect(box, Style.PAPER)
 	Style.title(self, Vector2(0, TITLE_Y), "OPERATOR", 8, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
-	if unsaved:
+	if notice() != "":
 		Style.text(self, Vector2(0, UNSAVED_Y), notice(), Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	if menu == null:
 		return
@@ -44,7 +44,15 @@ func _draw() -> void:
 
 
 func notice() -> String:
-	return UNSAVED if unsaved else ""
+	return unsaved_text(settings_unsaved, boards_unsaved)
+
+
+static func unsaved_text(settings: bool, boards: bool) -> String:
+	if settings and boards:
+		return "settings and boards not saved"
+	if settings:
+		return "settings not saved"
+	return "boards not saved" if boards else ""
 
 
 ## Baseline of the first row: fewer rows sit lower, to stay in the middle.

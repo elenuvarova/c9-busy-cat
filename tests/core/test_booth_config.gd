@@ -91,3 +91,23 @@ func test_volume_and_music_survive_a_save() -> void:
 	assert_float(back.volume).is_equal_approx(0.3, 0.001)
 	assert_bool(back.music).is_false()
 	DirAccess.remove_absolute(path)
+
+
+## A power cut during a save: the old file is still whole, or (on Windows, which deletes it
+## before the new one moves in) the new one waits beside it.
+func test_a_save_cut_off_loses_no_setting() -> void:
+	var path := "user://test_booth_cut.cfg"
+	var c := BoothConfig.new()
+	c.volume = 0.3
+	assert_int(c.save(path)).is_equal(OK)
+	assert_bool(FileAccess.file_exists(path + ".tmp")).is_false()
+	var half := FileAccess.open(path + ".tmp", FileAccess.WRITE)
+	half.store_string("[booth]\n\ntoggle_bo")
+	half.close()
+	assert_float(BoothConfig.load_from(path).volume).is_equal_approx(0.3, 0.001)
+	c.volume = 0.5
+	assert_int(c.save(path)).is_equal(OK)
+	assert_float(BoothConfig.load_from(path).volume).is_equal_approx(0.5, 0.001)
+	DirAccess.rename_absolute(path, path + ".tmp")
+	assert_float(BoothConfig.load_from(path).volume).is_equal_approx(0.5, 0.001)
+	DirAccess.remove_absolute(path + ".tmp")

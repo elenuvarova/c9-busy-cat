@@ -7,6 +7,8 @@ signal changed
 var path := "user://scores.json"
 var copies: WebCopy = WebCopy.new()
 var table: ScoreTable = ScoreTable.new()
+## The last save did not reach the file: a restart would bring the older table back.
+var unsaved := false
 ## today_start() is read from the clock at most once a second; screens ask every frame.
 var _today := 0
 var _today_until_msec := 0
@@ -107,6 +109,7 @@ func today_start() -> int:
 func _save() -> void:
 	var saved := table.to_json()
 	copies.keep(path, saved) # first: it holds even if the file cannot be written
+	unsaved = true
 	var temp_path := path + ".tmp"
 	var file := FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:
@@ -127,6 +130,7 @@ func _save() -> void:
 	var error := _rename(temp_path, path)
 	if error != OK:
 		push_warning("score table replace failed, kept as %s" % temp_path)
+	unsaved = false # in .tmp it is safe too: that is read first
 
 
 func _remove_temp(temp_path: String) -> void:

@@ -729,6 +729,31 @@ func test_a_save_that_fails_as_the_menu_closes_is_said_next_time() -> void:
 	main.close_operator_menu()
 
 
+## A reset that did not reach the disk: the old names would be back after a restart.
+func test_the_menu_says_when_the_boards_cannot_be_saved() -> void:
+	main.cats.submit("MIA", 2000)
+	_esc(2.1)
+	assert_str(main._menu_view.notice()).is_empty()
+	main.cats.path = "user://test_main_no_such_folder/cats.json"
+	main.menu_select(OperatorMenu.Item.RESET)
+	main.operator_input(DT, false, Vector2.ZERO, true)
+	main.operator_input(DT, false, Vector2.ZERO, false)
+	main.operator_input(DT, false, Vector2.ZERO, true)
+	assert_str(main._menu_view.notice()).is_equal("boards not saved")
+	main.booth_path = NOWHERE
+	main.close_operator_menu()
+	main.open_operator_menu()
+	assert_str(main._menu_view.notice()).is_equal("settings and boards not saved")
+	# Gone once a name is saved again.
+	main.booth_path = BOOTH
+	main.close_operator_menu()
+	main.cats.path = CATS
+	main.cats.submit("MIA", 2000)
+	main.open_operator_menu()
+	assert_str(main._menu_view.notice()).is_empty()
+	main.close_operator_menu()
+
+
 func test_press_is_hold_also_waits_through_the_pause_after_a_look() -> void:
 	main.booth.toggle_boss = true
 	main.call("_apply_booth")

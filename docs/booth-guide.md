@@ -26,7 +26,7 @@ The attract screen repeats: the title for 7 seconds, a demo day for 8 (the cat p
 
 ## Operator menu
 
-Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and right change, Enter or Space selects, Esc closes. Changes are saved at once to `booth.cfg` and survive restarts; if the file cannot be written, the menu says "settings not saved" under its title until a save works. A menu left alone closes by itself after a minute. The line above the key help names the build.
+Hold **Esc** for **2 seconds**. The game pauses. Up and down choose, left and right change, Enter or Space selects, Esc closes. Changes are saved at once to `booth.cfg` and survive restarts; if the file cannot be written, the menu says "settings not saved" under its title until a save works ("boards not saved" for a name or a reset that did not reach the disk). A menu left alone closes by itself after a minute. The line above the key help names the build.
 
 | Setting | What it does |
 |---|---|

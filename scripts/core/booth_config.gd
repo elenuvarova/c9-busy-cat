@@ -51,6 +51,7 @@ func step_screen(direction: int, screen_count: int) -> void:
 
 
 ## `copies` is the browser's second copy (see WebCopy); tests pass their own.
+## Written beside the file and moved over it, so a save that is cut off leaves the old one whole.
 func save(path := PATH, copies: WebCopy = null) -> Error:
 	var f := ConfigFile.new()
 	f.set_value("booth", "toggle_boss", toggle_boss)
@@ -61,7 +62,10 @@ func save(path := PATH, copies: WebCopy = null) -> Error:
 	f.set_value("booth", "screen", screen)
 	f.set_value("booth", "fullscreen", fullscreen)
 	(copies if copies != null else WebCopy.new()).keep(path, f.encode_to_text())
-	return f.save(path)
+	var error := f.save(path + ".tmp")
+	if error != OK:
+		return error
+	return DirAccess.rename_absolute(ProjectSettings.globalize_path(path + ".tmp"), ProjectSettings.globalize_path(path))
 
 
 ## Reads the file; any value that is missing or of the wrong kind keeps its
@@ -72,7 +76,8 @@ static func load_from(path := PATH, copies: WebCopy = null) -> BoothConfig:
 	var kept := (copies if copies != null else WebCopy.new()).newer(path)
 	if not (kept.begins_with("[booth]") and f.parse(kept) == OK):
 		f = ConfigFile.new()
-		if f.load(path) != OK:
+		# Windows deletes the old file before the new one moves in: cut off there, it is in .tmp.
+		if f.load(path) != OK and f.load(path + ".tmp") != OK:
 			return c
 	c.toggle_boss = _flag(f.get_value("booth", "toggle_boss", c.toggle_boss), c.toggle_boss)
 	var day := _num(f.get_value("booth", "day_length", c.day_length), c.day_length)
