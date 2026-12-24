@@ -107,6 +107,26 @@ const SCENARIOS = {
 		await s.shot("small-phone");
 		await s.close();
 	},
+
+	// Chrome without a graphics card gives no WebGL at all: the page says what to do about it.
+	async no_webgl(open) {
+		const s = await open({ unready: true, init: [[() => {
+			const real = HTMLCanvasElement.prototype.getContext;
+			HTMLCanvasElement.prototype.getContext = function (kind, ...a) { return String(kind).includes("webgl") ? null : real.call(this, kind, ...a); };
+		}]] });
+		await s.page.waitForSelector("#boot.failed", { timeout: 60000 });
+		const says = await s.page.evaluate(() => document.getElementById("sub").textContent);
+		s.check(/WebGL2/.test(says) && /acceleration/i.test(says) && /settings/i.test(says), "the advice names the browser's acceleration setting", says);
+		s.check(/graphics card.*Firefox/.test(says), "and another way in for a computer with no graphics card", says);
+		await s.shot("no-webgl");
+		for (const size of [[1280, 720], [844, 390], [568, 320]]) {
+			await s.page.setViewportSize({ width: size[0], height: size[1] });
+			const cut = await s.page.evaluate(() => { const r = document.getElementById("sub").getBoundingClientRect(); return r.bottom > innerHeight || r.top < 0; });
+			s.check(!cut, `the advice fits ${size.join("x")}`, cut);
+		}
+		s.errors.length = 0; // the page logs why it could not start
+		await s.close();
+	},
 };
 
 module.exports = { SCENARIOS };

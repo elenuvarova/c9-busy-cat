@@ -41,6 +41,8 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--ink); overfl
 #rotate { display: none; position: fixed; left: 0; right: 0; bottom: 8vh; text-align: center; font: 600 18px / 1.3 "Libre Franklin", sans-serif; color: var(--paper); pointer-events: none; z-index: 11; }
 @media (orientation: portrait) and (pointer: coarse) { #rotate { display: block; } }
 #boot.failed #sub { font-weight: 700; }
+/* A start that failed has nothing to load: the advice gets the room. */
+#boot.failed #cat, #boot.failed #card { display: none; }
 /* The browser dropped its graphics: the picture under this is dead, so nothing of it shows through. */
 #lost { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: var(--wall); color: var(--ink); z-index: 20; }
 #lost[hidden], #lost [hidden] { display: none; }
@@ -366,7 +368,11 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	const engine = new Engine(GODOT_CONFIG);
 	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
 	if (missing.length !== 0) {
-		fail(new Error("this browser lacks " + missing.join(", ")), "Try Chrome, Edge, Firefox or Safari on a\u00a0computer.");
+		// Chrome gives no WebGL at all on a computer without a graphics card, or with acceleration off.
+		const advice = missing.join().includes("WebGL")
+			? "Switch on graphics (hardware) acceleration in your browser's settings (Chrome: Settings\u00a0› System), restart the browser and reload. No graphics card? Try\u00a0Firefox."
+			: "Try Chrome, Edge, Firefox or Safari on a\u00a0computer.";
+		fail(new Error("this browser lacks " + missing.join(", ")), advice);
 		return;
 	}
 	// The engine loses some download errors: startGame() never settles when index.wasm does not
