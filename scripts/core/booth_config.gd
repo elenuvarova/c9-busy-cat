@@ -50,7 +50,8 @@ func step_screen(direction: int, screen_count: int) -> void:
 	screen = clampi(screen + signi(direction), 0, maxi(screen_count - 1, 0))
 
 
-func save(path := PATH) -> Error:
+## `copies` is the browser's second copy (see WebCopy); tests pass their own.
+func save(path := PATH, copies: WebCopy = null) -> Error:
 	var f := ConfigFile.new()
 	f.set_value("booth", "toggle_boss", toggle_boss)
 	f.set_value("booth", "day_length", day_length)
@@ -59,16 +60,20 @@ func save(path := PATH) -> Error:
 	f.set_value("booth", "shake", shake)
 	f.set_value("booth", "screen", screen)
 	f.set_value("booth", "fullscreen", fullscreen)
+	(copies if copies != null else WebCopy.new()).keep(path, f.encode_to_text())
 	return f.save(path)
 
 
 ## Reads the file; any value that is missing or of the wrong kind keeps its
 ## default, and out-of-range values are pulled back into range.
-static func load_from(path := PATH) -> BoothConfig:
+static func load_from(path := PATH, copies: WebCopy = null) -> BoothConfig:
 	var c := BoothConfig.new()
 	var f := ConfigFile.new()
-	if f.load(path) != OK:
-		return c
+	var kept := (copies if copies != null else WebCopy.new()).newer(path)
+	if not (kept.begins_with("[booth]") and f.parse(kept) == OK):
+		f = ConfigFile.new()
+		if f.load(path) != OK:
+			return c
 	c.toggle_boss = _flag(f.get_value("booth", "toggle_boss", c.toggle_boss), c.toggle_boss)
 	var day := _num(f.get_value("booth", "day_length", c.day_length), c.day_length)
 	c.day_length = day if DAY_LENGTHS.has(day) else DEFAULT_DAY

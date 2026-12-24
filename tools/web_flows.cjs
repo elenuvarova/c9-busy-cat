@@ -138,6 +138,23 @@ const PADS = () => {
 	};
 };
 
+// ---------------------------------------------------------------- closed before the browser wrote it
+// The game's page, not the one files are put from: nothing the game saves reaches IndexedDB, as on a
+// computer too slow to write it before the page is closed.
+const UNWRITTEN = () => { if (location.pathname === "/") for (const m of ["put", "delete"]) IDBObjectStore.prototype[m] = function () { return this.count(); }; };
+// Site data turned off, and a full localStorage.
+const NO_STORAGE = () => { Object.defineProperty(window, "localStorage", { configurable: true, get: () => { throw new DOMException("blocked", "SecurityError"); } }); };
+const FULL_STORAGE = () => { Storage.prototype.setItem = () => { throw new DOMException("full", "QuotaExceededError"); }; };
+const named = async (s) => { await toName(s); return saveName(s); };
+async function reloaded(s) { await s.reload(); return s.state(); }
+async function resetBoards(s) {
+	await openMenu(s);
+	for (let i = 0; i < 5; i++) { await s.press("ArrowDown", 60); await sleep(80); }
+	for (let i = 0; i < 2; i++) { await s.press("Enter", 60); await sleep(80); }
+	const st = await s.state(); await s.press("Escape", 60); await sleep(250);
+	return st;
+}
+
 async function failures(open, labels) {
 	const noWebgl = () => { const real = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (kind, ...a) { return kind === "webgl2" ? null : real.call(this, kind, ...a); }; };
 	// The connection drops after the first megabyte.
@@ -203,6 +220,47 @@ const SCENARIOS = {
 		if (s.browser === "chromium") s.check(new Set(seen).size > 8, "progress moves in small steps", new Set(seen).size);
 		await s.ready();
 		s.check((await s.state()).screen === "attract", `the title comes after ${((Date.now() - t0) / 1000).toFixed(0)} s`);
+		await s.close();
+	},
+
+	// ---------------------------------------------------------------- closed at once
+	// A name, a setting and a reset are there on the next load, though IndexedDB never got them.
+	async closed_at_once(open) {
+		const s = await open({ init: [[AUTO], [UNWRITTEN]], files: { ...SHORT, "cats.json": boardFile([["ELE", 50]]), "bosses.json": boardFile([["REX", 380]]) } });
+		let st = await named(s); s.check(st.cats === 2, "a name is signed", st.cats);
+		st = await reloaded(s); s.check(st.cats === 2 && st.bosses === 1, "closed at once, the name is still on the board", [st.cats, st.bosses]);
+		const stored = JSON.parse((await s.files())[SAVED + "cats.json"]).entries.map((e) => e.name);
+		s.check(stored.join() === "ELE", "though IndexedDB never got it", stored);
+		await openMenu(s); await s.press("ArrowDown", 60); await sleep(80); await s.press("ArrowRight", 60); await sleep(80);
+		await s.press("Escape", 60); await sleep(250);
+		st = await reloaded(s); s.check(st.day_length === 60, "a setting too", st.day_length);
+		st = await resetBoards(s); s.check(st.cats === 0 && st.bosses === 0, "the operator clears the boards", [st.cats, st.bosses]);
+		st = await reloaded(s); s.check(st.cats === 0 && st.bosses === 0, "and closed at once they stay empty", [st.cats, st.bosses]);
+		await s.close();
+	},
+
+	// The second copy in localStorage is not to be had, is damaged, or is older than the file: the
+	// booth goes by the file, as it always did, with nothing on the page or in the console.
+	async copy_trouble(open) {
+		for (const [label, fault] of [["no localStorage", NO_STORAGE], ["a full localStorage", FULL_STORAGE]]) {
+			const s = await open({ init: [[AUTO], [fault]], files: SHORT });
+			await named(s); await s.stored("cats.json", /"name"/);
+			const st = await reloaded(s); s.check(st.cats === 1, `${label}: the name is saved in the file`, st.cats);
+			await s.close();
+		}
+		const s = await open({ ...auto, files: SHORT });
+		await named(s); await s.stored("cats.json", /"name"/);
+		const damaged = await s.page.evaluate(() => {
+			const keys = Object.keys(localStorage).filter((k) => k.startsWith("busycat:"));
+			for (const k of keys) localStorage.setItem(k, '{"at":9999999999,"text":"\\"ü\\\\ ');
+			return keys;
+		});
+		s.check(damaged.some((k) => k.endsWith("cats.json")), "there is a second copy of the board", damaged);
+		let st = await reloaded(s); s.check(st.cats === 1, "a damaged copy: the file is read", st.cats);
+		await named(s); await s.stored("cats.json", /"name"[^]*"name"/);
+		await sleep(1500); // a file's time is in whole seconds
+		await s.put({ "cats.json": boardFile([["ONE", 3], ["TWO", 2], ["SIX", 1]]) });
+		st = await reloaded(s); s.check(st.cats === 3, "a file written after the copy wins over it", st.cats);
 		await s.close();
 	},
 

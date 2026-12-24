@@ -5,17 +5,23 @@ extends RefCounted
 signal changed
 
 var path := "user://scores.json"
+var copies: WebCopy = WebCopy.new()
 var table: ScoreTable = ScoreTable.new()
 ## today_start() is read from the clock at most once a second; screens ask every frame.
 var _today := 0
 var _today_until_msec := 0
 
 
-## Reads the table. A save that never reached the file (cut off, or another
+## Reads the table. On the web the copy in localStorage comes first, unless a file is newer (see
+## WebCopy). Then, as everywhere: a save that never reached the file (cut off, or another
 ## program held it) left a whole .tmp, which is newer than the file. A file that
 ## is missing, empty, damaged or locked falls back to the save before it (.bak).
 func load_table() -> void:
 	table = ScoreTable.new()
+	var copy := copies.newer(path, [path + ".tmp"])
+	if ScoreTable.is_table(copy):
+		table = ScoreTable.from_json(copy)
+		return
 	var newer := _read(path + ".tmp")
 	if ScoreTable.is_table(newer):
 		push_warning("scores taken from %s.tmp" % path)
@@ -85,12 +91,14 @@ func today_start() -> int:
 
 
 func _save() -> void:
+	var saved := table.to_json()
+	copies.keep(path, saved) # first: it holds even if the file cannot be written
 	var temp_path := path + ".tmp"
 	var file := FileAccess.open(temp_path, FileAccess.WRITE)
 	if file == null:
 		push_warning("score table not writable: %s" % path)
 		return
-	file.store_string(table.to_json())
+	file.store_string(saved)
 	file.flush()
 	var write_error := file.get_error()
 	file.close()
