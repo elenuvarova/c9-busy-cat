@@ -498,7 +498,7 @@ const SCENARIOS = {
 };
 const LONG = [];
 module.exports = { MUTE, session, serve, sleep, ROOT: BUILD, BROWSER };
-for (const file of ["./web_flows.cjs", "./web_duels.cjs", "./web_humans.cjs"]) {
+for (const file of ["./web_flows.cjs", "./web_duels.cjs", "./web_humans.cjs", "./web_slow.cjs"]) {
 	if (!fs.existsSync(path.join(__dirname, file))) continue;
 	const more = require(file);
 	Object.assign(SCENARIOS, more.SCENARIOS);

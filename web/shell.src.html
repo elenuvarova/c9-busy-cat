@@ -130,15 +130,65 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 		return { k: k, w: fw, h: fh, x: Math.round((innerWidth - fw) / 2), y: Math.round((innerHeight - fh) / 2) };
 	}
 	function fitCanvas() {
-		const f = fieldRect();
+		const f = smaller(fieldRect(), steps);
 		if (canvas.width !== 320 * f.k) canvas.width = 320 * f.k;
 		if (canvas.height !== 180 * f.k) canvas.height = 180 * f.k;
 		canvas.style.width = f.w + "px"; canvas.style.height = f.h + "px";
 		canvas.style.left = f.x + "px"; canvas.style.top = f.y + "px";
 		scale();
 	}
+	// ---------- a computer without a graphics card ----------
+	// Its time goes into pixels: when most frames have been slow for a few seconds, the canvas gets
+	// about half the pixels each way and CSS scales it up. A step is never taken back before a reload,
+	// so it cannot flicker. The canvas keeps 640×360 or more, for the small text. On a desktop it is
+	// scaled by whole screen pixels, so where k does not divide the field gets a little smaller, but
+	// never under three quarters of its width.
+	const SLOW_MS = 55;     // a frame: under 18 a second (power saving draws 30)
+	const JUDGE_MS = 4000;  // of frames, judged by their median: one hitch decides nothing
+	const SETTLE_MS = 3000; // after the start, a resize, another tab: not judged
+	const GAP_MS = 2000;    // a longer frame is a sleep or a hitch, not a speed
+	let steps = 0, times = [], total = 0, last = null, settle = SETTLE_MS;
+	// The field `f` drawn `n` steps smaller, or as near as its size allows.
+	function smaller(f, n) {
+		const dpr = window.devicePixelRatio || 1;
+		let k = f.k, out = f;
+		for (let i = 0; i < n; i++) {
+			let d = Math.ceil(k / 2);
+			while (d >= 2 && !COARSE && d * Math.floor(f.k / d) < f.k * 0.75) d--;
+			if (d < 2 || d >= k) break;
+			k = d;
+			const w = COARSE ? f.w : 320 * d * Math.floor(f.k / d) / dpr, h = w * 9 / 16;
+			out = { k: d, w: w, h: h, x: Math.round((innerWidth - w) / 2), y: Math.round((innerHeight - h) / 2) };
+		}
+		return out;
+	}
+	function judgeAfresh() { times = []; total = 0; last = null; settle = SETTLE_MS; }
+	function watch(now) {
+		const dt = last === null ? 0 : now - last;
+		last = now;
+		if (document.hidden || !$("boot").classList.contains("gone")) judgeAfresh();
+		else if (dt > GAP_MS) { times = []; total = 0; }
+		else if (settle > 0) settle -= dt;
+		else {
+			times.push(dt);
+			total += dt;
+			if (total >= JUDGE_MS) {
+				times.sort((a, b) => a - b);
+				const slow = times.length >= 8 && times[times.length >> 1] > SLOW_MS;
+				times = []; total = 0;
+				if (slow && smaller(fieldRect(), steps + 1).k < smaller(fieldRect(), steps).k) {
+					steps++;
+					fitCanvas();
+					judgeAfresh();
+				}
+			}
+		}
+		requestAnimationFrame(watch);
+	}
 	fitCanvas();
-	addEventListener("resize", fitCanvas);
+	addEventListener("resize", () => { judgeAfresh(); fitCanvas(); });
+	document.addEventListener("visibilitychange", judgeAfresh);
+	requestAnimationFrame(watch);
 
 	// ---------- the whole screen is the button ----------
 	// Presses on the canvas reach the game as mouse or touch. Presses in the margin around it
