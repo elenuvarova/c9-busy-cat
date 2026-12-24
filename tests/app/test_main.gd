@@ -467,6 +467,26 @@ func test_a_slow_frame_does_not_lift_a_held_button_for_a_second_source() -> void
 		_touch(1, 30.0, false)
 
 
+## A gamepad that comes in rebuilds the buttons and presses the held keys again: not a new press.
+func test_a_gamepad_coming_in_on_a_slow_frame_does_not_lift_a_held_key() -> void:
+	main.set_process(false)
+	main.tick(DT, false, true)
+	_ticks(3.1, false)
+	_until_the_boss_can_turn()
+	_key(KEY_Z, true)
+	for i in 60:
+		await get_tree().process_frame
+		main._process(0.1)
+		if main.run.boss.phase == BossMove.Phase.TURN:
+			break
+	await get_tree().process_frame
+	main._on_pads_changed(0, true)
+	main._process(0.1)
+	assert_int(main.run.boss.phase).is_equal(BossMove.Phase.TURN)
+	assert_int(main.run.boss.called_off).is_equal(0)
+	_key(KEY_Z, false)
+
+
 func _until_the_boss_can_turn() -> void:
 	for i in 600:
 		if main.run.boss.ready():

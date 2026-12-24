@@ -98,6 +98,8 @@ var _points := {}
 var _tapped := {true: false, false: false}
 ## The same, with no other finger on that side as it was pressed.
 var _pressed_anew := {true: false, false: false}
+## The pads changed since the last frame: held keys were pressed again, by us.
+var _rebound := false
 var _seed := 0
 ## Bot levels; --cat=novice|calm|expert and --boss=weak|average|strong set them
 ## (handy for checking a moment, such as the ×5 party, in the demo).
@@ -250,10 +252,11 @@ func _process(delta: float) -> void:
 	var cat_held := _point_held(false) or cat_keys
 	var boss_held := _point_held(true) or boss_keys
 	if not operator_input(delta, Input.is_physical_key_pressed(KEY_ESCAPE), arrows, select):
-		if delta > SLOW_FRAME:
+		if delta > SLOW_FRAME and not _rebound:
 			_show_let_go(cat_held, boss_held, cat_keys, boss_keys)
 		tick(delta, cat_held, boss_held)
 	_forget_taps()
+	_rebound = false
 	if _qa:
 		var state := qa_state()
 		state.cat_held = cat_held
@@ -404,6 +407,7 @@ func _draw_quit_note() -> void:
 ## A method, not a lambda: Input outlives this scene, a lambda would stay connected.
 func _on_pads_changed(_pad: int, _connected: bool) -> void:
 	Controls.ensure()
+	_rebound = true
 
 
 ## Whether a finger or the mouse holds this half, or tapped it since the last frame.
