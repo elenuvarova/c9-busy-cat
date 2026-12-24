@@ -1,8 +1,10 @@
 # Duel playtest — 13 December 2026
 
+> Written for 13 December; the test has not been run yet. The game has its booth shell, art and sound since then, so the sheet still holds, with a finished game in front of the players.
+
 ## Purpose
 
-Check whether the duel is clear, funny and makes people ask for a rematch before Stage 2 begins. This is a listening session, not a usability exam: do not explain the rules or correct a player while they play.
+Check whether the duel is clear, funny and makes people ask for a rematch. This is a listening session, not a usability exam: do not explain the rules or correct a player while they play.
 
 ## Build and controls
 

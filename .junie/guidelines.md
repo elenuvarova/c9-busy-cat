@@ -1,6 +1,6 @@
 # Busy Cat: rules for coding agents
 
-Read `docs/plan.md` first (tasks and where the work stands), then `docs/design.md` (the game rules).
+Read `docs/design.md` first (the game rules), then the newest `docs/qa-*.md` (where the work stands). `docs/plan.md` is the plan of 9 December, kept as it was approved.
 
 ## Project
 
