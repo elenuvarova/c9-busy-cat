@@ -80,7 +80,7 @@ git push origin solo-loop
 
 ## 5. Make the repository public (Maintainer, or an agent with a yes)
 
-- Before: step 4, and the e-mail decision of step 0.
+- Before: step 4, and the e-mail decision of step 0. Delete the agents' working branches, which would become public too: `git ls-remote origin 'refs/heads/claude/*'` lists them, `git push origin --delete <name>` removes one.
 - Do: GitHub → Settings → General → Danger Zone → Change visibility → Public. Or `gh repo edit elenuvarova/c9-busy-cat --visibility public --accept-visibility-change-consequences`.
 - Then the About panel. The description there still describes the first, dropped version and must be replaced:
 

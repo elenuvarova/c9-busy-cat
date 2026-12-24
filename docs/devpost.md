@@ -136,7 +136,7 @@ Link to paste: `https://github.com/elenuvarova/c9-busy-cat/blob/main/AI_SHOWCASE
 
 ## Gallery
 
-Upload in this order. All are real frames of the web build, 1920×1080: one session played by a script on 24 Dec, with made-up names on the board.
+Upload in this order. All are real frames of the web build, 1920×1080: one session played by a script, with made-up names on the board.
 
 | File | Caption |
 |---|---|

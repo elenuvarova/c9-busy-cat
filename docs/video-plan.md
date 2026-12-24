@@ -4,7 +4,7 @@ Under 3 minutes, readable with the sound off: every instruction is a caption in 
 
 ## Cut v1 (24 Dec 2026)
 
-1:44, 1920×1080, 30 fps, H.264 and AAC, -16 LUFS. Built from commit 4c4efc9. The game sits at exactly 5× in a frame, with the caption below it, so no caption covers the game.
+1:44, 1920×1080, 30 fps, H.264 and AAC, -16 LUFS. Filmed again on 25 Dec from commit a98446f, with the words the game shows now; the first render, from 4c4efc9, is kept as `renders/busycat-v1-4c4efc9.mp4`. The game sits at exactly 5× in a frame, with the caption below it, so no caption covers the game.
 
 | Time | Shot | Caption |
 |---|---|---|
