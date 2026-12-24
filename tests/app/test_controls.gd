@@ -210,7 +210,7 @@ func test_a_pad_that_comes_or_goes_does_not_let_go_of_the_keys() -> void:
 	_send(_key(KEY_Z, true))
 	_send(_marked(KEY_SEMICOLON, KEY_M, true)) # M on a French keyboard
 	for pads in [[0], [0, 1], []]:
-		Controls.ensure(pads)
+		Controls.ensure(pads, 1000)
 		await _two_frames()
 		assert_bool(Controls.held(&"boss", 1000)).is_true()
 		assert_bool(Controls.held(&"cat", 1000)).is_true()
@@ -225,10 +225,65 @@ func test_a_pad_pulled_out_while_a_key_is_held_leaves_only_the_key() -> void:
 	Controls.ensure([0, 1])
 	_send(_key(KEY_Z, true))
 	_send(_pad(0, JOY_BUTTON_A, true))
-	Controls.ensure([1])
+	Controls.ensure([1], 1000)
 	await _two_frames()
 	assert_bool(Controls.held(&"boss", 1000)).is_true()
 	_send(_key(KEY_Z, false))
 	await _two_frames()
 	assert_bool(Controls.held(&"boss", 1100)).is_false()
 	_send(_pad(0, JOY_BUTTON_A, false))
+
+
+func test_a_pad_that_comes_or_goes_does_not_let_go_of_another_pads_button() -> void:
+	Controls.ensure([0])
+	_send(_pad(0, JOY_BUTTON_LEFT_SHOULDER, true))
+	for pads in [[0, 1], [0]]:
+		Controls.ensure(pads, 1000)
+		await _two_frames()
+		assert_bool(Controls.held(&"boss", 1000)).is_true()
+		assert_bool(Controls.held(&"cat", 1000)).is_false()
+	_send(_pad(0, JOY_BUTTON_LEFT_SHOULDER, false))
+	await _two_frames()
+	assert_bool(Controls.held(&"boss", 1100)).is_false()
+
+
+func test_a_pad_that_comes_does_not_let_go_of_another_pads_trigger() -> void:
+	Controls.ensure([0])
+	_send(_pull(0, JOY_AXIS_TRIGGER_LEFT, 1.0))
+	Controls.ensure([0, 1], 1000)
+	await _two_frames()
+	assert_bool(Controls.held(&"boss", 1000)).is_true()
+	_send(_pull(0, JOY_AXIS_TRIGGER_LEFT, 0.0))
+	await _two_frames()
+	assert_bool(Controls.held(&"boss", 1100)).is_false()
+
+
+## The shared pad goes to the boss when a second one comes: the cat's finger on it is no boss.
+func test_the_cats_finger_on_a_shared_pad_does_not_become_the_bosss() -> void:
+	Controls.ensure([0])
+	_send(_pad(0, JOY_BUTTON_A, true))
+	Controls.ensure([0, 1], 1000)
+	await _two_frames()
+	assert_bool(Input.is_action_pressed(&"boss")).is_false()
+	_send(_pad(0, JOY_BUTTON_A, false))
+
+
+func test_a_pad_that_comes_does_not_press_a_key_something_lies_on() -> void:
+	Controls.ensure([])
+	_send(_key(KEY_Z, true))
+	await _two_frames()
+	Controls.held(&"boss", 1000)
+	var now := 1000 + Controls.STUCK_MSEC
+	assert_bool(Controls.held(&"boss", now)).is_false()
+	Controls.ensure([0], now)
+	assert_bool(Controls.held(&"boss", now)).is_false()
+	_send(_key(KEY_Z, false))
+	Controls.held(&"boss", now)
+
+
+func _pull(device: int, axis: JoyAxis, value: float) -> InputEventJoypadMotion:
+	var e := InputEventJoypadMotion.new()
+	e.device = device
+	e.axis = axis
+	e.axis_value = value
+	return e

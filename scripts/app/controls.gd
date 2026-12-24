@@ -45,7 +45,10 @@ static var _down_since := {}
 
 ## Binds the keys and the pads connected now. Safe to call again, as Main does
 ## whenever a pad comes or goes: rebuilds both actions from scratch.
-static func ensure(pads: Array = Input.get_connected_joypads()) -> void:
+static func ensure(pads: Array = Input.get_connected_joypads(), now := Time.get_ticks_msec()) -> void:
+	var pad_held := {}
+	for side in SIDES:
+		pad_held[side] = _pad_presses(side, pads, now)
 	_pads.assign(pads)
 	for pad in _pads:
 		if not _pad_side.has(pad):
@@ -77,13 +80,59 @@ static func ensure(pads: Array = Input.get_connected_joypads()) -> void:
 				m.axis_value = 1.0
 				m.device = pad
 				InputMap.action_add_event(side, m)
-		_press_held_keys(side)
+		_press_held_keys(side, now)
+		for e: InputEvent in pad_held[side]:
+			if InputMap.event_is_action(e, side): # a shared pad may have changed hands
+				Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+
+## What one side holds on the pads that stay, as events that press it again.
+static func _pad_presses(side: StringName, staying: Array, now: int) -> Array[InputEvent]:
+	var out: Array[InputEvent] = []
+	for pad in _pads:
+		if pad not in staying:
+			continue
+		for button: JoyButton in _pad_buttons(side, pad):
+			if Input.is_joy_button_pressed(pad, button) and not _is_stuck(_button_name(side, pad, button), now):
+				var b := InputEventJoypadButton.new()
+				b.device = pad
+				b.button_index = button
+				b.pressed = true
+				out.append(b)
+		for axis: JoyAxis in _pad_triggers(side, pad):
+			if Input.get_joy_axis(pad, axis) >= TRIGGER_AT and not _is_stuck(_axis_name(side, pad, axis), now):
+				var m := InputEventJoypadMotion.new()
+				m.device = pad
+				m.axis = axis
+				m.axis_value = Input.get_joy_axis(pad, axis)
+				out.append(m)
+	return out
+
+
+static func _key_name(side: StringName, key: Key) -> String:
+	return "%s key %d" % [side, key]
+
+
+static func _button_name(side: StringName, pad: int, button: JoyButton) -> String:
+	return "%s pad %d button %d" % [side, pad, button]
+
+
+static func _axis_name(side: StringName, pad: int, axis: JoyAxis) -> String:
+	return "%s pad %d axis %d" % [side, pad, axis]
+
+
+static func _is_stuck(source: String, now: int) -> bool:
+	return _down_since.has(source) and now - int(_down_since[source]) >= STUCK_MSEC
 
 
 ## Rebuilding an action lets go of it, but a finger may still be on a key: that key is pressed
-## again the way the keyboard does it, so its own key-up lets go.
-static func _press_held_keys(side: StringName) -> void:
+## again the way the keyboard does it, so its own key-up lets go. Not a key something lies on:
+## that would be a new press.
+static func _press_held_keys(side: StringName, now: int) -> void:
 	for key: Key in KEYS[side]:
+		if _is_stuck(_key_name(side, key), now):
+			continue
 		var e := InputEventKey.new()
 		e.pressed = true
 		if Input.is_physical_key_pressed(key):
@@ -93,7 +142,6 @@ static func _press_held_keys(side: StringName) -> void:
 		else:
 			continue
 		Input.parse_input_event(e)
-	Input.flush_buffered_events()
 
 
 ## Forgets which pad had which side (tests).
@@ -138,14 +186,14 @@ static func _is_fresh(side: StringName, now: int) -> bool:
 	var down: Array[String] = []
 	for key: Key in KEYS[side]:
 		if Input.is_physical_key_pressed(key) or (key in LETTERS and Input.is_key_pressed(key)):
-			down.append("%s key %d" % [side, key])
+			down.append(_key_name(side, key))
 	for pad in _pads:
 		for button: JoyButton in _pad_buttons(side, pad):
 			if Input.is_joy_button_pressed(pad, button):
-				down.append("%s pad %d button %d" % [side, pad, button])
+				down.append(_button_name(side, pad, button))
 		for axis: JoyAxis in _pad_triggers(side, pad):
 			if Input.get_joy_axis(pad, axis) >= TRIGGER_AT:
-				down.append("%s pad %d axis %d" % [side, pad, axis])
+				down.append(_axis_name(side, pad, axis))
 	for source: String in _down_since.keys():
 		if source.begins_with(side + " ") and source not in down:
 			_down_since.erase(source)
@@ -153,7 +201,7 @@ static func _is_fresh(side: StringName, now: int) -> bool:
 	for source in down:
 		if not _down_since.has(source):
 			_down_since[source] = now
-		fresh = fresh or now - int(_down_since[source]) < STUCK_MSEC
+		fresh = fresh or not _is_stuck(source, now)
 	return fresh
 
 
