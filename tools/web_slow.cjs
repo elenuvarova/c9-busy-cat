@@ -121,6 +121,7 @@ const SCENARIOS = {
 		await s.shot("no-webgl");
 		for (const size of [[1280, 720], [844, 390], [568, 320]]) {
 			await s.page.setViewportSize({ width: size[0], height: size[1] });
+			await sleep(300); // the page sizes its words once it hears of the new window
 			const cut = await s.page.evaluate(() => { const r = document.getElementById("sub").getBoundingClientRect(); return r.bottom > innerHeight || r.top < 0; });
 			s.check(!cut, `the advice fits ${size.join("x")}`, cut);
 		}

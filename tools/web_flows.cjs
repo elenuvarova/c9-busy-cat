@@ -198,7 +198,7 @@ async function failures(open, labels) {
 		const failed = await s.page.waitForSelector("#boot.failed", { timeout: 15000 }).then(() => true, () => false);
 		const text = await s.page.evaluate(() => document.getElementById("sub").textContent);
 		s.check(failed, `${label}: the page says it failed`, text);
-		s.check(text.includes(label === "no WebGL 2" ? "Try Chrome" : "Reload the page"), `${label}: and what to do about it`);
+		s.check(text.includes(label === "no WebGL 2" ? "acceleration in your browser's settings" : "Reload the page"), `${label}: and what to do about it`);
 		await s.shot(label.replace(/ /g, "-"));
 		await s.context.close(); // its console is meant to be red
 	}
