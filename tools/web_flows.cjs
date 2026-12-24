@@ -625,6 +625,23 @@ const SCENARIOS = {
 	},
 
 	// The operator walks off with the menu open.
+	// The engine copied a whole decoded loop (26 MB) for every start of the music: WebKit on Linux kept
+	// them all, 50 MB more with every day played. Every start plays the one decoded copy now.
+	async music_memory(open) {
+		const count = () => { window.__loops = 0; const real = BaseAudioContext.prototype.createBuffer; BaseAudioContext.prototype.createBuffer = function (c, n, rate) { if (n > 1e6) window.__loops++; return real.call(this, c, n, rate); }; };
+		const s = await open({ init: [[count]] });
+		await s.press("m"); await s.until((x) => x.screen === "play" && x.music_on, 8, "a day with music"); await sleep(1000);
+		const loops = () => s.page.evaluate(() => window.__loops), first = await loops();
+		await openMenu(s);
+		const tap = async (k) => { await s.press(k, 60); await sleep(150); return (await s.state()).music; };
+		for (let i = 0; i < 3; i++) await tap("ArrowDown");
+		const music = []; for (let i = 0; i < 6; i++) music.push(await tap("ArrowLeft"));
+		const last = await loops();
+		s.check(music.join() === "false,true,false,true,false,true", "the music goes off and on three times", music);
+		s.check(first <= 2 && last === first, "and no loop was copied again", [first, last]);
+		await s.close();
+	},
+
 	async operator_left(open) {
 		// A minute of booth time needs frames; Firefox without a graphics card draws about one a second.
 		if (process.env.BROWSER === "firefox") return console.log("info operator_left: skipped in firefox, too slow without a graphics card");

@@ -30,6 +30,12 @@ place_notices() { # output path
 	case "$1" in *.exe) rm -f "${1%.exe}-windows.zip" && zip -q -j "${1%.exe}-windows.zip" "$1" NOTICES.txt ;; esac
 }
 
+# The engine copies a whole sound for every start; the music alone was 50 MB a day.
+export_web() {
+	export_one "Web" build/web/index.html
+	python3 tools/share_sounds.py build/web/index.js || { rm -f build/web/index.html; exit 1; }
+}
+
 # A failed export must not pass off the last one as new: everything asked for goes first.
 case "$WHICH" in web|all) rm -f build/web/index.* ;; esac
 case "$WHICH" in macos|all) rm -f build/macos/BusyCat.zip ;; esac
@@ -45,11 +51,11 @@ case "$WHICH" in web|all) python3 tools/make_web_shell.py ;; esac
 echo "$(git rev-parse --short HEAD)$([ -z "$(git status --porcelain)" ] || echo -dirty) $(date +%Y-%m-%d)" > build.txt
 
 case "$WHICH" in
-	web) export_one "Web" build/web/index.html ;;
+	web) export_web ;;
 	macos) export_one "macOS" build/macos/BusyCat.zip ;;
 	windows) export_one "Windows" build/windows/BusyCat.exe ;;
 	all)
-		export_one "Web" build/web/index.html
+		export_web
 		export_one "macOS" build/macos/BusyCat.zip
 		export_one "Windows" build/windows/BusyCat.exe
 		;;
