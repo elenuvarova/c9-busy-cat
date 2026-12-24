@@ -24,7 +24,7 @@ const BALL := Vector2(232, 34)
 ## hand stay visible through the lecture.
 const STAMP_AT := Vector2(112, 150)
 const FLOAT_TIME := 1.4
-## What the cat pretends to do, under the multiplier's place.
+## Under the multiplier's place: the pot, or what the cat pretends to do.
 const CAPTION_AT := Vector2(4, 38)
 ## "HOLD = LOOK" over the boss's head, below the demo's strip and above his bubbles,
 ## between the longest work caption and the wall clock.
@@ -70,6 +70,9 @@ var stamp_text := ""
 var boss_line := ""
 ## True after the first stop during the boss's turn; until then "STOP!" shows.
 var tutorial_done := false
+## True once the person at the cat's button has kept a pot from a streak that reached ×2;
+## until then its strip says how. A few stray taps bank too, but teach nothing.
+var pot_kept := false
 var work_pose := ""
 ## Which sides a bot is playing; Main keeps these current.
 var bot_cat := false
@@ -104,6 +107,8 @@ var _cat_clock := 0.0
 var _confetti_left := 0.0
 var _vanish_left := 0.0
 var _rng := RandomNumberGenerator.new()
+## The multiplier tier the running streak has reached.
+var _streak_tier := 0
 var _trauma := 0.0
 var _stamp_age := INF
 var _tier_age := INF
@@ -167,6 +172,7 @@ func tier_scale() -> float:
 
 
 func _on_tier_up(tier: int) -> void:
+	_streak_tier = tier
 	_tier_age = 0.0
 	if tier < 3:
 		return
@@ -190,7 +196,9 @@ func _end_party() -> void:
 func _on_banked(amount: int, _bonus: int, tell_left: float) -> void:
 	_end_party()
 	_vanish_left = VANISH_FRAME * 2.0
-	float_text = "+%d" % amount
+	pot_kept = pot_kept or (_streak_tier > 0 and not bot_cat)
+	_streak_tier = 0
+	float_text = "+%d FUN" % amount
 	if tell_left >= 0.0:
 		tutorial_done = true
 	if tell_left >= 0.0 and tell_left <= run.tuning.phew_margin:
@@ -202,6 +210,7 @@ func _on_banked(amount: int, _bonus: int, tell_left: float) -> void:
 func _on_caught(lost: int, strikes: int) -> void:
 	_end_party()
 	_vanish_left = 0.0
+	_streak_tier = 0
 	_trauma = 1.0
 	_stamp_age = 0.0
 	# The pot is lost, not the FUN already banked (which the HUD shows).
@@ -467,7 +476,7 @@ func _draw_labels() -> void:
 		draw_set_transform(Vector2(4, 20), 0.0, Vector2(k, k))
 		_note(Vector2(0, 4), Gags.tier_label(run.pot.tier(), run.pot.mult()), Style.ACCENT_TEXT)
 		draw_set_transform(Vector2.ZERO)
-		_note(Vector2(4, 38), "pot %d" % roundi(run.pot.pot), Style.INK)
+		_note(CAPTION_AT, pot_label(), Style.INK)
 	elif shows_work():
 		_note(CAPTION_AT, work_pose, Style.CALM)
 	if _float_left > 0.0:
@@ -505,6 +514,13 @@ func shows_work() -> bool:
 	return not run.is_playing() and run.boss.phase != P.LECTURE and _exit_age == INF
 
 
+## The pot is not FUN yet: a stop turns it into FUN, a catch loses it. Newcomers hear so
+## while there is still something to keep.
+func pot_label() -> String:
+	var pot := "pot %d" % roundi(run.pot.pot)
+	return pot if pot_kept or bot_cat else pot + " – stop to keep it"
+
+
 ## Over the boss in the first seconds: how to look.
 func look_hint() -> String:
 	return "TAP = LOOK" if press_is_hold else "HOLD = LOOK"
@@ -520,7 +536,7 @@ func shows_stop() -> bool:
 	return run.is_playing() or (run.elapsed < HINT_TIME and not cat_started and not bot_cat)
 
 
-## Where "+120" or "CAUGHT!" is now: it rises while it shows, but not in the freeze.
+## Where "+120 FUN" or "CAUGHT!" is now: it rises while it shows, but not in the freeze.
 func float_at() -> Vector2:
 	var rise := maxf(1.0 - _float_left / FLOAT_TIME, 0.0) * 8.0 if run.freeze_left <= 0.0 and not being_fired() else 0.0
 	return Vector2(4, 61 - rise)
@@ -601,3 +617,16 @@ static func bot_tag(side: StringName, on_touch: bool, pad := false, shared := fa
 	elif pad:
 		button += " or its gamepad"
 	return "%s: bot. press %s to play" % [who, button]
+
+
+## The same for the title and the join screen, where each side has a card of its own: one
+## short line, verb "start" or "join". In a browser the keys work whatever else is plugged in.
+static func start_tag(side: StringName, verb: String, on_touch: bool, pad := false, shared := false, letters := true) -> String:
+	var boss := side == &"boss"
+	if on_touch:
+		return "tap here to %s" % verb
+	if letters:
+		return "press %s to %s" % ["Z" if boss else "M", verb]
+	if pad and shared:
+		return "%s to %s" % ["D-pad" if boss else "gamepad A", verb]
+	return "%s %s to %s" % ["left" if boss else "right", "pad" if pad else "button", verb]

@@ -36,14 +36,22 @@ class OfficeSpy extends Office:
 
 class MainSpy extends Main:
 	var cards := {}
-	func _draw_side(at: Vector2, side: String, lines: Array, joined: bool, blink: bool) -> void:
+	func _draw_side(at: Vector2, side: String, lines: Array, joined: bool, press: String) -> void:
 		cards[side] = [at, lines]
 		written[side] = []
 		_side = side
-		super(at, side, lines, joined, blink)
-	## side -> [words, where, colour, width] as really asked of the two card writers.
+		super(at, side, lines, joined, press)
+		_side = ""
+	## side -> [words, where, colour, width] as really asked of the two card writers; "" for
+	## what stands on no card.
 	var written := {}
 	var _side := ""
+	func _draw_title() -> void:
+		written[""] = []
+		super()
+	func _draw_demo() -> void:
+		written[""] = []
+		super()
 	func _card_title(pos: Vector2, s: String, color: Color, width: float) -> void:
 		written[_side].append([s, pos, color, width])
 		super(pos, s, color, width)
@@ -177,27 +185,75 @@ func test_each_card_writes_its_own_rules_in_order_inside_the_card() -> void:
 	main.tick(DT, false, false)
 	await _drawn_main(main)
 	var goal := "%d FUN by 18:00" % main.tuning_now().quota
-	_assert_card(main, "< BOSS", ["< BOSS", "HOLD = look", "TAP = bluff", "3 catches / low FUN"],
-		[Style.INK, Style.INK, Style.INK, Style.CALM])
-	_assert_card(main, "CAT >", ["CAT >", "TAP = party", "stop if he looks", goal],
-		[Style.INK, Style.INK, Style.INK, Style.CALM])
+	# What to press stands there all the time: half a second on, half a second off was how a
+	# newcomer missed it.
+	main.web = true
+	main.touch = false
+	for at: float in [0.1, 0.6]:
+		main.flow.screen_time = at
+		await _drawn_main(main)
+		_assert_card(main, "< BOSS", ["< BOSS", "HOLD = look", "TAP = bluff", "3 catches / low FUN", "press Z to start"],
+			[Style.INK, Style.INK, Style.INK, Style.CALM, Style.DANGER])
+		_assert_card(main, "CAT >", ["CAT >", "TAP = party", "stop if he looks", goal, "press M to start"],
+			[Style.INK, Style.INK, Style.INK, Style.CALM, Style.DANGER])
 	assert_float(main.cards["< BOSS"][0].x + Main.CARD.x).is_less(main.cards["CAT >"][0].x)
 
 
-func test_while_joining_each_card_says_ready_or_press_to_join() -> void:
+## On a phone the card itself is inside its player's half of the screen, so "here" is true.
+func test_on_a_touch_screen_each_card_is_the_place_to_tap() -> void:
 	var main := _title()
 	main.set_process(false)
+	main.touch = true
+	main.tick(DT, false, false)
+	await _drawn_main(main)
+	for side: String in ["< BOSS", "CAT >"]:
+		assert_str(main.written[side].back()[0]).is_equal("tap here to start")
+	assert_float(main.cards["< BOSS"][0].x + Main.CARD.x).is_less_equal(160.0)
+	assert_float(main.cards["CAT >"][0].x).is_greater_equal(160.0)
+	main.tick(DT, false, true) # the boss joins
+	await _drawn_main(main)
+	assert_str(main.written["CAT >"].back()[0]).is_equal("tap here to join")
+	assert_array(_off_card(main)).contains_exactly(["second player? tap now  3"])
+
+
+func test_the_demo_says_all_the_time_how_to_play() -> void:
+	var main := _title()
+	main.set_process(false)
+	while main.flow.screen_time < main.tuning_now().attract_title_time + 0.1:
+		main.tick(DT, false, false)
+	for i in 4:
+		main.touch = i >= 2
+		assert_int(main.flow.attract_phase()).is_equal(BoothFlow.AttractPhase.DEMO)
+		await _drawn_main(main)
+		assert_array(_off_card(main)).contains(["DEMO – tap to play" if main.touch else "DEMO – press to play"])
+		for j in 30:
+			main.tick(DT, false, false)
+	# The caption at the bottom tells the demo's story; the pot's strip next to this one is short.
+	assert_str(main._office.pot_label()).is_equal("pot %d" % roundi(main.run.pot.pot))
+
+
+## The words on the screen that stand on neither card.
+func _off_card(main: MainSpy) -> Array:
+	return main.written[""].map(func(r: Array) -> String: return r[0])
+
+
+func test_while_joining_each_card_says_ready_or_what_to_press() -> void:
+	var main := _title()
+	main.set_process(false)
+	main.web = true
+	main.touch = false
 	main.tick(DT, false, false)
 	main.tick(DT, false, true) # the boss joins
 	assert_int(main.screen).is_equal(BoothFlow.Screen.JOIN)
 	var goal := "%d FUN by 18:00" % main.tuning_now().quota
-	for blink: bool in [true, false]:
-		main.flow.screen_time = 0.1 if blink else 0.6
+	for at: float in [0.1, 0.6]:
+		main.flow.screen_time = at
 		await _drawn_main(main)
 		_assert_card(main, "< BOSS", ["< BOSS", "HOLD = look", "TAP = bluff", "3 catches / low FUN", "READY"],
 			[Style.ACCENT_TEXT, Style.INK, Style.INK, Style.CALM, Style.ACCENT_TEXT])
-		_assert_card(main, "CAT >", ["CAT >", "TAP = party", "stop if he looks", goal, "press to join" if blink else ""],
+		_assert_card(main, "CAT >", ["CAT >", "TAP = party", "stop if he looks", goal, "press M to join"],
 			[Style.INK, Style.INK, Style.INK, Style.CALM, Style.DANGER])
+		assert_array(_off_card(main)).contains_exactly(["second player? press now  3"])
 
 
 func _drawn_main(main: Main) -> void:

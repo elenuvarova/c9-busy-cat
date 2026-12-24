@@ -9,7 +9,7 @@ extends Node2D
 
 const TUNING_PATH := "res://data/tuning.tres"
 const DEMO_SCORE_TIME := 3.0
-## "DEMO – press to play": under the HUD strip, so the cups and the quota bar stay in view.
+## "DEMO – press to play" ("tap" on a touch screen): under the HUD strip, so the cups and the quota bar stay in view.
 const DEMO_STRIP := Rect2(96, Hud.HEIGHT + 2, 128, 14)
 ## One side's card on the title.
 const CARD := Vector2(100, 78)
@@ -106,6 +106,10 @@ var _qa_file: FileAccess
 var _qa_wait := 0.0
 ## --no-shake: the web page asks for this when the viewer prefers reduced motion.
 var _no_shake := false
+## What the title's cards tell people to press: letters in a browser, the place to tap on a
+## touch screen, else the booth's buttons or gamepads.
+var web := OS.has_feature("web")
+var touch := DisplayServer.is_touchscreen_available()
 ## When the game was last asked to close (msec), or -1 when nothing is asked.
 var _close_at := -1
 ## A frame with none of the quit keys down has gone by since that request.
@@ -614,6 +618,8 @@ func _start(attract_demo := false) -> void:
 	# The demo has its own strip; no "bot, press to play" tags over it.
 	_office.bot_cat = not human_cat and not attract_demo
 	_office.bot_boss = not human_boss and not attract_demo
+	# Its caption tells the story; one more hint at the pot would only crowd it.
+	_office.pot_kept = attract_demo
 
 
 func _on_finished(score: int, cause: StringName) -> void:
@@ -699,14 +705,13 @@ func _draw_title() -> void:
 	SpriteBook.draw_frame(_overlay, &"note", Rect2(88, 6, 144, 36))
 	Style.title(_overlay, Vector2(0, 25), "BUSY CAT", 16, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	Style.text(_overlay, Vector2(0, 37), "a duel at the office", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
-	var blink := int(flow.screen_time * 2.0) % 2 == 0
 	var cards := side_cards(tuning_now().quota, boss_toggle.enabled)
-	_draw_side(Vector2(58, 52), "< BOSS", cards[&"boss"], human_boss, blink)
-	_draw_side(Vector2(162, 52), "CAT >", cards[&"cat"], human_cat, blink)
+	_draw_side(Vector2(58, 52), "< BOSS", cards[&"boss"], human_boss, _start_tag(&"boss"))
+	_draw_side(Vector2(162, 52), "CAT >", cards[&"cat"], human_cat, _start_tag(&"cat"))
 	if screen == S.JOIN:
 		var left := maxf(_tuning.join_wait - flow.screen_time, 0.0)
 		SpriteBook.draw_frame(_overlay, &"note", Rect2(70, 155, 180, 15))
-		Style.text(_overlay, Vector2(0, 166), "second player? press now  %d" % ceili(left), Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
+		_card_text(Vector2(0, 166), "second player? %s now  %d" % [_press(), ceili(left)], Style.DANGER, 320)
 	else:
 		SpriteBook.draw_frame(_overlay, &"note", Rect2(70, 155, 180, 15))
 		Style.text(_overlay, Vector2(0, 166), "alone? a bot plays the other side", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
@@ -721,19 +726,29 @@ static func side_cards(quota: int, press_is_hold := false) -> Dictionary:
 	}
 
 
-## One side's card: its name, its three lines and, while joining, READY.
-func _draw_side(at: Vector2, name: String, lines: Array, joined: bool, blink: bool) -> void:
+## A button is pressed, a screen is tapped.
+func _press() -> String:
+	return "tap" if touch else "press"
+
+
+## What this side has to press now.
+func _start_tag(side: StringName) -> String:
+	return Office.start_tag(side, "join" if screen == S.JOIN else "start", touch, Controls.has_pad(side), Controls.shared_pad(), web)
+
+
+## One side's card: its name, its three lines and what to press, or READY once somebody has.
+## The last line never blinks: a newcomer who looks up in the wrong half second misses it.
+func _draw_side(at: Vector2, name: String, lines: Array, joined: bool, press: String) -> void:
 	if not SpriteBook.draw_frame(_overlay, &"note", Rect2(at, CARD)):
 		_overlay.draw_rect(Rect2(at, CARD), Style.PAPER)
 	_card_title(at + Vector2(0, 16), name, Style.ACCENT_TEXT if joined else Style.INK, CARD.x)
 	for i in lines.size():
 		_card_text(at + Vector2(0, 31 + i * 13), lines[i], Style.CALM if i == lines.size() - 1 else Style.INK, CARD.x)
-	if screen == S.JOIN:
-		var tag := "READY" if joined else ("press to join" if blink else "")
-		_card_text(at + Vector2(0, 71), tag, Style.ACCENT_TEXT if joined else Style.DANGER, CARD.x)
+	_card_text(at + Vector2(0, 71), "READY" if joined else press, Style.ACCENT_TEXT if joined else Style.DANGER, CARD.x)
 
 
-## Every word on a card goes through these two, so a test can see where it is put.
+## The words of the title and of the demo's strip go through these two, so a test can see
+## what is written and where.
 func _card_title(pos: Vector2, s: String, color: Color, width: float) -> void:
 	Style.title(_overlay, pos, s, 8, color, HORIZONTAL_ALIGNMENT_CENTER, width)
 
@@ -783,9 +798,8 @@ func _draw_name() -> void:
 func _draw_demo() -> void:
 	if run == null:
 		return
-	var blink := int(flow.screen_time * 2.0) % 2 == 0
 	SpriteBook.draw_frame(_overlay, &"note", DEMO_STRIP)
-	Style.text(_overlay, Vector2(0, Hud.HEIGHT + 12), "DEMO – press to play" if blink else "DEMO", Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	_card_text(Vector2(0, Hud.HEIGHT + 12), "DEMO – %s to play" % _press(), Style.DANGER, 320)
 	var line := DemoScript.caption(run.boss.phase, run.pot.mult())
 	var w := Style.text_width(line) + 14
 	SpriteBook.draw_frame(_overlay, &"stamp" if run.boss.phase == BossMove.Phase.LOOK else &"note", Rect2(160 - w / 2, 158, w, 16))

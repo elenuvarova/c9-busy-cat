@@ -43,6 +43,7 @@ Each button sits under its character: **the boss on the left** (Z, A, ←, the f
 | from 3.5 s | ×3 | headphones and chips | `×3 IN THE ZONE` |
 | from 6.0 s | ×5 | disco ball | `×5 PARTY!` |
 
+- **The strip under the label shows the pot.** Until the person at the cat's button has kept one from a streak that reached ×2, it also says how: `pot 28 – stop to keep it`. A bank shows `+28 FUN`. In the demo and over a bot the strip has only the number.
 - **A tap while the boss sees is a catch.** The pot is lost. Holding the cat's button down is one tap: 4 FUN, then nothing.
 - **Close call.** If the cat's last tap before a bank came during the boss's turn, the bank gets up to +50 %, more the later the tap. In the last 0.25 s: `PHEW! 0.08 s`.
 
@@ -64,11 +65,11 @@ Freeze frame 0.8 s, `CAUGHT! pot lost: 340`, a warning stamp, a 2-second lecture
 
 ## One player, two players, nobody
 
-- On the title, each side is drawn above its own button. Press yours to play it. That press only means "me!": even held into the day it is no tap, no bluff and no cup, and the first press after letting go is the first move. The other side has 3 s to press; then a bot takes it. Pressing the bot's button at any time takes that side over. On the boss's side that press is no move either; if the bot was turning him just then, letting go calls it off. On the cat's side, with the boss turned away, it is the first tap. Taking the cat over while the boss turns or looks costs nothing: the cat's button is off and `STOP!` stands over him until the boss turns back.
+- On the title, each side is drawn above its own button, and its card says all the time what to press: `press Z to start` and `press M to start` in a browser, `left button to start` or `left pad to start` at the booth, `tap here to start` on a touch screen. Press yours to play it. That press only means "me!": even held into the day it is no tap, no bluff and no cup, and the first press after letting go is the first move. The other side has 3 s to press; then a bot takes it. Pressing the bot's button at any time takes that side over. On the boss's side that press is no move either; if the bot was turning him just then, letting go calls it off. On the cat's side, with the boss turned away, it is the first tap. Taking the cat over while the boss turns or looks costs nothing: the cat's button is off and `STOP!` stands over him until the boss turns back.
 - A side taken over mid-day signs the board only for what the person did. The cat's board takes their own FUN (the total less what the bot's play put into it, its pot included if it was saved, with any spotless bonus on that share only; the timesheet shows it, and 0 does not sign), and the boss signs only if every warning of the day came after they took over. The day itself (quota, winner, total) does not change.
 - Playing the boss against a cat bot is a mode neither Quack nor Moo has.
 - After 20 s with neither button pressed the run ends quietly, unless the cat has made the quota: he may be sitting still on purpose, so that day runs to 18:00 and he wins it.
-- The attract screen plays a scripted day. `--demo` is bot against bot, for soak runs and filming.
+- The attract screen plays a scripted day under a strip that always says `DEMO – press to play`. `--demo` is bot against bot, for soak runs and filming.
 
 ## Result: the timesheet
 

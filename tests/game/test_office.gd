@@ -16,12 +16,12 @@ func before_test() -> void:
 
 func test_a_bank_floats_its_amount() -> void:
 	run.banked.emit(120, 0, -1.0)
-	assert_str(office.float_text).is_equal("+120")
+	assert_str(office.float_text).is_equal("+120 FUN")
 
 
 func test_a_close_call_says_phew_with_the_margin() -> void:
 	run.banked.emit(150, 50, 0.08)
-	assert_str(office.float_text).is_equal("+150  PHEW! 0.08 s")
+	assert_str(office.float_text).is_equal("+150 FUN  PHEW! 0.08 s")
 
 
 func test_a_catch_stamps_the_warning_and_the_line() -> void:
@@ -41,7 +41,7 @@ func test_the_warning_stamp_leaves_the_boss_face_and_the_cat_clear() -> void:
 
 func test_an_early_release_during_the_turn_is_not_a_phew() -> void:
 	run.banked.emit(90, 10, 0.8)
-	assert_str(office.float_text).is_equal("+90")
+	assert_str(office.float_text).is_equal("+90 FUN")
 
 
 func test_let_go_hint_shows_until_the_first_safe_release() -> void:
@@ -50,6 +50,53 @@ func test_let_go_hint_shows_until_the_first_safe_release() -> void:
 	assert_bool(office.tutorial_done).is_false()
 	run.banked.emit(30, 5, 0.4)
 	assert_bool(office.tutorial_done).is_true()
+
+
+## Steps the day with the cat tapping six times a second, or sitting still, and the boss away.
+func _cat_for(seconds: float, tapping: bool) -> void:
+	for i in roundi(seconds * 60.0):
+		run.step(1.0 / 60.0, tapping and i % 10 < 5, false)
+
+
+## A pot is not FUN yet, and a newcomer has to hear what saves it before he loses one.
+func test_the_pot_says_how_to_keep_it_until_a_person_has_kept_one() -> void:
+	_cat_for(1.0, true)
+	assert_int(run.pot.tier()).is_equal(0)
+	assert_str(office.pot_label()).is_equal("pot %d – stop to keep it" % roundi(run.pot.pot))
+	# A pause after a few taps banks them, but nobody has learnt anything from +24 yet.
+	_cat_for(1.0, false)
+	assert_int(run.score).is_greater(0)
+	_cat_for(2.0, true)
+	assert_int(run.pot.tier()).is_equal(1)
+	assert_str(office.pot_label()).contains("stop to keep it")
+	# A real streak kept: from now on the number is enough.
+	_cat_for(1.0, false)
+	_cat_for(1.0, true)
+	assert_str(office.pot_label()).is_equal("pot %d" % roundi(run.pot.pot))
+
+
+func test_the_pot_goes_on_saying_it_after_a_catch() -> void:
+	run.tier_up.emit(1)
+	run.caught.emit(88, 1)
+	run.banked.emit(8, 0, -1.0) # the few taps after the lecture
+	assert_str(office.pot_label()).contains("stop to keep it")
+
+
+func test_the_pot_of_a_bot_is_only_a_number_and_teaches_the_person_who_takes_over() -> void:
+	office.bot_cat = true
+	_cat_for(2.0, true)
+	assert_str(office.pot_label()).is_equal("pot %d" % roundi(run.pot.pot))
+	_cat_for(1.0, false) # the bot keeps it
+	office.bot_cat = false
+	assert_str(office.pot_label()).contains("stop to keep it")
+
+
+func test_the_longest_pot_strip_ends_before_the_window_and_the_hold_hint() -> void:
+	run.pot.pot = 12880.0
+	var strip := Office.note_box(Office.CAPTION_AT, Style.text_width(office.pot_label()))
+	assert_str(office.pot_label()).contains("stop to keep it")
+	assert_float(strip.end.x).is_less(142.0) # the window's frame, as painted in room.png
+	assert_bool(strip.intersects(Office.note_box(Office.HOLD_AT, Style.title_width("HOLD = LOOK")))).is_false()
 
 
 func test_drawing_a_whole_day_does_not_fail() -> void:
@@ -178,6 +225,34 @@ func test_a_bot_side_says_how_to_take_it_over_by_key_or_by_touch() -> void:
 	# With a gamepad each, "the left button" would be one of a dozen in the hand.
 	assert_str(Office.bot_tag(&"boss", false, true, false, false)).is_equal("BOSS: bot. take the left gamepad to play")
 	assert_str(Office.bot_tag(&"cat", false, true, false, false)).is_equal("CAT: bot. take the right gamepad to play")
+
+
+## The title's cards and the join screen: one short line, true for whoever stands there.
+func test_a_card_names_the_key_the_button_the_gamepad_or_the_place_to_tap() -> void:
+	# side, touch, a pad plays it, the pad is shared, letters (a browser) -> what the card says
+	var cases := [
+		[&"boss", false, false, false, true, "press Z to start"],
+		[&"cat", false, false, false, true, "press M to start"],
+		# In a browser the keys go on working beside any gamepad.
+		[&"boss", false, true, false, true, "press Z to start"],
+		[&"cat", false, true, true, true, "press M to start"],
+		[&"boss", true, false, false, true, "tap here to start"],
+		[&"cat", true, false, false, true, "tap here to start"],
+		# A booth has two buttons and no letters, or gamepads.
+		[&"boss", false, false, false, false, "left button to start"],
+		[&"cat", false, false, false, false, "right button to start"],
+		[&"boss", false, true, false, false, "left pad to start"],
+		[&"cat", false, true, false, false, "right pad to start"],
+		[&"boss", false, true, true, false, "D-pad to start"],
+		[&"cat", false, true, true, false, "gamepad A to start"],
+	]
+	for c: Array in cases:
+		assert_str(Office.start_tag(c[0], "start", c[1], c[2], c[3], c[4])).is_equal(c[5])
+		var join := Office.start_tag(c[0], "join", c[1], c[2], c[3], c[4])
+		assert_str(join).is_equal(str(c[5]).replace("start", "join"))
+		for line: String in [c[5], join]:
+			# The card's paper has a 3 px edge on both sides.
+			assert_float(Style.text_width(line)).override_failure_message(line).is_less_equal(Main.CARD.x - 6.0)
 
 
 func test_holding_with_no_cups_left_says_out_of_coffee() -> void:
