@@ -78,6 +78,8 @@ BROWSER=webkit node tools/web_play.cjs <out-dir>   # Safari's engine, or firefox
 
 On a computer without a graphics card put `JOBS=1` before them, or the game runs too slowly for the scenarios.
 
+On Linux the browsers also need system libraries, once: `sudo npx playwright-core install-deps chromium webkit firefox`. On a Linux machine with no display (a server, a container) Firefox gets no WebGL 2, so run the check through a virtual one: `BROWSER=firefox xvfb-run -a node tools/web_play.cjs <out-dir>` (package `xvfb`).
+
 ## Known gaps
 
 - No playtest with people is recorded; the balance comes from bots.
