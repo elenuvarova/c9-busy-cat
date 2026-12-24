@@ -122,7 +122,7 @@ async function session(browser, port, out, name, opts = {}) {
 	page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 	page.on("pageerror", (e) => errors.push(String(e)));
 	const ready = async () => {
-		await page.waitForSelector("#boot.gone", { timeout: 90000, state: "attached" });
+		await page.waitForSelector("#boot.gone", { timeout: 180000, state: "attached" });
 		await page.waitForFunction(() => window.__busycat, null, { timeout: 10000 });
 	};
 	page.setDefaultNavigationTimeout(120000); // a computer busy with other graphics opens a page in half a minute

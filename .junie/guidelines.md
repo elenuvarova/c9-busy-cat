@@ -21,7 +21,7 @@ Read `docs/design.md` first (the game rules), then the newest `docs/qa-*.md` (wh
 ## How to work
 
 - Test first, always. Write the GdUnit4 test, run it and **see it fail for the right reason**, then write the code, then run the whole suite.
-- Run tests with `tools/test.sh` (all) or `tools/test.sh res://tests/core/test_run.gd` (one file). Exit code 0 means green.
+- Run tests with `tools/test.sh` (all) or `tools/test.sh res://tests/core/test_run.gd` (one file). Exit code 0 means green. Not twice at the same time, not even in two worktrees: every copy of the project keeps its test files in the same `user://`, and one run deletes the other's.
 - Build with `tools/export.sh [web|macos|windows|all]` into `build/`. Visual checks: `node tools/web_frames.cjs evidence/<name> --args "--demo" --times 1,2,3` (headless Chromium, no window on screen).
 - Commit after each task. Short imperative subject saying what the player or developer gets.
 - After each task, add one row to `AI_SHOWCASE.md`: date, task, what the agent did, what was kept or rejected, who decided. Keep it honest.
