@@ -147,6 +147,12 @@ func lecture(seconds: float) -> void:
 	_enter(P.LECTURE)
 
 
+## The button as the last step found it: a hint that ended with it down was held out,
+## one that ended with it up was let go.
+func button_down() -> bool:
+	return _was_down
+
+
 ## True while what he does depends on the button staying down.
 func follows_button() -> bool:
 	return phase == P.HINT or phase == P.TURN or phase == P.LOOK

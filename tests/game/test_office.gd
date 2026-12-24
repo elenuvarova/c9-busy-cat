@@ -392,3 +392,28 @@ func test_the_work_caption_shows_only_while_he_pretends_to_work() -> void:
 	office._process(tuning.catch_freeze + 0.1)
 	assert_bool(office.leaving()).is_true()
 	assert_bool(office.shows_work()).is_false()
+
+
+func _boss_button(down: bool, frames := 1) -> void:
+	for i in frames:
+		run.step(1.0 / 60.0, false, down)
+
+
+## The line is for somebody who held with no cups. A tap that only met the bluff's
+## cooldown did what the line asks for, so it must not be told to do it.
+func test_a_tap_inside_the_bluffs_cooldown_with_no_cups_says_nothing() -> void:
+	for toggle: bool in [false, true]:
+		run = Run.new(tuning)
+		office = auto_free(Office.new())
+		add_child(office)
+		office.setup(run)
+		office.press_is_hold = toggle
+		run.boss.cups_left = 0
+		_boss_button(true, 3)
+		_boss_button(false, 60) # the bluff, and back to AWAY
+		assert_int(run.boss.fakes).is_equal(1)
+		_boss_button(true, 3)
+		_boss_button(false)
+		assert_int(run.boss.phase).is_equal(BossMove.Phase.AWAY)
+		assert_int(run.boss.fakes).is_equal(1)
+		assert_str(office.boss_says()).override_failure_message("toggle %s: %s" % [toggle, office.boss_says()]).is_equal("")

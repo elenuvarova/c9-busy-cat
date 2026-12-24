@@ -216,8 +216,9 @@ func _on_boss_phase(phase: BossMove.Phase) -> void:
 		boss_turned = true
 	if phase == P.HINT:
 		_line_left = 0.0 # the "?" is what the cat has to see
-	# Held through the hint with no cups left: he cannot turn, and says why.
-	if phase == P.AWAY and was == P.HINT and run.boss.cups_left == 0 and not run.is_over:
+	# Held through the hint with no cups left: he cannot turn, and says why. A tap that
+	# only met the bluff's cooldown ends the hint too, with the button already up.
+	if phase == P.AWAY and was == P.HINT and run.boss.button_down() and run.boss.cups_left == 0 and not run.is_over:
 		boss_line = OUT_OF_COFFEE_TOGGLE if press_is_hold else OUT_OF_COFFEE
 		_line_age = 0.0
 		_line_left = LINE_TIME
@@ -477,9 +478,9 @@ func _draw_labels() -> void:
 		_note(HOLD_AT, look_hint(), Style.ACCENT_TEXT, true)
 	# Bot strips sit 4 px inside the bottom edge (their frame spans y-11..y+4).
 	if bot_boss and _exit_age == INF:
-		_note(Vector2(4, 175), bot_tag(&"boss", touch, Controls.has_pad(), Controls.shared_pad(), OS.has_feature("web")), Style.CALM)
+		_note(Vector2(4, 175), bot_tag(&"boss", touch, Controls.has_pad(&"boss"), Controls.shared_pad(), OS.has_feature("web")), Style.CALM)
 	if bot_cat and _exit_age == INF:
-		var tag := bot_tag(&"cat", touch, Controls.has_pad(), Controls.shared_pad(), OS.has_feature("web"))
+		var tag := bot_tag(&"cat", touch, Controls.has_pad(&"cat"), Controls.shared_pad(), OS.has_feature("web"))
 		_note(Vector2(316 - Style.text_width(tag), 175), tag, Style.CALM)
 	if shows_stop():
 		_note(CAT_AT + Vector2(-30, -98), "STOP!", Style.DANGER, true)
@@ -577,8 +578,9 @@ func _cut_rect(r: Rect2, c: Color) -> void:
 
 
 ## The strip over a side a bot plays: how to take it over, by key on a
-## keyboard, by a tap on that half of the screen on a phone. With gamepads the
-## free one plays it; with a single, shared one, that hand's buttons do.
+## keyboard, by a tap on that half of the screen on a phone. With gamepads (pad:
+## one that plays this side is connected) the free one plays it; with a single,
+## shared one, that hand's buttons do.
 static func bot_tag(side: StringName, on_touch: bool, pad := false, shared := false, letters := true) -> String:
 	var boss := side == &"boss"
 	var who := "BOSS" if boss else "CAT"

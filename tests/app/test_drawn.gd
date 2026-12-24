@@ -77,12 +77,12 @@ func test_labels_are_written_where_their_constants_say() -> void:
 	assert_bool(office.notes.has("HOLD = LOOK")).is_true()
 	assert_vector(office.notes.get("HOLD = LOOK", Vector2.ZERO)).is_equal(Office.HOLD_AT)
 	assert_vector(office.notes.get(office.work_pose, Vector2.ZERO)).is_equal(Office.CAPTION_AT)
-	var tag := Office.bot_tag(&"cat", false, Controls.has_pad(), Controls.shared_pad(), OS.has_feature("web"))
+	var tag := Office.bot_tag(&"cat", false, Controls.has_pad(&"cat"), Controls.shared_pad(), OS.has_feature("web"))
 	assert_bool(office.notes.has(tag)).is_true()
 	office.bot_cat = false
 	office.bot_boss = true
 	await _drawn(office)
-	assert_bool(office.notes.has(Office.bot_tag(&"boss", false, Controls.has_pad(), Controls.shared_pad(), OS.has_feature("web")))).is_true()
+	assert_bool(office.notes.has(Office.bot_tag(&"boss", false, Controls.has_pad(&"boss"), Controls.shared_pad(), OS.has_feature("web")))).is_true()
 
 
 func test_the_float_stands_still_while_the_stamp_comes_down() -> void:
@@ -141,3 +141,41 @@ func test_the_title_draws_its_cards_with_todays_quota_side_by_side() -> void:
 
 func test_the_demo_strip_leaves_the_hud_in_view() -> void:
 	assert_float(Main.DEMO_STRIP.position.y).is_greater_equal(float(Hud.HEIGHT))
+
+
+## A gamepad that was seen and is gone leaves its side to the key or button: the strip
+## must not send a player to a pad that is not plugged in.
+func test_a_bot_strip_names_a_gamepad_only_while_that_side_has_one() -> void:
+	var take_left := "BOSS: bot. take the left gamepad to play"
+	var take_right := "CAT: bot. take the right gamepad to play"
+	var left := "BOSS: bot. press the left button to play"
+	var right := "CAT: bot. press the right button to play"
+	var shared_boss := "BOSS: bot. press the D-pad to play"
+	var shared_cat := "CAT: bot. press gamepad A to play"
+	# Each story: the pads connected, one step after another, and what the last step reads.
+	var stories := {
+		"no pads": [[[]], left, right],
+		"one shared pad": [[[0]], shared_boss, shared_cat],
+		"the shared pad gone": [[[0], []], left, right],
+		"two pads": [[[0, 1]], take_left, take_right],
+		"two seen, the boss's gone": [[[0, 1], [1]], left, take_right],
+		"two seen, the cat's gone": [[[0, 1], [0]], take_left, right],
+		"two seen, both gone": [[[0, 1], []], left, right],
+		"the boss's back": [[[0, 1], [1], [0, 1]], take_left, take_right],
+		"the cat's back": [[[0, 1], [0], [0, 1]], take_left, take_right],
+	}
+	var office := _spy()
+	office.touch = false
+	office.bot_boss = true
+	office.bot_cat = true
+	for story: String in stories:
+		Controls.forget_pads()
+		for pads: Array in stories[story][0]:
+			Controls.ensure(pads)
+		await _drawn(office)
+		var tags := office.notes.keys().filter(func(s: String) -> bool: return s.contains("bot."))
+		assert_array(tags).override_failure_message("%s: %s" % [story, tags]).contains_exactly_in_any_order([stories[story][1], stories[story][2]])
+		for tag: String in tags:
+			assert_float(Style.text_width(tag)).override_failure_message(tag).is_less_equal(312.0)
+	Controls.forget_pads()
+	Controls.ensure([])

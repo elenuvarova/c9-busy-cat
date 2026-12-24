@@ -156,8 +156,9 @@ static func shared_pad() -> bool:
 	return _pad_side.size() == 1
 
 
-static func has_pad() -> bool:
-	return not _pads.is_empty()
+## Whether a pad that is connected now plays this side.
+static func has_pad(side: StringName) -> bool:
+	return _pads.any(func(pad: int) -> bool: return not _pad_buttons(side, pad).is_empty())
 
 
 static func _pad_buttons(side: StringName, pad: int) -> Array:
