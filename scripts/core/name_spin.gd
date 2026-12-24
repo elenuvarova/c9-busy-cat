@@ -52,6 +52,12 @@ func tick(dt: float, held: bool) -> bool:
 	return slot >= SLOTS
 
 
+## The button counts as held from before: a press used up elsewhere (the operator menu)
+## touches no letter.
+func swallow_press() -> void:
+	_ready = false
+
+
 func name() -> String:
 	var out := ""
 	for i in SLOTS:

@@ -310,3 +310,37 @@ func test_the_top_strip_names_the_quota_without_touching_the_bar_or_the_clock() 
 	assert_float(320.0 - width).is_greater(Hud.BAR.end.x + 8.0)
 	var clock := Style.mono().get_string_size("18:00", HORIZONTAL_ALIGNMENT_LEFT, -1, Style.MONO_SIZE).x
 	assert_float(Hud.BAR.position.x).is_greater(160.0 + clock / 2.0 + 2.0)
+
+
+## "Out of coffee. TAP = bluff" must not hide the "?" of the very bluff it asks for.
+func test_a_bluff_right_after_out_of_coffee_shows_its_question_mark() -> void:
+	run.boss.cups_left = 0
+	for i in 30:
+		run.step(1.0 / 60.0, false, true)
+	run.step(1.0 / 60.0, false, false)
+	assert_str(office.boss_says()).is_equal(Office.OUT_OF_COFFEE)
+	run.step(1.0 / 60.0, false, true)
+	assert_int(run.boss.phase).is_equal(BossMove.Phase.HINT)
+	assert_str(office.boss_says()).is_equal("?")
+	run.step(1.0 / 60.0, false, false)
+	assert_str(office.boss_says()).is_equal("…")
+
+
+func test_the_first_hint_leaves_the_wall_clock_free() -> void:
+	var box := Office.note_box(Office.TAP_AT, Style.title_width("TAP!"))
+	assert_float(box.position.y).is_greater_equal(Office.CLOCK_AT.y + 15.0)
+
+
+func test_the_operator_menu_names_every_key_it_needs() -> void:
+	for key in ["arrows", "enter", "esc"]:
+		assert_str(OperatorMenuView.HELP).contains(key)
+	assert_float(Style.text_width(OperatorMenuView.HELP)).is_less(212.0)
+
+
+## A boss wins two ways; the card names both.
+func test_the_boss_card_names_both_ways_to_win_and_fits() -> void:
+	for held in [false, true]:
+		var card: Array = Main.side_cards(2480, held)[&"boss"]
+		assert_str(card[-1]).is_equal("3 catches / low FUN")
+		for line: String in card:
+			assert_float(Style.text_width(line)).override_failure_message(line).is_less(94.0)

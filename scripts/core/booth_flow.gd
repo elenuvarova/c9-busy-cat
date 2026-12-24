@@ -168,6 +168,8 @@ func signer() -> StringName:
 ## Treat both buttons as held until let go (a press used up elsewhere).
 func swallow_press() -> void:
 	_was = {cat = true, boss = true}
+	if screen == Screen.NAME and name_side == &"cat": # the menu's keys are the cat's
+		spin.swallow_press()
 
 
 ## Starts a day straight away with bots on both sides (demo and soak).

@@ -2,6 +2,7 @@ class_name OperatorMenuView
 extends Node2D
 ## Draws the operator menu over whatever is on screen. Adapted from Quack.
 
+const HELP := "arrows: choose   enter: select   esc: close"
 
 var menu: OperatorMenu
 var build := OperatorMenu.read_build_label()
@@ -31,4 +32,4 @@ func _draw() -> void:
 			var shown := "< %s >" % value if active and i < OperatorMenu.Item.RESET else value
 			Style.text(self, Vector2(140, y), shown, Style.DANGER if danger else Style.INK, HORIZONTAL_ALIGNMENT_RIGHT, 118)
 	Style.text(self, Vector2(0, 155), build, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
-	Style.text(self, Vector2(0, 166), "arrows: choose and change   esc: close", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	Style.text(self, Vector2(0, 166), HELP, Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)

@@ -10,6 +10,8 @@ const CUPS_X := 36.0
 const WARN_STEP := 11.0
 ## Room per cup: the sprite is 11 wide.
 const CUP_STEP := 12.0
+## How strongly a drunk cup and a warning not yet given still show.
+const FADED := Color(1, 1, 1, 0.4)
 const BAR := Rect2(182, 4, 40, 4)
 
 
@@ -18,7 +20,7 @@ static func paint(canvas: CanvasItem, run: Run, tuning: Tuning) -> void:
 	for i in tuning.strikes_to_fire:
 		var r := Rect2(3 + i * WARN_STEP, 2, 8, 8)
 		# A given warning is a red card; one still to come is the same card, faded.
-		if SpriteBook.draw_prop(canvas, &"hud_warning", Vector2(2 + i * WARN_STEP, 1), Color.WHITE if i < run.strikes else Color(1, 1, 1, 0.25)):
+		if SpriteBook.draw_prop(canvas, &"hud_warning", Vector2(2 + i * WARN_STEP, 1), Color.WHITE if i < run.strikes else FADED):
 			continue
 		if i < run.strikes:
 			canvas.draw_rect(r, Style.DANGER)
@@ -44,7 +46,7 @@ static func fun_text(score: int, quota: int) -> String:
 ## A coffee cup, full or drunk.
 static func _cup(canvas: CanvasItem, at: Vector2, full: bool) -> void:
 	# A drunk cup is the same mug, faded.
-	if SpriteBook.draw_prop(canvas, &"hud_cup", at, Color.WHITE if full else Color(1, 1, 1, 0.25)):
+	if SpriteBook.draw_prop(canvas, &"hud_cup", at, Color.WHITE if full else FADED):
 		return
 	at += Vector2(3, 2)
 	var body := Rect2(at, Vector2(5, 6))

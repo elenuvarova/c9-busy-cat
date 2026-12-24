@@ -118,3 +118,12 @@ func test_scores_from_a_clock_that_ran_ahead_are_not_todays() -> void:
 	# A day with the clocks going back has 25 hours.
 	table.submit("LAT", 50, today + 24 * 3600 + 1800, today)
 	assert_int(table.top(5, today).size()).is_equal(2)
+
+
+func test_a_table_filled_while_the_clock_ran_ahead_takes_todays_names() -> void:
+	var today := 1_000_000
+	var table := ScoreTable.new()
+	for i in ScoreTable.MAX_ENTRIES:
+		table.submit("FUT", 5000, today + 30 * 86400 + i, today + 30 * 86400)
+	assert_int(table.submit("NOW", 100, today + 600, today)).is_equal(1)
+	assert_int(table.top(5, today).size()).is_equal(1)

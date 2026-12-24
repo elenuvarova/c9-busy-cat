@@ -203,3 +203,32 @@ func test_losing_focus_keeps_what_a_gamepad_holds() -> void:
 	_send(_pad(0, JOY_BUTTON_A, false))
 	_send(_key(KEY_M, false))
 	Controls.held(&"boss")
+
+
+## A pad plugged in, or a loose cable, in the middle of a day.
+func test_a_pad_that_comes_or_goes_does_not_let_go_of_the_keys() -> void:
+	_send(_key(KEY_Z, true))
+	_send(_marked(KEY_SEMICOLON, KEY_M, true)) # M on a French keyboard
+	for pads in [[0], [0, 1], []]:
+		Controls.ensure(pads)
+		await _two_frames()
+		assert_bool(Controls.held(&"boss", 1000)).is_true()
+		assert_bool(Controls.held(&"cat", 1000)).is_true()
+	_send(_key(KEY_Z, false))
+	_send(_marked(KEY_SEMICOLON, KEY_M, false))
+	await _two_frames()
+	assert_bool(Controls.held(&"boss", 1100)).is_false()
+	assert_bool(Controls.held(&"cat", 1100)).is_false()
+
+
+func test_a_pad_pulled_out_while_a_key_is_held_leaves_only_the_key() -> void:
+	Controls.ensure([0, 1])
+	_send(_key(KEY_Z, true))
+	_send(_pad(0, JOY_BUTTON_A, true))
+	Controls.ensure([1])
+	await _two_frames()
+	assert_bool(Controls.held(&"boss", 1000)).is_true()
+	_send(_key(KEY_Z, false))
+	await _two_frames()
+	assert_bool(Controls.held(&"boss", 1100)).is_false()
+	_send(_pad(0, JOY_BUTTON_A, false))

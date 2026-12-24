@@ -640,7 +640,7 @@ func test_press_is_hold_also_waits_through_the_pause_after_a_look() -> void:
 
 func test_both_cards_name_the_goal_and_the_boss_card_the_bluff() -> void:
 	var cards := main.side_cards(1650)
-	assert_array(cards[&"boss"]).contains(["HOLD = look", "TAP = bluff", "catch it 3 times"])
+	assert_array(cards[&"boss"]).contains(["HOLD = look", "TAP = bluff", "3 catches / low FUN"])
 	assert_array(cards[&"cat"]).contains(["TAP = party", "1650 FUN by 18:00"])
 	for side in cards:
 		for line: String in cards[side]:
@@ -650,3 +650,33 @@ func test_both_cards_name_the_goal_and_the_boss_card_the_bluff() -> void:
 func _boss_ticks(seconds: float, down: bool) -> void:
 	for i in roundi(seconds / DT):
 		main.tick(DT, false, down)
+
+
+## Enter and Space close the menu, and they are the cat's keys too.
+func test_the_press_that_closes_the_menu_sets_no_letter() -> void:
+	main.flow.name_side = &"cat"
+	main.flow.call("_show", BoothFlow.Screen.NAME)
+	_ticks(0.2, false)
+	main.open_operator_menu()
+	main.close_operator_menu()
+	_ticks(0.1, true) # the key is still going up
+	_ticks(2.0, false)
+	assert_int(main.flow.spin.slot).is_equal(0)
+	_ticks(0.1, true) # a press of its own counts
+	_ticks(2.0, false)
+	assert_int(main.flow.spin.slot).is_equal(1)
+
+
+## With "press = hold" one tap starts a look, so the words must not ask for a hold.
+func test_the_words_follow_press_is_hold() -> void:
+	assert_array(Main.side_cards(1650)[&"boss"]).contains(["HOLD = look", "TAP = bluff"])
+	assert_array(Main.side_cards(1650, true)[&"boss"]).contains(["TAP = look", "TAP TAP = bluff"])
+	assert_array(Main.side_cards(1650, true)[&"cat"]).is_equal(Main.side_cards(1650)[&"cat"])
+	assert_str(Main.name_help(false)[0]).is_equal("HOLD = spin the letter")
+	assert_str(Main.name_help(true)[0]).is_equal("TAP = spin the letter")
+	assert_str(Main.name_help(true)[1]).is_equal("TAP again = set")
+	main.booth.toggle_boss = true
+	main.call("_apply_booth")
+	_boss_ticks(0.1, true)
+	_boss_ticks(3.2, false)
+	assert_str(main.get("_office").look_hint()).is_equal("TAP = LOOK")

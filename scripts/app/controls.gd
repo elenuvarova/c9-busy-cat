@@ -77,6 +77,23 @@ static func ensure(pads: Array = Input.get_connected_joypads()) -> void:
 				m.axis_value = 1.0
 				m.device = pad
 				InputMap.action_add_event(side, m)
+		_press_held_keys(side)
+
+
+## Rebuilding an action lets go of it, but a finger may still be on a key: that key is pressed
+## again the way the keyboard does it, so its own key-up lets go.
+static func _press_held_keys(side: StringName) -> void:
+	for key: Key in KEYS[side]:
+		var e := InputEventKey.new()
+		e.pressed = true
+		if Input.is_physical_key_pressed(key):
+			e.physical_keycode = key
+		elif key in LETTERS and Input.is_key_pressed(key):
+			e.keycode = key
+		else:
+			continue
+		Input.parse_input_event(e)
+	Input.flush_buffered_events()
 
 
 ## Forgets which pad had which side (tests).

@@ -517,6 +517,7 @@ func _tick_attract(dt: float) -> void:
 func _step_run(dt: float, cat_held: bool, boss_held: bool) -> void:
 	_office.bot_cat = not human_cat
 	_office.bot_boss = not human_boss
+	_office.press_is_hold = boss_toggle.enabled
 	var cat_down := cat_held if human_cat else _cat_bot.decide(run, dt)
 	var boss_down := boss_held if human_boss else _boss_bot.decide(run, dt)
 	run.step(dt, cat_down, boss_down)
@@ -658,7 +659,7 @@ func _draw_title() -> void:
 	Style.title(_overlay, Vector2(0, 25), "BUSY CAT", 16, Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	Style.text(_overlay, Vector2(0, 37), "a duel at the office", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	var blink := int(flow.screen_time * 2.0) % 2 == 0
-	var cards := side_cards(tuning_now().quota)
+	var cards := side_cards(tuning_now().quota, boss_toggle.enabled)
 	_draw_side(Vector2(58, 52), "< BOSS", cards[&"boss"], human_boss, blink)
 	_draw_side(Vector2(162, 52), "CAT >", cards[&"cat"], human_cat, blink)
 	if screen == S.JOIN:
@@ -667,13 +668,14 @@ func _draw_title() -> void:
 		Style.text(_overlay, Vector2(0, 166), "second player? press now  %d" % ceili(left), Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 320)
 	else:
 		SpriteBook.draw_frame(_overlay, &"note", Rect2(70, 155, 180, 15))
-		Style.text(_overlay, Vector2(0, 166), "alone? a bot plays the other", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+		Style.text(_overlay, Vector2(0, 166), "alone? a bot plays the other side", Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 
 
 ## What each side does and needs; the last line is the goal.
-static func side_cards(quota: int) -> Dictionary:
+static func side_cards(quota: int, press_is_hold := false) -> Dictionary:
+	var boss := ["TAP = look", "TAP TAP = bluff"] if press_is_hold else ["HOLD = look", "TAP = bluff"]
 	return {
-		&"boss": ["HOLD = look", "TAP = bluff", "catch it 3 times"],
+		&"boss": boss + ["3 catches / low FUN"],
 		&"cat": ["TAP = party", "stop if he looks", "%d FUN by 18:00" % quota],
 	}
 
@@ -690,6 +692,13 @@ func _draw_side(at: Vector2, name: String, lines: Array, joined: bool, blink: bo
 	if screen == S.JOIN:
 		var tag := "READY" if joined else ("press to join" if blink else "")
 		Style.text(_overlay, at + Vector2(0, 71), tag, Style.ACCENT_TEXT if joined else Style.DANGER, HORIZONTAL_ALIGNMENT_CENTER, W)
+
+
+## How a letter is spun and how it is set.
+static func name_help(press_is_hold: bool) -> Array[String]:
+	if press_is_hold:
+		return ["TAP = spin the letter", "TAP again = set"]
+	return ["HOLD = spin the letter", "let go = set"]
 
 
 ## The winner signs today's board: hold to spin a letter, let go to set it.
@@ -717,8 +726,9 @@ func _draw_name() -> void:
 			var p := spin.lock_progress()
 			if p > 0.0:
 				_overlay.draw_rect(Rect2(x + 2, 104, 16 * p, 2), Style.CALM)
-	Style.text(_overlay, Vector2(0, 122), "HOLD = spin the letter", Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
-	Style.text(_overlay, Vector2(0, 134), "let go = set  (%d s)" % flow.name_seconds_left(), Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	var help := name_help(boss_toggle.enabled and not cat)
+	Style.text(_overlay, Vector2(0, 122), help[0], Style.INK, HORIZONTAL_ALIGNMENT_CENTER, 320)
+	Style.text(_overlay, Vector2(0, 134), "%s  (%d s)" % [help[1], flow.name_seconds_left()], Style.CALM, HORIZONTAL_ALIGNMENT_CENTER, 320)
 
 
 ## Over the demo day: what is happening, and how to join.

@@ -38,6 +38,8 @@ const BUBBLE_PAD := 6.0
 ## A bubble rises 2 px into place as it appears and fades over its last 0.2 s.
 const BUBBLE_IN := 0.1
 const BUBBLE_OUT := 0.2
+## "TAP!" over the cat, under the wall clock.
+const TAP_AT := CAT_AT + Vector2(-16, -98)
 ## The first-seconds hints ("TAP!", "HOLD = LOOK") go after this long, or once
 ## that side has acted.
 const HINT_TIME := 10.0
@@ -71,6 +73,8 @@ var work_pose := ""
 ## Which sides a bot is playing; Main keeps these current.
 var bot_cat := false
 var bot_boss := false
+## "Press = hold": one tap of the boss starts a look.
+var press_is_hold := false
 ## A touch screen: bot strips say "tap this side" instead of naming a key.
 var touch := DisplayServer.is_touchscreen_available()
 ## Whether each side has acted yet; the hint over it shows until then.
@@ -208,6 +212,8 @@ func _on_boss_phase(phase: BossMove.Phase) -> void:
 	_boss_was = phase
 	if phase == P.TURN:
 		boss_turned = true
+	if phase == P.HINT:
+		_line_left = 0.0 # the "?" is what the cat has to see
 	# Held through the hint with no cups left: he cannot turn, and says why.
 	if phase == P.AWAY and was == P.HINT and run.boss.cups_left == 0 and not run.is_over:
 		boss_line = OUT_OF_COFFEE
@@ -406,13 +412,30 @@ func _draw_boss() -> void:
 		var eye := Style.DANGER if b.sees() or b.phase == P.LECTURE else Style.INK
 		draw_line(head, CAT_AT + Vector2(0, -70), Color(eye, 0.35), 1.0) # line of sight
 	# One bubble at a time: a line still showing keeps the "?" and "…" away.
-	match (b.phase if _line_left <= 0.0 else P.AWAY):
+	if _line_left <= 0.0:
+		if b.phase == P.TURN:
+			_draw_alarm(head + Vector2(20, -16))
+		elif boss_says() != "":
+			_bubble(head + MOUTH, boss_says(), b.phase_time, -1.0)
+
+
+## The red "!" of a turn, with a paper edge: red alone sinks into the blue window.
+func _draw_alarm(at: Vector2) -> void:
+	for side in [Vector2.LEFT, Vector2.RIGHT, Vector2.UP, Vector2.DOWN]:
+		Style.title(self, at + side, "!", 16, Style.PAPER)
+	Style.title(self, at, "!", 16, Style.DANGER)
+
+
+## What stands in the bubble over the boss now, or nothing. One at a time.
+func boss_says() -> String:
+	if _line_left > 0.0:
+		return boss_line
+	match run.boss.phase:
 		P.HINT:
-			_bubble(head + MOUTH, "?", b.phase_time, -1.0)
-		P.TURN:
-			Style.title(self, head + Vector2(20, -16), "!", 16, Style.DANGER)
+			return "?"
 		P.FAKE:
-			_bubble(head + MOUTH, "…", b.phase_time, -1.0)
+			return "…"
+	return ""
 
 
 ## The line from his eyes to the cat: while he faces the desk and the cat is at it.
@@ -447,9 +470,9 @@ func _draw_labels() -> void:
 	# While he turns or looks, the cat's hint is STOP!, never TAP!.
 	var turning := run.boss.tell_left() >= 0.0 or run.boss.sees()
 	if early and not cat_started and not bot_cat and not turning:
-		_note(CAT_AT + Vector2(-16, -104), "TAP!", Style.ACCENT_TEXT, true)
+		_note(TAP_AT, "TAP!", Style.ACCENT_TEXT, true)
 	if early and not boss_turned and not bot_boss:
-		_note(HOLD_AT, "HOLD = LOOK", Style.ACCENT_TEXT, true)
+		_note(HOLD_AT, look_hint(), Style.ACCENT_TEXT, true)
 	# Bot strips sit 4 px inside the bottom edge (their frame spans y-11..y+4).
 	if bot_boss and _exit_age == INF:
 		_note(Vector2(4, 175), bot_tag(&"boss", touch, Controls.has_pad(), Controls.shared_pad(), OS.has_feature("web")), Style.CALM)
@@ -468,6 +491,11 @@ func _draw_labels() -> void:
 			draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.DANGER, false, 2.0)
 		Style.title(self, Vector2(-w / 2, 0), stamp_text, 8, Style.DANGER)
 		draw_set_transform(Vector2.ZERO)
+
+
+## Over the boss in the first seconds: how to look.
+func look_hint() -> String:
+	return "TAP = LOOK" if press_is_hold else "HOLD = LOOK"
 
 
 ## STOP! over the cat while the boss turns or looks: until the first time he stopped in

@@ -100,7 +100,7 @@ func test_each_work_caption_has_a_pose_the_book_knows() -> void:
 
 
 func test_the_mug_and_the_papers_have_their_own_art() -> void:
-	assert_str(Gags.work_sprite("sips WORLD’S OKAYEST EMPLOYEE")).is_equal("cat_mug")
+	assert_str(Gags.work_sprite("mug: WORLD’S OKAYEST EMPLOYEE")).is_equal("cat_mug")
 	assert_str(Gags.work_sprite("shuffles papers")).is_equal("cat_papers")
 	assert_str(Gags.work_sprite("types furiously")).is_equal("cat_work")
 
