@@ -520,3 +520,19 @@ func test_a_press_the_bot_made_early_is_forgotten_at_the_takeover() -> void:
 	for i in 300:
 		run.step(DT, false, true)
 	assert_array([run.boss.cups_left, run.boss.looks]).is_equal([cups, 0])
+
+
+## The bot's ear was up as the person pressed: a tap made it a bluff, a longer press cost a cup.
+func test_an_ear_the_bot_raised_drops_at_the_takeover() -> void:
+	for held: int in [1, 60]:
+		var run := Run.new(tuning)
+		run.step(DT, false, true)
+		assert_that(run.boss.phase).is_equal(BossMove.Phase.HINT)
+		var cups := run.boss.cups_left
+		run.take_over_boss()
+		for i in held:
+			run.step(DT, false, true)
+		run.step(DT, false, false)
+		assert_array([run.boss.cups_left, run.boss.fakes, run.boss.looks]).is_equal([cups, 0, 0])
+		run.step(DT, false, true)
+		assert_that(run.boss.phase).override_failure_message("the next press is his").is_equal(BossMove.Phase.HINT)

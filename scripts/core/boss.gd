@@ -90,8 +90,12 @@ func step(dt: float, down: bool) -> void:
 				_enter(P.AWAY)
 
 
-## Treat the button as already down: the press that joined is no move.
+## Treat the button as already down: the press that joined is no move. An ear that is up then
+## was raised by somebody else (the bot): it drops, or this press would make a bluff or a turn of it.
 func swallow_press() -> void:
+	if phase == P.HINT:
+		_was_down = false # not held out: no word about an empty cup
+		_enter(P.AWAY)
 	_was_down = true
 	_asked = false
 
