@@ -594,8 +594,9 @@ const SCENARIOS = {
 		await at(0.8); await s.until((x) => x.screen === "play", 5, "play"); await sleep(600);
 		await s.page.setViewportSize({ width: 390, height: 844 }); await sleep(500); await s.shot("upright");
 		let st = await s.state(); s.check(st.screen === "play", "turning the phone keeps the day", st.screen);
-		const before = st.taps; for (let i = 0; i < 4; i++) { await at(0.8); await sleep(200); }
-		s.check((await s.state()).taps > before, "and the cat's half still taps", [before, (await s.state()).taps]);
+		// A tap under the bot boss's look is a warning, not a tap: both show that the half is heard.
+		const heard = (x) => x.taps + x.strikes, before = heard(st); for (let i = 0; i < 4; i++) { await at(0.8); await sleep(200); }
+		st = await s.state(); s.check(heard(st) > before, "and the cat's half still taps", [before, st.taps, st.strikes]);
 		await s.page.setViewportSize({ width: 844, height: 390 }); await sleep(500); await s.shot("sideways");
 		await s.close();
 	},
