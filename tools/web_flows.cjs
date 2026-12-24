@@ -343,7 +343,8 @@ const SCENARIOS = {
 		let st = await toName(s);
 		s.check(st.name === "AAA" && st.slot === 0 && st.name_side === "cat", "starts at AAA, first letter, the cat signs", [st.name, st.slot, st.name_side]);
 		await sleep(300); await s.shot("first");
-		const spinTo = async (slot, letter) => { await s.down("m"); await s.until((x) => x.name[slot] === letter, 6, `letter ${slot + 1} reaches ${letter}`); await s.up("m"); };
+		// A letter shows for 0.14 s and a slow look can miss it: the wheel comes round again every 3.6 s.
+		const spinTo = async (slot, letter) => { await s.down("m"); await s.until((x) => x.name[slot] === letter, 12, `letter ${slot + 1} reaches ${letter}`); await s.up("m"); };
 		await spinTo(0, "E"); await sleep(400); await s.shot("setting");
 		st = await s.until((x) => x.slot === 1, 2, "left alone it sets"); s.check(st.name[0] === "E", "the first letter", st.name);
 		await spinTo(1, "Z"); await s.down("m"); st = await s.until((x) => x.name[1] === "A", 2, "after Z comes A"); await s.up("m");
