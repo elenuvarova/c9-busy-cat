@@ -1032,3 +1032,35 @@ func test_the_board_window_is_drawn_again_when_a_name_is_signed() -> void:
 		var drawn := main.board.redraws
 		main.call("_on_name", side, "REX", 100)
 		assert_int(main.board.redraws).is_greater(drawn)
+
+
+## A frame as a slow browser draws it: 7.5 a second. The day takes max_step of it at most.
+const SLOW := 0.133
+
+
+## The bots counted the whole frame while the day took 0.05 s of it: the bot boss let go after a
+## third of the time he meant to hold, so every turn was called off and nobody could be caught.
+func test_on_slow_frames_the_bot_boss_still_gets_to_look() -> void:
+	main.tick(DT, true, false)
+	_ticks(3.1, false)
+	for i in 600:
+		main.tick(SLOW, false, false)
+	assert_int(main.run.boss.looks).is_greater(0)
+	assert_int(main.run.boss.called_off).is_equal(0)
+
+
+func test_on_slow_frames_the_bot_cat_taps_no_faster_by_the_days_clock() -> void:
+	main.tick(DT, false, true)
+	_ticks(3.1, false)
+	for i in 200: # 10 s of the day; the bot taps about five times a second
+		main.tick(SLOW, false, false)
+	assert_int(main.run.stats.taps).is_between(20, 70)
+
+
+func test_on_slow_frames_the_demo_day_still_shows_a_look() -> void:
+	var seen: Array = []
+	while main.flow.screen_time < main.tuning_now().attract_title_time + main.tuning_now().attract_demo_time - 0.2:
+		main.tick(SLOW, false, false)
+		if main.run != null:
+			seen.append(main.run.boss.phase)
+	assert_array(seen).contains([BossMove.Phase.LOOK])

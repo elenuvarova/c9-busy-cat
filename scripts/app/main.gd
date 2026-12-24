@@ -580,7 +580,7 @@ func _tick_attract(dt: float) -> void:
 		_clear_run()
 	if _demo_script != null:
 		_office.press_is_hold = boss_toggle.enabled
-		var press := _demo_script.decide(run, dt)
+		var press := _demo_script.decide(run, _day_time(dt))
 		run.step(dt, press.x > 0.5, press.y > 0.5)
 
 
@@ -588,9 +588,15 @@ func _step_run(dt: float, cat_held: bool, boss_held: bool) -> void:
 	_office.bot_cat = not human_cat
 	_office.bot_boss = not human_boss
 	_office.press_is_hold = boss_toggle.enabled
-	var cat_down := cat_held if human_cat else _cat_bot.decide(run, dt)
-	var boss_down := boss_held if human_boss else _boss_bot.decide(run, dt)
+	var cat_down := cat_held if human_cat else _cat_bot.decide(run, _day_time(dt))
+	var boss_down := boss_held if human_boss else _boss_bot.decide(run, _day_time(dt))
 	run.step(dt, cat_down, boss_down)
+
+
+## The part of a frame the day takes (a slow one is slowed down, never skipped). The bots and
+## the demo's script count by it: on a slow computer they would otherwise let go too soon.
+func _day_time(dt: float) -> float:
+	return minf(dt, run.tuning.max_step)
 
 
 func _on_screen(next: BoothFlow.Screen) -> void:
