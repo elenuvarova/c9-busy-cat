@@ -414,7 +414,7 @@ const SCENARIOS = {
 			s.check(st.cause === "fired" && st.minutes_left > 0, "three catches, fired with time left", [st.cause, st.minutes_left]);
 			await sleep(1300); await s.shot("fired"); st = await next(s, undefined, "z");
 			s.check(st.screen === want, `today's best boss at ${best} min: ${want === "name" ? "the faster one signs" : "a slower one does not sign"}`, [st.minutes_left, st.screen]);
-			if (want === "name") { s.check(st.name_side === "boss", "the boss signs with his own button"); await saveName(s, "z"); await sleep(400); await s.shot("boss-of-the-day"); s.check((await entries(s, "bosses.json")).length === 2, "and is saved"); }
+			if (want === "name") { s.check(st.name_side === "boss", "the boss signs with his own button"); await saveName(s, "z"); await sleep(400); await s.shot("boss-of-the-day"); await s.stored("bosses.json", /"name"[^]*"name"/); s.check((await entries(s, "bosses.json")).length === 2, "and is saved"); }
 			await s.close();
 		}
 	},
@@ -491,6 +491,7 @@ const SCENARIOS = {
 		await tap("Enter"); st = await tap("Enter"); s.check(st.cats === 0 && st.bosses === 0, "two presses clear both boards", [st.cats, st.bosses]);
 		await tap("ArrowDown"); await tap("Enter"); await sleep(300); st = await s.state();
 		s.check(!st.menu && st.screen === "attract", "Close closes and starts nothing", [st.menu, st.screen]);
+		for (const file of ["cats.json", "bosses.json"]) await s.stored(file, /"entries": ?\[\]/);
 		await sleep(800); await s.reload(); st = await s.state();
 		s.check(st.volume === 1 && !st.music && !st.shake && st.toggle && st.day_length === 90 && st.cats === 0 && st.bosses === 0, "everything survives a reload", [st.volume, st.music, st.shake, st.toggle, st.day_length, st.cats, st.bosses]);
 		await sleep(600); await s.press("m"); st = await s.until((x) => x.screen === "play", 5, "a day");

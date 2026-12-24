@@ -136,6 +136,12 @@ async function session(browser, port, out, name, opts = {}) {
 		state: () => page.evaluate(() => window.__busycat),
 		speed: (k) => page.evaluate((x) => window.__speed(x), k),
 		files: () => page.evaluate(readFiles),
+		// The browser writes a file down a moment after the game saves it, seconds after on a slow
+		// machine: to be waited for before a reload.
+		async stored(file, pattern, seconds = 10) {
+			for (const t0 = Date.now(); Date.now() - t0 < seconds * 1000; await sleep(100)) if (Object.entries(await page.evaluate(readFiles)).some(([path, text]) => path.endsWith("/" + file) && pattern.test(text))) return true;
+			return false;
+		},
 		record: (yes) => page.evaluate((y) => window.__rec(y), yes),
 		frames: () => page.evaluate(() => window.__frames()),
 		async shot(label) { shots += 1; await page.screenshot({ path: path.join(dir, `${String(shots).padStart(2, "0")}-${label}.png`) }); },
@@ -301,6 +307,7 @@ const SCENARIOS = {
 		await sleep(400);
 		await s.shot("board-boss");
 		s.check(st.bosses === 1, "the boss is on today's board", st.bosses);
+		await s.stored("bosses.json", /"name"/);
 		await s.reload();
 		st = await s.state();
 		s.check(st.bosses === 1, "the board survives a reload", st.bosses);
@@ -357,6 +364,7 @@ const SCENARIOS = {
 		st = await s.state();
 		s.check(!st.menu && st.screen === "attract", "Esc closes and stays on attract", st);
 		s.check(len !== 60, "the workday changed in the menu", len);
+		await s.stored("booth.cfg", new RegExp(`day_length=${len}\\b`));
 		await s.reload();
 		st = await s.state();
 		s.check(st.day_length === len, "the workday survives a reload", st.day_length);

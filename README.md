@@ -38,7 +38,7 @@ godot --path .
 
 ## Test and build
 
-You need `godot` 4.7.2 on the PATH, or its full path in `GODOT_BIN`. An export also needs the 4.7.2 export templates (Editor → Manage Export Templates, or the `.tpz` from the [release page](https://github.com/godotengine/godot/releases/tag/4.7.2-stable)), Python 3 and `zip`. The browser checks need Node with `playwright-core` and its browsers.
+You need `godot` 4.7.2 on the PATH, or its full path in `GODOT_BIN`. An export also needs the 4.7.2 export templates (Editor → Manage Export Templates, or the `.tpz` from the [release page](https://github.com/godotengine/godot/releases/tag/4.7.2-stable)), Python 3 and `zip`. The browser checks need Node with `playwright-core` and its browsers: `npm install --no-save playwright-core && npx playwright-core install chromium webkit firefox`. On a computer without a graphics card put `JOBS=1` before them, or the game runs too slowly for the scenarios.
 
 ```
 tools/test.sh                 # all tests, headless; exit code 0 = green
