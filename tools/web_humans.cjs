@@ -192,14 +192,14 @@ Object.assign(SCENARIOS, { end_fired_before_lunch: caughtAt([1, 2, 1], 0), end_f
 
 // ---------------------------------------------------------------- beside the main path
 Object.assign(SCENARIOS, {
-	// Presses that nothing answers: what the screen shows a third of a second after each.
+	// Presses that nothing answers at once: what the screen shows a third of a second after each.
 	async odd_unanswered(open) {
 		const s = await open(); await sleep(600);
 		await s.down("z"); await s.down("m"); await sleep(120); await s.up("z"); await s.up("m"); await s.until((x) => x.screen === "play", 3, "a duel"); await sleep(1200);
 		const hold = async (label, ms) => { const a = await s.state(); await s.down("z"); await sleep(330); const b = await s.state(); await s.shot(label); await sleep(ms - 330); await s.up("z"); console.log(`info odd_unanswered: ${label}: boss ${a.boss} to ${b.boss}, sounds ${JSON.stringify(b.sfx.slice(a.sfx.length ? -2 : 0))}`); return [a, b]; };
 		await s.down("z"); await s.until((x) => x.boss === "look", 3, "a look"); await sleep(600); await s.up("z"); await s.until((x) => x.boss === "away", 3, "back"); await sleep(150);
 		const [, late] = await hold("just-after-a-look", 3000); const still = await s.state();
-		s.check(late.boss === "away" && still.looks === 1, "measured: a button pressed too soon after a look does nothing, however long it is held", [late.boss, still.looks]);
+		s.check(late.boss === "away" && still.looks === 2, "a button pressed too soon after a look and kept down is answered as soon as he can turn", [late.boss, still.looks]);
 		await sleep(400); await s.down("z"); await s.until((x) => x.sees, 3, "a look"); await s.press("m", 50); await s.until((x) => x.boss === "lecture", 1, "the lecture"); await s.up("z"); await sleep(900);
 		await hold("during-the-lecture", 500); const before = (await s.state()).taps; await s.press("m"); await sleep(200); await s.shot("cat-during-the-lecture"); s.check((await s.state()).taps === before, "the cat's button is off during the lecture");
 		for (let i = 0; i < 6 && (await s.state()).cups > 0; i++) { await s.until((x) => x.boss === "away", 5, "away"); await sleep(1700); await s.down("z"); await s.until((x) => x.boss === "turn", 2, "a turn"); await s.up("z"); }
