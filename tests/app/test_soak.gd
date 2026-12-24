@@ -133,3 +133,47 @@ func test_three_fast_runs_finish_and_write_the_log() -> void:
 	var text := FileAccess.get_file_as_string(LOG)
 	assert_int(text.count("run=")).is_equal(3)
 	assert_bool(text.contains("RESULT")).is_true()
+
+
+## A short soak needs samples too: with one at run 1 and one at the end, the sounds
+## loaded in between passed for a leak.
+func test_a_short_soak_samples_often_enough_to_tell_loading_from_a_leak() -> void:
+	assert_int(Soak.sample_interval(0.0, 1000)).is_equal(100)
+	assert_int(Soak.sample_interval(0.0, 200)).is_equal(20)
+	assert_int(Soak.sample_interval(0.0, 20)).is_equal(2)
+	assert_int(Soak.sample_interval(0.0, 3)).is_equal(1)
+	assert_int(Soak.sample_interval(2.0, 1000)).is_equal(5)
+
+
+## tools/soak.sh with a stand-in for Godot that only prints `says`: its exit code.
+func _soak_sh(says: String, args: Array[String]) -> int:
+	var fake := ProjectSettings.globalize_path("user://fake_godot.sh")
+	var f := FileAccess.open(fake, FileAccess.WRITE)
+	f.store_string("#!/bin/bash\ncase \"$*\" in *--import*) exit 0 ;; esac\nprintf '%s\\n' \"$FAKE_SAYS\"\n")
+	f.close()
+	FileAccess.set_unix_permissions(fake, FileAccess.UNIX_READ_OWNER | FileAccess.UNIX_WRITE_OWNER | FileAccess.UNIX_EXECUTE_OWNER)
+	var all: Array[String] = ["GODOT_BIN=" + fake, "FAKE_SAYS=" + says, "bash", ProjectSettings.globalize_path("res://tools/soak.sh")]
+	all.append_array(args)
+	var out := []
+	var code := OS.execute("env", all, out, true)
+	DirAccess.remove_absolute(fake)
+	return code
+
+
+## "Clean" must be said, not assumed.
+func test_the_soak_script_passes_only_a_game_that_reports_clean() -> void:
+	if OS.get_name() == "Windows":
+		return # a bash script
+	var known := "ERROR: Remote Debugger: Unable to connect to host '127.0.0.1:0'.\nERROR: The remote port number must be between 1 and 65535 (inclusive).\n"
+	assert_int(_soak_sh(known + "START\nRESULT clean after 5 runs\nERROR: 2 resources still in use at exit (run with --verbose for details).", ["5"])).is_equal(0)
+	assert_int(_soak_sh("START\nrun=1 nodes=17", ["5"])).is_equal(1) # it quit half-way
+	assert_int(_soak_sh("START\nERROR: Node not found: \"x\"\nRESULT clean after 5 runs", ["5"])).is_equal(1)
+
+
+func test_a_big_monkey_batch_in_which_nobody_is_caught_fails() -> void:
+	if OS.get_name() == "Windows":
+		return
+	assert_int(_soak_sh("RESULT clean seed=1 cycles=50 fired=3 looks=200 fakes=9", ["--monkey", "2", "50"])).is_equal(0)
+	assert_int(_soak_sh("RESULT clean seed=1 cycles=50 fired=0 looks=200 fakes=9", ["--monkey", "2", "50"])).is_not_equal(0)
+	assert_int(_soak_sh("RESULT clean seed=1 cycles=50 fired=3 looks=0 fakes=9", ["--monkey", "2", "50"])).is_not_equal(0)
+	assert_int(_soak_sh("RESULT clean seed=1 cycles=3 fired=0 looks=9 fakes=9", ["--monkey", "1", "3"])).is_equal(0) # too few days to tell

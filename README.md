@@ -38,6 +38,8 @@ godot --path .
 
 ## Test and build
 
+You need `godot` 4.7.2 on the PATH, or its full path in `GODOT_BIN`. An export also needs the 4.7.2 export templates (Editor → Manage Export Templates, or the `.tpz` from the [release page](https://github.com/godotengine/godot/releases/tag/4.7.2-stable)), Python 3 and `zip`. The browser checks need Node with `playwright-core` and its browsers.
+
 ```
 tools/test.sh                 # all tests, headless; exit code 0 = green
 node tools/web_play.cjs <dir> # plays build/web in headless Chromium: every mode, keys, mouse, touch (needs playwright-core)

@@ -16,6 +16,8 @@ const MUSIC_DB := -14.0
 ## Each fun tier turns the full mix up this much.
 const TIER_DB := 2.0
 const SILENT_DB := -80.0
+## The browser build has no limiter (see _limit_master), so its whole mix sits lower.
+const WEB_HEADROOM_DB := -2.0
 ## Seconds for a mix change to fade.
 const FADE := 0.15
 
@@ -30,7 +32,7 @@ var _want_muffled := MUSIC_DB
 var volume := 1.0:
 	set(value):
 		volume = clampf(value, 0.0, 1.0)
-		AudioServer.set_bus_volume_db(0, volume_db(volume))
+		AudioServer.set_bus_volume_db(0, volume_db(volume, OS.has_feature("web")))
 ## Names played, newest last; tests read it.
 var played: Array[StringName] = []
 var _want_music := false
@@ -51,8 +53,8 @@ var hushed := false:
 				p.stream_paused = value
 
 
-static func volume_db(v: float) -> float:
-	return SILENT_DB if v <= 0.001 else linear_to_db(v)
+static func volume_db(v: float, web := false) -> float:
+	return SILENT_DB if v <= 0.001 else linear_to_db(v) + (WEB_HEADROOM_DB if web else 0.0)
 
 
 func _ready() -> void:
@@ -71,8 +73,9 @@ func _ready() -> void:
 
 
 ## Without it the ×5 party with a catch on top crackles on loud speakers.
-## Effects do not run in the browser build; its peak, measured per channel, is
-## 0.92 of full scale (tools/web_flows.cjs, loudness).
+## Effects do not run in the browser build. There the peak at full volume was 0.90 to 1.10
+## of full scale, by how the sounds fell together (tools/web_flows.cjs, loudness): hence
+## WEB_HEADROOM_DB.
 static func _limit_master() -> void:
 	var bus := AudioServer.get_bus_index(&"Master")
 	for i in AudioServer.get_bus_effect_count(bus):

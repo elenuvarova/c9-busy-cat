@@ -71,3 +71,11 @@ func test_the_loudest_moment_does_not_overload_the_speakers() -> void:
 	AudioServer.remove_bus_effect(0, AudioServer.get_bus_effect_count(0) - 1)
 	assert_float(peak).is_greater(0.1) # it was heard
 	assert_float(peak).is_less_equal(1.0)
+
+
+## The limiter does not run in a browser, so there the whole mix sits lower: at full
+## volume the ×5 party with a catch on top was measured at up to 1.10 of full scale.
+func test_the_browser_build_keeps_headroom_instead_of_a_limiter() -> void:
+	assert_float(1.10 * db_to_linear(Sound.volume_db(1.0, true))).is_less(0.95)
+	assert_float(Sound.volume_db(1.0, false)).is_equal_approx(0.0, 0.001)
+	assert_float(Sound.volume_db(0.0, true)).is_equal(Sound.SILENT_DB)

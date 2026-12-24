@@ -366,3 +366,29 @@ func test_out_of_coffee_with_press_is_hold_asks_for_two_taps() -> void:
 	var box := Office.bubble_box(tip, Style.text_width(office.boss_says()))
 	assert_bool(Rect2(0, Hud.HEIGHT, 320, 180 - Hud.HEIGHT).encloses(box)).is_true()
 	assert_bool(box.intersects(Office.BOARD)).is_false()
+
+
+## The longest caption is a mug's; the hint next to it must leave every word readable.
+func test_the_hold_hint_covers_no_work_caption_and_no_clock() -> void:
+	for words in ["HOLD = LOOK", "TAP = LOOK"]:
+		var hint := Office.note_box(Office.HOLD_AT, Style.title_width(words))
+		for caption: String in Gags.WORK_POSES:
+			assert_bool(hint.intersects(Office.note_box(Office.CAPTION_AT, Style.text_width(caption)))).is_false()
+		assert_float(hint.end.x).is_less_equal(Office.CLOCK_AT.x - 14.0)
+
+
+## "types furiously" is a lie while he is told off, fired or on his way out.
+func test_the_work_caption_shows_only_while_he_pretends_to_work() -> void:
+	assert_bool(office.shows_work()).is_true()
+	run.pot.tap()
+	assert_bool(office.shows_work()).is_false()
+	run._catch()
+	assert_bool(office.shows_work()).is_false()
+	run.freeze_left = 0.0
+	assert_int(run.boss.phase).is_equal(BossMove.Phase.LECTURE)
+	assert_bool(office.shows_work()).is_false()
+	run._finish(&"fired")
+	assert_bool(office.shows_work()).is_false()
+	office._process(tuning.catch_freeze + 0.1)
+	assert_bool(office.leaving()).is_true()
+	assert_bool(office.shows_work()).is_false()

@@ -26,8 +26,9 @@ const STAMP_AT := Vector2(112, 150)
 const FLOAT_TIME := 1.4
 ## What the cat pretends to do, under the multiplier's place.
 const CAPTION_AT := Vector2(4, 38)
-## "HOLD = LOOK" over the boss's head, below the demo's strip and above his bubbles.
-const HOLD_AT := BOSS_AT + HEAD + Vector2(-44, -35)
+## "HOLD = LOOK" over the boss's head, below the demo's strip and above his bubbles,
+## between the longest work caption and the wall clock.
+const HOLD_AT := BOSS_AT + HEAD + Vector2(-6, -35)
 const LINE_TIME := 2.2
 ## Speech bubbles: where the boss speaks from (the top of his head), the tail's
 ## length, the box height and the side padding, in game pixels.
@@ -462,7 +463,7 @@ func _draw_labels() -> void:
 		_note(Vector2(0, 4), Gags.tier_label(run.pot.tier(), run.pot.mult()), Style.ACCENT_TEXT)
 		draw_set_transform(Vector2.ZERO)
 		_note(Vector2(4, 38), "pot %d" % roundi(run.pot.pot), Style.INK)
-	else:
+	elif shows_work():
 		_note(CAPTION_AT, work_pose, Style.CALM)
 	if _float_left > 0.0:
 		_note(float_at(), float_text, Style.DANGER if float_text.begins_with("CAUGHT") else Style.INK)
@@ -492,6 +493,11 @@ func _draw_labels() -> void:
 			draw_rect(Rect2(-w / 2 - 4, -12, w + 8, 16), Style.DANGER, false, 2.0)
 		Style.title(self, Vector2(-w / 2, 0), stamp_text, 8, Style.DANGER)
 		draw_set_transform(Vector2.ZERO)
+
+
+## The caption of what the cat pretends to do: not while he is caught, told off or fired.
+func shows_work() -> bool:
+	return not run.is_playing() and run.boss.phase != P.LECTURE and _exit_age == INF
 
 
 ## Over the boss in the first seconds: how to look.

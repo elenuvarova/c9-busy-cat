@@ -7,7 +7,7 @@
 #                                                 cycles, six at a time; FIRST_SEED=N starts there
 # A watchdog kills a run that has printed nothing for too long and fails it: a frozen game would
 # otherwise hang here for ever (Quack's did for 43 hours on 10 Dec 2026).
-# Exit code: 0 clean, 1 a leak or a broken rule, 3 frozen.
+# Exit code: 0 clean, 1 a leak, a broken rule, an engine error or no "RESULT clean" at all, 3 frozen.
 # Log: user://soak.log, or soak_hours.log for --hours
 # (macOS: ~/Library/Application Support/Godot/app_userdata/Busy Cat/)
 set -euo pipefail
@@ -19,7 +19,7 @@ is_number() { case "$1" in ""|*[!0-9]*) return 1 ;; esac; }
 
 # guarded <seconds of silence allowed> <scene> <args...>: runs the scene, prints its results.
 guarded() {
-	local stall="$1" scene="$2" fifo pid line last="" code=0 errors=0
+	local stall="$1" scene="$2" fifo pid line last="" code=0 errors=0 clean=0
 	shift 2
 	fifo="$(mktemp -u)"
 	mkfifo "$fifo"
@@ -34,7 +34,12 @@ guarded() {
 				START*|run=*|RESULT*|*"SCRIPT ERROR"*|*"ERROR:"*) echo "$line" ;;
 				beat*) last="$line" ;;
 			esac
-			case "$line" in *"SCRIPT ERROR"*) errors=$((errors + 1)) ;; esac
+			case "$line" in "RESULT clean"*) clean=1 ;; esac
+			# Godot always complains about the debugger it cannot reach, and a sound may still play at the exit.
+			case "$line" in
+				*"Remote Debugger"*|*"remote port"*|*"still in use at exit"*) ;;
+				*"ERROR:"*) errors=$((errors + 1)) ;;
+			esac
 			# A scene whose script does not load would sit there idle.
 			case "$line" in *"Failed to load script"*) kill -9 "$pid" 2>/dev/null; echo "RESULT broken: a script did not load"; code=1; break ;; esac
 		else
@@ -50,7 +55,9 @@ guarded() {
 	exec 3<&-
 	if [ "$code" = 0 ]; then wait "$pid" || code=$?; else wait "$pid" 2>/dev/null || true; fi
 	# Godot drops the function that failed and plays on, so the scene itself may still say "clean".
-	if [ "$errors" -gt 0 ]; then echo "RESULT broken: $errors script error(s)"; [ "$code" != 0 ] || code=1; fi
+	if [ "$errors" -gt 0 ]; then echo "RESULT broken: $errors error(s)"; [ "$code" != 0 ] || code=1; fi
+	# A game that quits half-way leaves with 0 as well.
+	if [ "$code" = 0 ] && [ "$clean" = 0 ]; then echo "RESULT broken: it ended without a result"; code=1; fi
 	return "$code"
 }
 
@@ -64,8 +71,17 @@ case "${1:-}" in
 		is_number "$SEEDS" && is_number "$CYCLES" || usage
 		export -f guarded; export GODOT STALL="${STALL:-120}"
 		# xargs exits 123 if any seed failed; every seed prints its own RESULT line.
+		all="$(mktemp)"; bad=0
 		seq "$FIRST" "$((FIRST + SEEDS - 1))" | xargs -P "${JOBS:-6}" -I{} bash -c \
-			'guarded "$STALL" res://scenes/dev/monkey.tscn --seed={} --cycles='"$CYCLES"' | grep -v "^START"; exit "${PIPESTATUS[0]}"' ;;
+			'guarded "$STALL" res://scenes/dev/monkey.tscn --seed={} --cycles='"$CYCLES"' | grep -v "^START"; exit "${PIPESTATUS[0]}"' | tee "$all" || bad=1
+		# The rules hold in a game where nobody can be caught, too. About one day in ten ends in a firing.
+		if [ "$((SEEDS * CYCLES))" -ge 100 ]; then
+			for what in looks fired; do
+				grep -qE " $what=[1-9]" "$all" || { echo "RESULT broken: $what=0 in the whole batch"; bad=1; }
+			done
+		fi
+		rm -f "$all"
+		exit "$bad" ;;
 	*)
 		is_number "${1:-1000}" || usage
 		guarded "${STALL:-600}" res://scenes/dev/soak.tscn "--runs=${1:-1000}" ;;

@@ -11,12 +11,12 @@ const WORK_POSES: Array[String] = [
 	"studies fish sales",
 	"shuffles papers",
 	"asleep, painted-on eyes",
-	"mug: WORLD’S OKAYEST EMPLOYEE",
+	"WORLD’S OKAYEST EMPLOYEE",
 ]
 ## Work captions that have their own art; the rest use the typing pose.
 const WORK_SPRITES := {
 	"shuffles papers": &"cat_papers",
-	"mug: WORLD’S OKAYEST EMPLOYEE": &"cat_mug",
+	"WORLD’S OKAYEST EMPLOYEE": &"cat_mug",
 	"studies fish sales": &"cat_fish",
 	"asleep, painted-on eyes": &"cat_sleep",
 	"on the phone, nodding": &"cat_call",

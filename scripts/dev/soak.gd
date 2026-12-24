@@ -106,10 +106,10 @@ static func _prefix(hours_: float) -> String:
 	return "soak_hours" if hours_ > 0.0 else "soak"
 
 
-## Runs between samples: every 100 at high speed, every 5 at normal speed
+## Runs between samples: every 100 at high speed (ten samples in a short soak), every 5 at normal speed
 ## (two hours are only ~45 runs).
-static func sample_interval(hours_: float) -> int:
-	return 5 if hours_ > 0.0 else 100
+static func sample_interval(hours_: float, runs := 1000) -> int:
+	return 5 if hours_ > 0.0 else clampi(runs / 10, 1, 100)
 
 
 static func format_sample(s: Dictionary) -> String:
@@ -125,7 +125,7 @@ func _ready() -> void:
 		var args := parse_args(OS.get_cmdline_user_args())
 		runs_target = args["runs"]
 		hours = args["hours"]
-		sample_every = sample_interval(hours)
+		sample_every = sample_interval(hours, runs_target)
 		var prefix := _prefix(hours)
 		log_path = log_for(hours)
 		scores_path = "user://%s_cats.json" % prefix
