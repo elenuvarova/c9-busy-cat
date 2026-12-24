@@ -392,6 +392,15 @@ func test_a_newcomer_with_the_boss_turned_away_taps_at_once() -> void:
 	assert_int(run.stats.taps).is_equal(1)
 
 
+## The bot's tap on the frame before is not the person's button: their first press was lost.
+func test_a_newcomer_taps_at_once_even_right_after_a_tap_of_the_bot() -> void:
+	var run := Run.new(tuning)
+	run.step(DT, true, false)
+	run.spare_newcomer()
+	run.step(DT, true, false)
+	assert_int(run.stats.taps).is_equal(2)
+
+
 ## A lecture may run past 18:00; the frame it ends is not a last chance to party.
 func test_a_tap_after_closing_time_does_not_count() -> void:
 	var t := Tuning.new()

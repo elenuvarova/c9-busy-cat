@@ -127,6 +127,7 @@ func quota_made() -> bool:
 ## people drum on the button as they join: a look already under way does not count against them.
 func spare_newcomer() -> void:
 	cat_spared = _looking_round()
+	_cat_was = false # the bot's button was never theirs
 	bot_fun = score + roundi(pot.pot)
 
 
