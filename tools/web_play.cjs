@@ -137,6 +137,7 @@ async function session(browser, port, out, name, opts = {}) {
 		state: () => page.evaluate(() => window.__busycat),
 		speed: (k) => page.evaluate((x) => window.__speed(x), k),
 		files: () => page.evaluate(readFiles),
+		put: (files) => page.evaluate(putFiles, files),
 		// The browser writes a file down a moment after the game saves it, seconds after on a slow
 		// machine: to be waited for before a reload.
 		async stored(file, pattern, seconds = 10) {
