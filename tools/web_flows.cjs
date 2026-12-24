@@ -284,6 +284,19 @@ const SCENARIOS = {
 		await s.close();
 	},
 
+	// Two tabs of one browser, both open before either saves: neither drops the other's names.
+	async two_tabs(open) {
+		const first = await open({ ...auto, files: SHORT });
+		const second = await open({ ...auto, tabOf: first });
+		await first.page.bringToFront(); await named(first); await first.stored("cats.json", /"name"/);
+		// The first tab stands still behind the other, as a hidden one does, and leaves it the processor.
+		await first.page.evaluate(() => { window.requestAnimationFrame = () => 0; });
+		await second.page.bringToFront(); let st = await named(second);
+		second.check(st.cats === 2, "the second tab's board has both names", st.cats);
+		st = await reloaded(first); first.check(st.cats === 2, "and so has the next load", st.cats);
+		await second.page.close(); await first.close();
+	},
+
 	// ---------------------------------------------------------------- the title
 	// Title 7 s, demo 8 s, and today's board 5 s only when someone has scored today.
 	async attract_cycle(open) {

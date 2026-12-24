@@ -68,7 +68,21 @@ func _rename(from: String, to: String) -> Error:
 	return DirAccess.rename_absolute(ProjectSettings.globalize_path(from), ProjectSettings.globalize_path(to))
 
 
+## On the web another tab may have saved since this one read its table: its copy is in the
+## storage both tabs share, and a save from the old table would drop its names. The table the
+## screens hold is refilled, not replaced.
+func _take_other_tabs() -> void:
+	var copy := copies.newer(path, [path + ".tmp"])
+	if not ScoreTable.is_table(copy):
+		return
+	var theirs := ScoreTable.from_json(copy)
+	table.clear()
+	for entry in theirs.top(ScoreTable.MAX_ENTRIES):
+		table.submit(entry["name"], entry["score"], entry["time"])
+
+
 func submit(name: String, score: int) -> int:
+	_take_other_tabs()
 	var place := table.submit(name, score, int(Time.get_unix_time_from_system()), today_start())
 	_save()
 	changed.emit()

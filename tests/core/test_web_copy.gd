@@ -185,6 +185,25 @@ func test_a_damaged_copy_of_the_settings_leaves_the_file() -> void:
 		assert_float(BoothConfig.load_from(CFG, copy).day_length).override_failure_message(damage).is_equal(75.0)
 
 
+## Two tabs of one browser share localStorage, and each has the table it loaded.
+func test_a_name_signed_in_one_tab_is_not_lost_to_the_other() -> void:
+	var first := _scores()
+	var second := _scores()
+	first.submit("ABC", 10)
+	assert_int(second.submit("DEF", 20)).is_equal(1)
+	assert_array(_names(second)).is_equal(["DEF", "ABC"])
+	assert_array(_names(_scores())).is_equal(["DEF", "ABC"])
+
+
+func test_the_table_the_screens_hold_takes_the_other_tabs_names() -> void:
+	var first := _scores()
+	var second := _scores()
+	var shown := second.table
+	first.submit("ABC", 10)
+	second.submit("DEF", 20)
+	assert_object(second.table).is_same(shown)
+
+
 func test_outside_a_browser_nothing_is_kept() -> void:
 	var real := WebCopy.new()
 	real.keep(PATH, "text")
