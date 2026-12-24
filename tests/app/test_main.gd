@@ -937,3 +937,17 @@ func test_after_a_boss_signs_no_cat_row_is_lit() -> void:
 	main.flow.name_confirmed.emit(&"cat", "AAA", 3000)
 	main.flow.name_confirmed.emit(&"boss", "AAA", 300)
 	assert_array(_lit()).is_empty()
+
+
+## The window on the second monitor draws only when told, and nothing else changes as the boss
+## signs: his name stayed off the big screen until the next day began.
+func test_the_board_window_is_drawn_again_when_a_name_is_signed() -> void:
+	main.board.window_allowed = true
+	main.board.screen_count_source = func() -> int: return 2
+	main.board.game_screen_source = func() -> int: return 0
+	main.board.window_screen_source = func() -> int: return 1
+	main.board.refresh()
+	for side: StringName in [&"boss", &"cat"]:
+		var drawn := main.board.redraws
+		main.call("_on_name", side, "REX", 100)
+		assert_int(main.board.redraws).is_greater(drawn)

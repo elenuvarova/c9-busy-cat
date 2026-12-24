@@ -660,6 +660,7 @@ func _on_name(side: StringName, name: String, value: int) -> void:
 	sound.play(&"confirm")
 	var place := (cats if side == &"cat" else bosses).submit(name, value)
 	_mark_place = place if side == &"cat" else 0
+	board.redraw() # the boss's name changes nothing else the window looks at
 
 
 ## Who plays this day, for the log and the timesheet.
