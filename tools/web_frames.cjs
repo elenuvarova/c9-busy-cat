@@ -13,7 +13,6 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const os = require("os");
 const { chromium } = require("playwright-core");
 
 const ROOT = path.resolve(__dirname, "..", "build", "web");
@@ -22,19 +21,6 @@ const TYPES = { ".html": "text/html", ".js": "text/javascript", ".wasm": "applic
 function arg(name, fallback) {
 	const i = process.argv.indexOf(name);
 	return i > 0 ? process.argv[i + 1] : fallback;
-}
-
-function findChrome() {
-	if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
-	const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
-	const dirs = fs.readdirSync(cache).filter((d) => d.startsWith("chromium_headless_shell-")).sort().reverse();
-	for (const d of dirs) {
-		for (const sub of ["chrome-headless-shell-mac-arm64", "chrome-mac-arm64", "chrome-headless-shell-mac-x64"]) {
-			const bin = path.join(cache, d, sub, "chrome-headless-shell");
-			if (fs.existsSync(bin)) return bin;
-		}
-	}
-	throw new Error("no headless Chromium found; set CHROME_BIN");
 }
 
 async function main() {
@@ -60,7 +46,7 @@ async function main() {
 	await new Promise((r) => server.listen(0, "127.0.0.1", r));
 	const port = server.address().port;
 
-	const browser = await chromium.launch({ executablePath: findChrome(), args: ["--mute-audio", "--use-angle=metal", "--autoplay-policy=no-user-gesture-required"] });
+	const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ["--mute-audio", "--use-angle=metal", "--autoplay-policy=no-user-gesture-required"] });
 	const [vw, vh] = arg("--size", "1280x720").split("x").map(Number);
 	const touch = process.argv.includes("--touch");
 	const record = process.argv.includes("--record");

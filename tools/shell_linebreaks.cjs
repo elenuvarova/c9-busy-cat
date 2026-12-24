@@ -11,13 +11,6 @@ const ROOT = path.resolve(process.argv[2] || path.join(__dirname, "..", "build",
 const SIZES = [[320, 568], [390, 844], [568, 320], [667, 375], [844, 390], [1024, 768], [1280, 720], [1440, 900], [1920, 1080]];
 const SHORT = ["a", "an", "the", "and", "or", "but", "nor", "of", "to", "in", "on", "at", "by", "for", "with", "as", "if", "is", "it", "be", "up", "no", "so", "via", "from", "into", "onto", "per"];
 
-function findChrome() {
-	if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
-	const cache = path.join(os.homedir(), "Library", "Caches", "ms-playwright");
-	const d = fs.readdirSync(cache).filter((x) => x.startsWith("chromium_headless_shell-")).sort().reverse()[0];
-	return path.join(cache, d, "chrome-headless-shell-mac-arm64", "chrome-headless-shell");
-}
-
 (async () => {
 	const server = http.createServer((req, res) => {
 		const file = req.url.split("?")[0] === "/" ? "index.html" : req.url.split("?")[0].slice(1);
@@ -27,7 +20,7 @@ function findChrome() {
 		fs.createReadStream(full).pipe(res);
 	});
 	await new Promise((r) => server.listen(0, "127.0.0.1", r));
-	const browser = await chromium.launch({ executablePath: findChrome(), args: ["--mute-audio"] });
+	const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, args: ["--mute-audio"] });
 	let bad = 0;
 	for (const [w, h] of SIZES) {
 		const touch = w < 900;
