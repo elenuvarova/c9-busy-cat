@@ -647,7 +647,7 @@ func test_quit_keys_held_down_never_quit() -> void:
 		main.close_asked(start)
 		var quits := 0
 		# A system whose key repeat starts late, then repeats slowly.
-		for after in [1200, 1900, 2600, 3300, 4000, 4700]:
+		for after in [1900, 2600, 3300, 4000, 4700]:
 			quits += int(_asked_after_a_frame(start + after))
 		for code: Key in keys:
 			_key(code, false)
@@ -682,6 +682,17 @@ func test_a_second_request_without_keys_quits_after_held_keys_are_let_go() -> vo
 	assert_bool(_asked_after_a_frame(at + 1000)).is_false()
 	_key(KEY_ALT, false)
 	assert_bool(_asked_after_a_frame(at + 2000)).is_true()
+
+
+## A key that something lies on must not make the game impossible to close: key repeat
+## starts within two seconds everywhere, so a later request is another press.
+func test_a_stuck_key_does_not_keep_the_game_from_closing() -> void:
+	_key(KEY_ALT, true)
+	var at := Time.get_ticks_msec()
+	main.close_asked(at)
+	var again := _asked_after_a_frame(at + Main.QUIT_SURELY)
+	_key(KEY_ALT, false)
+	assert_bool(again).is_true()
 
 
 const NOWHERE := "user://test_main_no_such_folder/booth.cfg"

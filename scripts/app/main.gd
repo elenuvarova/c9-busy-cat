@@ -23,9 +23,11 @@ const OPERATOR_IDLE_MAX := 180.0
 ## Cmd+Q, Alt+F4 or the window's button asks first; again within QUIT_WINDOW msec quits.
 ## "Again" means the keys were let go in between: a held key repeats, and how late that
 ## starts is the system's setting. Requests closer than QUIT_FRESH are one key too,
-## should the system keep the keys to itself.
+## should the system keep the keys to itself. No key repeat starts later than
+## QUIT_SURELY, so then it is another press even if a key seems stuck.
 const QUIT_WINDOW := 5000
 const QUIT_FRESH := 600
+const QUIT_SURELY := 2500
 const QUIT_KEYS: Array[Key] = [KEY_Q, KEY_F4, KEY_META, KEY_ALT]
 const S = BoothFlow.Screen
 
@@ -341,7 +343,7 @@ func _notification(what: int) -> void:
 ## The game is asked to close. True when it should: asked before, a moment ago, by another press.
 func close_asked(now := Time.get_ticks_msec()) -> bool:
 	var since := now - _close_at
-	var again := _close_at >= 0 and _quit_let_go and since >= QUIT_FRESH and since <= QUIT_WINDOW
+	var again := _close_at >= 0 and since >= (QUIT_FRESH if _quit_let_go else QUIT_SURELY) and since <= QUIT_WINDOW
 	_close_at = now
 	_quit_let_go = false
 	_quit_note.visible = true
