@@ -2,6 +2,7 @@
 // and its failures, the title's three parts, joining, walking away, the timesheet, the name, the
 // board, the day turning over, the operator menu from every screen, gamepads, phone, a hidden tab.
 // Each scenario gets `open(opts)`, which loads the game in a fresh browser profile.
+const http = require("http");
 const { sleep } = require("./web_play.cjs");
 
 const DAY = 24 * 3600;
@@ -771,6 +772,56 @@ const SCENARIOS = {
 		await next(s, "name"); await both("name");
 		await saveName(s); await both("board");
 		await toTitle(s); await both("title");
+		await s.close();
+	},
+
+	// The game in a frame on another site: a click in it, on the field or beside it, gives it the keys.
+	async framed(open) {
+		for (const [label, at] of [["on the field", 0.5], ["beside it", 0.02]]) {
+			const s = await open({ unready: true });
+			// "localhost" and "127.0.0.1" are two sites to a browser, both allowed what the game needs.
+			const host = http.createServer((q, r) => { r.writeHead(200, { "Content-Type": "text/html" }); r.end(`<body style="margin:0"><input id="other"><br><iframe src="http://127.0.0.1:${s.port}/" style="border:0;width:1200px;height:560px"></iframe></body>`); });
+			await new Promise((r) => host.listen(0, "127.0.0.1", r));
+			await s.page.goto(`http://localhost:${host.address().port}/`);
+			await s.page.click("#other");
+			const frame = await (await s.page.waitForSelector("iframe")).contentFrame();
+			await frame.waitForSelector("#boot.gone", { state: "attached", timeout: 180000 });
+			await frame.waitForFunction(() => window.__busycat, null, { timeout: 10000 });
+			await sleep(700);
+			const box = await (await s.page.$("iframe")).boundingBox();
+			// The top of the frame, so that the click itself is the boss's at most.
+			await s.page.mouse.click(box.x + box.width * at, box.y + 40);
+			await sleep(4000); // the day it may have started is on
+			const before = await frame.evaluate(() => window.__busycat);
+			await s.page.keyboard.down("m"); await sleep(500);
+			const st = await frame.evaluate(() => window.__busycat);
+			await s.page.keyboard.up("m");
+			s.check(st.cat_held, `${label}: the cat's key reaches the game`, [before.screen, st.screen, st.cat_held]);
+			await s.close(); host.close();
+		}
+	},
+
+	// A frame that may not read gamepads (Permissions-Policy): the page still comes back from lost graphics.
+	async lost_without_gamepads(open) {
+		const forbidden = () => { navigator.getGamepads = () => { throw new DOMException("disallowed by permissions policy", "SecurityError"); }; };
+		const s = await open({ init: [[forbidden]] }); await sleep(600);
+		await s.press("m"); await s.until((x) => x.screen === "play", 5, "a day without gamepads");
+		await s.page.evaluate(() => { window.__old = true; document.getElementById("canvas").getContext("webgl2").getExtension("WEBGL_lose_context").loseContext(); });
+		const back = await s.page.waitForFunction(() => !window.__old, null, { timeout: 30000 }).then(() => true, () => false);
+		s.check(back, "it reloads by itself", s.errors.slice(0, 3));
+		if (back) { s.errors.length = 0; await s.ready(); }
+		await s.close();
+	},
+
+	// Somewhere else and back with the browser's own button.
+	async back_button(open) {
+		const s = await open({ ...auto, files: SHORT }); await sleep(600);
+		await named(s); await s.page.keyboard.down("m"); await sleep(200);
+		await s.page.goto(`http://127.0.0.1:${s.port}/NOTICES.txt`); await s.page.keyboard.up("m");
+		await s.page.goBack(); await s.ready(); await sleep(800);
+		let st = await s.state();
+		s.check(["attract", "board"].includes(st.screen) && st.cats === 1 && !st.cat_held && !st.boss_held, "back: the title or the board, the name, no button down", [st.screen, st.cats, st.cat_held, st.boss_held]);
+		await toTitle(s); await sleep(600); await s.press("m"); await s.until((x) => x.screen === "join", 2, "and it plays");
 		await s.close();
 	},
 

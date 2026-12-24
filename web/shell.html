@@ -240,7 +240,10 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	}
 	function padsDown() {
 		const out = [];
-		for (const pad of navigator.getGamepads ? navigator.getGamepads() : []) {
+		let pads = [];
+		// In a frame that may not read gamepads (Permissions-Policy) the call throws.
+		try { pads = (navigator.getGamepads && navigator.getGamepads()) || []; } catch (e) {}
+		for (const pad of pads) {
 			if (pad) pad.buttons.forEach((b, i) => { if (b.pressed) out.push(pad.index + ":" + i); });
 		}
 		return out;
