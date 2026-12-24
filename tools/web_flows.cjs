@@ -517,6 +517,7 @@ const SCENARIOS = {
 	// ?hold: one press turns him and he looks his full two seconds; every look takes one press.
 	async press_is_hold(open) {
 		const s = await open({ query: "?hold" }); await sleep(600);
+		const words = await s.page.textContent("#sub"); s.check(words.includes("boss: tap to look"), "the loading page says how ?hold works", words);
 		await s.press("z"); await s.until((x) => x.screen === "play", 5, "play"); await sleep(2300);
 		let whole = 0; // a bot cat caught under a look cuts it short with a lecture
 		for (let i = 0; i < 3; i++) {
