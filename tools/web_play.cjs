@@ -125,6 +125,7 @@ async function session(browser, port, out, name, opts = {}) {
 		await page.waitForSelector("#boot.gone", { timeout: 90000, state: "attached" });
 		await page.waitForFunction(() => window.__busycat, null, { timeout: 10000 });
 	};
+	page.setDefaultNavigationTimeout(120000); // a computer busy with other graphics opens a page in half a minute
 	if (opts.files) { await page.goto(`http://127.0.0.1:${port}/NOTICES.txt`); await page.evaluate(putFiles, opts.files); }
 	if (opts.before) await opts.before(page, context);
 	await page.goto(`http://127.0.0.1:${port}/${opts.query || ""}`);
