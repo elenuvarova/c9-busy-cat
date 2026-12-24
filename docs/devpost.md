@@ -68,7 +68,7 @@ The booth plumbing (screen flow, offline scoreboard, second monitor, operator me
 ## Accomplishments that we're proud of
 
 - A complete booth loop, from attract screen through the duel, timesheet, name and board, and back, with no reset between players.
-- 429 automated tests, all green; 3000 booth cycles in a row with no leaked nodes; the browser build played by a script in Chrome's and Safari's engines, with a referee program that compares every frame of a duel with the written rules.
+- 445 automated tests, all green; 3000 booth cycles in a row with no leaked nodes; the browser build played by a script in Chrome's and Safari's engines, with a referee program that compares every frame of a duel with the written rules.
 - Drawn on a 320×180 canvas that scales by whole pixels on desktop and booth screens and fills the screen on phones; checked at 13 screen sizes.
 
 ## What we learned
@@ -134,16 +134,16 @@ Link to paste: `https://github.com/elenuvarova/c9-busy-cat/blob/main/AI_SHOWCASE
 
 ## Gallery
 
-Upload in this order. All are real frames of the web build, 1920×1080: the game frames from seeded bot runs, the board with sample names. Before uploading, compare them with the game as it is now: the frames of 12 Dec show older screens (the boss's card on the title, for one).
+Upload in this order. All are real frames of the web build, 1920×1080: one session played by a script on 24 Dec, with made-up names on the board.
 
 | File | Caption |
 |---|---|
 | `img/devpost/1-title.png` | Two buttons: the boss holds to look, the cat taps to party. |
 | `img/devpost/2-boss-looks.png` | He turned. Stop! |
 | `img/devpost/3-party.png` | ×5 PARTY: the streak brings out the disco ball. |
-| `img/devpost/4-caught.png` | Caught: "Is that a joystick?" Verbal warning. |
-| `img/devpost/5-boss-wins.png` | 18:00, FUN under quota: "Model employee. HR is concerned." |
-| `img/devpost/6-cat-wins.png` | Quota reached: Vice President of Naps. |
+| `img/devpost/4-caught.png` | Caught: "Are those MY snacks?" Verbal warning. |
+| `img/devpost/5-boss-wins.png` | The third catch: FIRED. Reason: "cat." |
+| `img/devpost/6-cat-wins.png` | Quota reached: PROMOTED to Chief Fun Officer. |
 | `img/devpost/7-board.png` | Cats of the day and the boss of the day, stored locally. |
 | `img/devpost/caught.gif` | Six seconds of play (640×360). |
 

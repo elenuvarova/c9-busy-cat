@@ -15,7 +15,6 @@ Run the commands from the main checkout of this repository, on `proto/greybox`. 
 | Check the sentences about which tools were used: the About text, "JetBrains tools" and the top of `AI_SHOWCASE.md`. Take a screenshot or a short recording of Rider and Air at work. | The sentences are true and there is a picture of it |
 | Decide the author e-mail: every commit carries a personal address, public with the repository. See "History" at the end. | Decided **before** step 7 |
 | Watch the final video. | Approved |
-| Have the gallery and the GIF retaken from the current build (an agent can): the ones of 12 Dec show the old title cards, among other things. | `img/devpost/` matches what the site shows |
 | Optional: play it with one other person, on a phone and with a second monitor if possible. | Notes in `docs/playtest.md`, texts updated |
 
 ## 1. Bring the work together (Agent)

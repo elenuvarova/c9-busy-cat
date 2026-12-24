@@ -249,7 +249,7 @@ const SCENARIOS = {
 		st = await s.until((x) => x.fakes >= 1, 2, "fake");
 		s.check(st.cups === 6, "a fake costs no cup", st.cups);
 		await sleep(2200);
-		await s.down("z"); await sleep(450); await s.shot("boss-turning"); await s.up("z"); // let go during the turn: called off
+		await s.down("z"); await s.until((x) => x.boss === "turn", 3, "he turns"); await s.up("z"); await s.shot("boss-turning"); // let go during the turn: called off
 		await sleep(2000);
 		st = await s.state();
 		s.check(st.cups === 5 && st.looks === 0, "a turn called off spends a cup but is not a look", st);
