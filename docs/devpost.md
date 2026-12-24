@@ -70,7 +70,7 @@ Not everything here is new. The screens around the duel, the board storage, the 
 
 - A second player can walk up in the middle of a day, press the bot's button and be in the duel at once.
 - A referee program that knows only the written rules. It watches scripted duels in the browser build and compares every frame with what the rules say should happen.
-- 445 automated tests pass, and the machine has played 3000 days back to back without leaking nodes.
+- 477 automated tests pass, and the machine has played 3000 days back to back without leaking nodes.
 - Drawn on a 320×180 canvas that scales by whole pixels on desktop and booth screens and fills the screen on phones; checked at 13 screen sizes.
 
 ## What we learned
@@ -127,7 +127,7 @@ Form question "Did you use JetBrains IDEs with JetBrains Air to build or orchest
 
 ```markdown
 - **JetBrains Rider** is where the project lives: the GDScript, the Godot scenes, running and debugging the game, and the git history. Its settings are in the repository (`.idea`).
-- **JetBrains Air** ran Claude inside Rider, and Claude built the game there. It started with the rules of the duel, each with a failing test first, then made the bots that play both sides, the balance table, the loading screen and the scripts that publish the site. Sprites and sound came from PixelLab; Elena picked the cast and approved the art plan. For the last checks several agents worked at once, two of them in the cloud. Each task has a row in `AI_SHOWCASE.md`, rejected work included.
+- **JetBrains Air** ran Claude inside Rider, and Claude built the game there. It started with the rules of the duel, each with a failing test first, then made the bots that play both sides, the balance table, the loading screen and the scripts that publish the site. Sprites and sound came from PixelLab; Elena picked the cast and approved the art plan. For the last checks several agents worked at once, some on this computer and some in the cloud. Each task has a row in `AI_SHOWCASE.md`, rejected work included.
 ```
 
 ## Bonus: Best AI-Powered Workflow Story
