@@ -258,6 +258,21 @@ func test_the_demo_says_all_the_time_how_to_play() -> void:
 	assert_str(main._office.pot_label()).is_equal("pot %d" % roundi(main.run.pot.pot))
 
 
+## A gamepad that is in is named on the cards, the shared one by the hand that plays.
+func test_the_cards_name_the_gamepad_that_is_in() -> void:
+	var main := _title()
+	main.set_process(false)
+	main.web = true
+	main.touch = false
+	Controls.forget_pads()
+	Controls.ensure([0])
+	await _drawn_main(main)
+	var tags := [main.written["< BOSS"].back()[0], main.written["CAT >"].back()[0]]
+	Controls.forget_pads()
+	Controls.ensure([])
+	assert_array(tags).contains_exactly(["Z or D-pad to start", "M or pad A to start"])
+
+
 ## The words on the screen that stand on neither card.
 func _off_card(main: MainSpy) -> Array:
 	return main.written[""].map(func(r: Array) -> String: return r[0])

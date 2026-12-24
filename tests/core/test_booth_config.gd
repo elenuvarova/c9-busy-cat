@@ -111,3 +111,17 @@ func test_a_save_cut_off_loses_no_setting() -> void:
 	DirAccess.rename_absolute(path, path + ".tmp")
 	assert_float(BoothConfig.load_from(path).volume).is_equal_approx(0.5, 0.001)
 	DirAccess.remove_absolute(path + ".tmp")
+
+
+## The new file is written beside the old one: a save that fails has not touched the old.
+func test_a_save_that_cannot_be_written_leaves_the_old_file() -> void:
+	var path := "user://test_booth_kept.cfg"
+	var c := BoothConfig.new()
+	c.volume = 0.3
+	assert_int(c.save(path)).is_equal(OK)
+	DirAccess.make_dir_absolute(path + ".tmp")
+	c.volume = 0.5
+	assert_int(c.save(path)).is_not_equal(OK)
+	assert_float(BoothConfig.load_from(path).volume).is_equal_approx(0.3, 0.001)
+	DirAccess.remove_absolute(path + ".tmp")
+	DirAccess.remove_absolute(path)

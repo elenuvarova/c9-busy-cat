@@ -531,3 +531,24 @@ func test_on_slow_frames_the_words_of_a_catch_last_as_long_as_the_lecture() -> v
 		if run.boss.phase != BossMove.Phase.LECTURE:
 			break
 	assert_int(frames).is_greater(50)
+
+
+## The ear that drops at a takeover was not held out: nothing to say about an empty cup.
+func test_an_ear_dropped_by_a_takeover_says_nothing_about_coffee() -> void:
+	run.boss.cups_left = 0
+	run.step(1.0 / 60.0, false, true)
+	assert_int(run.boss.phase).is_equal(BossMove.Phase.HINT)
+	run.take_over_boss()
+	assert_str(office.boss_says()).is_empty()
+
+
+## The bot's streak was banked: a few taps of the person who took over have not learnt it.
+func test_a_streak_the_bot_banked_does_not_count_for_the_next_one() -> void:
+	office.bot_cat = true
+	_cat_for(2.0, true)
+	_cat_for(1.0, false)
+	office.bot_cat = false
+	_cat_for(0.5, true)
+	_cat_for(1.0, false) # the person banks a few taps
+	_cat_for(0.5, true)
+	assert_str(office.pot_label()).contains("stop to keep it")
