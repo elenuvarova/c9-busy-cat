@@ -878,7 +878,8 @@ const SCENARIOS = {
 		const soundAfter = async (running) => { let now = await sound(); for (let i = 0; i < 100 && now.includes("running") !== running; i++) { await sleep(100); now = await sound(); } return now; };
 		const before = await soundAfter(true); await hide(true); const during = await soundAfter(false);
 		s.check(before.includes("running") && !during.includes("running"), "a hidden tab is silent", [before, during]);
-		s.check(!(await s.state()).cat_held, "and holds no key"); await s.up("m");
+		// The key comes up in the game's next frame; the sound can stop before it.
+		await sleep(500); s.check(!(await s.state()).cat_held, "and holds no key"); await s.up("m");
 		await hide(false); const after = await soundAfter(true); s.check(after.includes("running"), "back in front, the sound is back", after);
 		await s.close();
 	},
