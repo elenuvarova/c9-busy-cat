@@ -4,7 +4,7 @@ Under 3 minutes, readable with the sound off: every instruction is a caption in 
 
 ## Cut v1 (24 Dec 2026)
 
-1:44, 1920×1080, 30 fps, H.264 and AAC, -16 LUFS. Filmed again on 25 Dec from commit a98446f, with the words the game shows now; the first render, from 4c4efc9, is kept as `renders/busycat-v1-4c4efc9.mp4`. The game sits at exactly 5× in a frame, with the caption below it, so no caption covers the game.
+1:48, 1920×1080, 30 fps, H.264 and AAC, -16 LUFS. Filmed again on 25 Dec from commit a98446f, with the words the game shows now; the first render, from 4c4efc9, is kept as `renders/busycat-v1-4c4efc9.mp4`. The game sits at exactly 5× in a frame, with the caption below it, so no caption covers the game. The render with cards in place of the JetBrains recording is kept as `renders/busycat-v1-cards.mp4`.
 
 | Time | Shot | Caption |
 |---|---|---|
@@ -24,13 +24,15 @@ Under 3 minutes, readable with the sound off: every instruction is a caption in 
 | 0:59 | Timesheet: cat wins | Quota reached |
 | 1:03 | Today's board | Made for a booth: the board works offline, and on a second monitor |
 | 1:07 | Operator menu | Hold Esc for two seconds |
-| 1:09 | JetBrains part, three cards of 8 s: `Run.step`, a run of `test_boss.gd`, four rows of `AI_SHOWCASE.md` | |
-| 1:33 | How it was made | |
-| 1:39 | End card | |
+| 1:09 | Rider: the boss's rule and its test in the editor. Air: Claude reads both, runs six test suites and the bots' balance table | Built in JetBrains Rider, with Claude run through JetBrains Air |
+| 1:37 | How it was made | |
+| 1:43 | End card | |
 
 **Footage** is one scripted session of the web build in headless Chromium: a two-player day that ends in a firing, a day against the bot that the cat wins, both signed on the board, then the operator menu. Both buttons are pressed by the script. The game runs on a virtual clock (1/60 s steps), so the takes do not depend on how busy the computer is, and the same seed gives the same days.
 
 **Sound** is put together from `assets/audio/`: the recorder notes every sound the game itself starts (hooked in Web Audio, nothing in the game changes), and `edit-v1.cjs` places the file at that frame with the game's pitch. The music is both party mixes running from the first frame, with `Sound.mix`'s levels during play and the muffled mix elsewhere. In the game the title and timesheet are silent; in the video the music carries on under them.
+
+**The JetBrains part** is filmed in the real project on 25 Dec, with waiting cut out: the editor first (the shot of `boss.gd` is held for its last second), then a session of Claude in Air. `jetbrains-take/recwin.swift` records the Rider window alone, without a cursor or sound; `jetbrains-take/cut.sh` cuts the two takes to 28 s in `footage-v1/jetbrains.mov`. Without that file the build falls back to three cards.
 
 **Commands**, with the project in `~/Movies/Busy Cat video/` and `NODE_PATH` pointing at a folder with `playwright-core`:
 
@@ -38,7 +40,7 @@ Under 3 minutes, readable with the sound off: every instruction is a caption in 
 tools/export.sh web                                   # in the repository
 node film-v1.cjs <repo> session 3                     # footage-v1/session/
 (cd <repo> && tools/test.sh res://tests/core/test_boss.gd) > jetbrains-cards/test_boss.txt
-./build-v1.sh <repo>                                  # renders/busycat-v1.mp4
+JB_START=0 JB_LEN=28 ./build-v1.sh <repo>            # renders/busycat-v1.mp4
 python3 sync-v1.py <repo>                             # checks sound against picture
 ```
 
@@ -46,7 +48,6 @@ The gallery frames are the same session replayed at 1920×1080: `STILLS=30,2299,
 
 ## Still to do
 
-- The JetBrains part: record 20–30 s of Rider and Air and save it as `footage-v1/jetbrains.mov`, then run `JB_START=<first second to use> JB_LEN=25 ./build-v1.sh <repo>`. It replaces the three cards, is fitted into the picture frame, and its own sound is dropped. Keep names, e-mail addresses and other projects out of the recording.
 - Listen to the cut: it was checked by measurement only, never played aloud.
 - The maintainer's review.
 
