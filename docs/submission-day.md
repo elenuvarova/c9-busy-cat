@@ -13,7 +13,7 @@ Run the commands from the main checkout of this repository, on `proto/greybox`. 
 | Read <https://cloud9.devpost.com/rules> and <https://cloud9.devpost.com/details/submission-specifics> in a browser. Check: deadline, age and country eligibility, several entries by one person, video rules, licence, what the form asks, how long the build must stay online. | Nothing contradicts [devpost.md](devpost.md) |
 | Look at and listen to everything `AI_SHOWCASE.md` marks "pending" (sprites of batches 8 and 9, the last three extras, all the sound). | Yes or no for each |
 | Check the sentences about which tools were used: the About text, "JetBrains tools" and the top of `AI_SHOWCASE.md`. Take a screenshot or a short recording of Rider and Air at work. | The sentences are true and there is a picture of it |
-| Decide the author e-mail: every commit carries a personal address, public with the repository. See "History" at the end. | Decided **before** step 7 |
+| ~~Decide the author e-mail~~: the commits carry a personal address, public with the repository. | Decided 25 Dec 2026: Elena leaves it as it is |
 | Watch the final video. | Approved |
 | Optional: play it with one other person, on a phone and with a second monitor if possible. | Notes in `docs/playtest.md`, texts updated |
 
@@ -80,7 +80,7 @@ git push origin solo-loop
 
 ## 5. Make the repository public (Maintainer, or an agent with a yes)
 
-- Before: step 4, and the e-mail decision of step 0. Delete the agents' working branches, which would become public too: `git ls-remote origin 'refs/heads/claude/*'` lists them, `git push origin --delete <name>` removes one.
+- Before: step 4. Delete the agents' working branches, which would become public too: `git ls-remote origin 'refs/heads/claude/*'` lists them, `git push origin --delete <name>` removes one.
 - Do: GitHub → Settings → General → Danger Zone → Change visibility → Public. Or `gh repo edit elenuvarova/c9-busy-cat --visibility public --accept-visibility-change-consequences`.
 - Then the About panel. The description there still describes the first, dropped version and must be replaced:
 
@@ -178,4 +178,4 @@ Keep the site, the repository, the release and the video online and free (record
 | Use GitHub's no-reply address for new commits only | Old commits still show it |
 | Rewrite all history to the no-reply address before going public (`git filter-repo --mailmap`, force push, tags moved) | **Every commit hash changes.** The hashes quoted in `AI_SHOWCASE.md`, the QA reports, `docs/case/claims.md` and the site's build commits stop resolving; other branches and worktrees must be recreated. Cannot be undone on GitHub once others have cloned |
 
-Nothing has been rewritten.
+Decided 25 Dec 2026: keep it. Nothing has been rewritten.
