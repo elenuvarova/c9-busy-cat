@@ -224,6 +224,14 @@ const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
 	// The game already runs for a moment behind the loading screen. A key pressed then is no press:
 	// it would start a day that nobody sees.
 	addEventListener("keydown", (e) => { if (!lost && !boot.classList.contains("gone")) e.stopImmediatePropagation(); }, true);
+	// The engine keeps every key it hears from the browser, so it must not hear the browser's own:
+	// F1 to F12, and shortcuts such as Ctrl+R or Ctrl+plus. The keys the game plays with (see
+	// controls.gd) stay the game's whatever is held with them: with two players on one keyboard a
+	// hand on Ctrl must not cost the other a press, and Alt+left would leave the page.
+	const GAME_CODES = /^(Key[ZAML]|Arrow\w+|Enter|NumpadEnter|Space|Escape|(Control|Meta|Alt|Shift)\w+)$/;
+	const isBrowsers = (e) => /^F\d+$/.test(e.code) || ((e.ctrlKey || e.metaKey || e.altKey)
+		&& !GAME_CODES.test(e.code) && !/^[zaml]$/i.test(e.key));
+	addEventListener("keydown", (e) => { if (!lost && isBrowsers(e)) e.stopImmediatePropagation(); }, true);
 	// Keys held on the real keyboard, so that leaving the page can let go of them: the engine
 	// never hears the key-up that happens while another tab or app has the focus.
 	const down = new Map(); // code -> init

@@ -695,6 +695,24 @@ const SCENARIOS = {
 		await s.close();
 	},
 
+	// The browser's own shortcuts stay the browser's; the keys the game plays with stay the game's,
+	// whatever is held with them: on one keyboard a hand on Ctrl must not cost the other player a press.
+	async browser_keys(open) {
+		const s = await open();
+		// Asks the page itself: a key is the browser's when nothing on the page stopped it.
+		const stopped = (init) => s.page.evaluate((i) => { const e = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, ...i }); const c = document.getElementById("canvas"); c.dispatchEvent(e); c.dispatchEvent(new KeyboardEvent("keyup", { bubbles: true, ...i })); return e.defaultPrevented; }, init);
+		for (const [label, init] of [["Ctrl+R", { code: "KeyR", key: "r", keyCode: 82, ctrlKey: true }], ["Cmd+R", { code: "KeyR", key: "r", keyCode: 82, metaKey: true }], ["Ctrl+plus", { code: "Equal", key: "+", keyCode: 187, ctrlKey: true }],
+			["F5", { code: "F5", key: "F5", keyCode: 116 }], ["F11", { code: "F11", key: "F11", keyCode: 122 }], ["F12", { code: "F12", key: "F12", keyCode: 123 }]]) {
+			s.check(!(await stopped(init)), `${label} is left to the browser`);
+		}
+		for (const [label, init] of [["the down arrow", { code: "ArrowDown", key: "ArrowDown", keyCode: 40 }], ["slash, which opens a search in Firefox", { code: "Slash", key: "/", keyCode: 191 }], ["Tab", { code: "Tab", key: "Tab", keyCode: 9 }],
+			["Alt+left arrow, which would leave the page", { code: "ArrowLeft", key: "ArrowLeft", keyCode: 37, altKey: true }], ["Ctrl+L, a press of the cat", { code: "KeyL", key: "l", keyCode: 76, ctrlKey: true }],
+			["Ctrl+A on a French keyboard, a press of the boss", { code: "KeyQ", key: "a", keyCode: 65, ctrlKey: true }]]) {
+			s.check(await stopped(init), `${label} is not`);
+		}
+		await s.close();
+	},
+
 	// Two pads: the first is the boss, the second the cat. One pad: left hand boss, right hand cat.
 	async gamepads(open) {
 		let s = await open({ init: [[PADS]] });
