@@ -47,7 +47,7 @@ People in a queue stand next to each other with nothing to do, so the neighbour 
 
 ## How I built it
 
-Godot 4.7 and GDScript, written in **JetBrains Rider** by Claude, which ran as an agent in **JetBrains Air**. I chose the duel, the two characters, the plan for the art and the fonts. Claude did the programming and the automated testing, and made the sprites, sounds and music in PixelLab. `AI_SHOWCASE.md` in the repository says which choices were whose. The screens around the duel were copied from Quack, another entry of mine; the duel, its bots and the art are new.
+Godot 4.7 and GDScript, written in **JetBrains Rider** by Claude, which ran as an agent in **JetBrains Air**. I chose the duel, the two characters, the plan for the art and the fonts. Claude did the programming and the automated testing, and made the sprites, sounds and music in PixelLab. `AI_SHOWCASE.md` in the repository says which choices were whose.
 
 ## Challenges I ran into
 
