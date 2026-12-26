@@ -788,6 +788,24 @@ func test_quit_keys_let_go_and_pressed_again_quit() -> void:
 		assert_bool(again).is_true()
 
 
+## Cmd (or Alt) kept down while the other key is tapped twice. A Mac keeps the Q going down to
+## itself, its menu takes it, and hands over only the Q coming up.
+func test_quit_key_tapped_twice_under_a_held_cmd_quits() -> void:
+	for keys: Array in [[KEY_META, KEY_Q], [KEY_ALT, KEY_F4]]:
+		main._close_at = -1
+		_key(keys[0], true)
+		var at := Time.get_ticks_msec()
+		assert_bool(main.close_asked(at)).is_false()
+		main._process(0.0)
+		var up := InputEventKey.new()
+		up.keycode = keys[1]
+		up.pressed = false
+		main._input(up)
+		var again := _asked_after_a_frame(at + 1000)
+		_key(keys[0], false)
+		assert_bool(again).override_failure_message("tapped twice: %s" % [keys]).is_true()
+
+
 ## The window's button, the menu and the Dock send no key at all.
 func test_a_second_request_without_keys_quits_after_held_keys_are_let_go() -> void:
 	_key(KEY_ALT, true)

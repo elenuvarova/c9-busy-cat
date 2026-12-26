@@ -123,11 +123,13 @@ def launch():
     return until(lambda s: s["screen"] == "attract", 30, "the title")
 
 
-def quit_keys():
+def quit_keys(let_go=True):
+    """Cmd+Q or Alt+F4. let_go=False: Cmd or Alt stays down, for a second tap under it."""
     if WIN:
         key("alt", True)
         tap("f4")
-        key("alt", False)
+        if let_go:
+            key("alt", False)
     else:
         # Cmd itself goes down and up too, as under a finger: the game takes a second Cmd+Q for a new
         # press only once it has seen the keys let go.
@@ -138,13 +140,14 @@ def quit_keys():
         time.sleep(0.1)
         key("q", False, cmd)
         time.sleep(0.05)
-        key("cmd", False)
+        if let_go:
+            key("cmd", False)
 
 
-def leave():
-    """Quits as an operator would: Alt+F4 or Cmd+Q, twice. Once only asks."""
+def leave(let_go=True):
+    """Quits as an operator would: Alt+F4 or Cmd+Q, twice. Once only asks. let_go=False: Cmd or Alt stays down between."""
     asked = time.time()
-    quit_keys()
+    quit_keys(let_go)
     try:
         code = proc.wait(2)
         check(False, "the quit keys pressed once only ask", code)
@@ -154,7 +157,7 @@ def leave():
         shot("quit")
     if time.time() - asked > 3: # a slow machine: the game waits 5 s for the second press, so ask afresh
         until(lambda s: not s["quit_asked"], 10, "the question to go away")
-        quit_keys()
+        quit_keys(let_go)
         time.sleep(1)
     quit_keys()
     try:
@@ -162,7 +165,7 @@ def leave():
     except subprocess.TimeoutExpired:
         proc.kill()
         code = "still running"
-    check(code == 0, "pressed again, they close it cleanly", code)
+    check(code == 0, "pressed again, they close it cleanly" if let_go else "tapped again under a held Cmd or Alt, they close it cleanly", code)
 
 
 def fresh_start():
@@ -291,7 +294,7 @@ def visit():
     check(s["bosses"] == 1, "the board survives a restart", s["bosses"])
     check(s["day_length"] == 45, "the setting survives a restart", s["day_length"])
     network()
-    leave()
+    leave(let_go=False)
 
 
 def network():

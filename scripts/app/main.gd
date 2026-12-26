@@ -29,6 +29,8 @@ const QUIT_WINDOW := 5000
 const QUIT_FRESH := 600
 const QUIT_SURELY := 2500
 const QUIT_KEYS: Array[Key] = [KEY_Q, KEY_F4, KEY_META, KEY_ALT]
+## Of these, the ones tapped while Cmd or Alt may stay down: coming up is a let-go by itself.
+const QUIT_TAPPED: Array[Key] = [KEY_Q, KEY_F4]
 ## A frame longer than this (s) can hide a finger that came up and went down again. In a shorter
 ## one that is a button that bounces.
 const SLOW_FRAME := 0.04
@@ -119,7 +121,7 @@ var web := OS.has_feature("web")
 var touch := DisplayServer.is_touchscreen_available()
 ## When the game was last asked to close (msec), or -1 when nothing is asked.
 var _close_at := -1
-## A frame with none of the quit keys down has gone by since that request.
+## Since that request a frame with none of the quit keys down has gone by, or Q or F4 came up.
 var _quit_let_go := false
 var _quit_note: Node2D
 
@@ -368,6 +370,8 @@ func _input(event: InputEvent) -> void:
 			_press_point(-1, event.position.x < half)
 		else:
 			_points.erase(-1)
+	elif event is InputEventKey and not event.pressed and event.keycode in QUIT_TAPPED:
+		_quit_let_go = true
 
 
 func _press_point(id: int, boss_side: bool) -> void:

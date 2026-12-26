@@ -6,7 +6,7 @@ Numbers below were taken from the repository on 24 Dec 2026. The steps of the da
 
 | Devpost asks for | Where it is |
 |---|---|
-| Working project (judge-accessible build) | <https://busycat.ontwrpn.com> in any browser; macOS and Windows builds in [release v1.0](https://github.com/elenuvarova/c9-busy-cat/releases/tag/v1.0) |
+| Working project (judge-accessible build) | <https://busycat.ontwrpn.com> in any browser; macOS and Windows builds in [release v1.0.1](https://github.com/elenuvarova/c9-busy-cat/releases/tag/v1.0.1) |
 | Code repository (public, open-source licence) | <https://github.com/elenuvarova/c9-busy-cat>, MIT, `.idea` and `.junie` committed; public since 26 Dec 2026 |
 | Demo video (public, YouTube, under 3 min) | <https://youtu.be/gwz7Js_Mv3Y>, 1:48, public since 26 Dec 2026; how it was cut: [video-plan.md](video-plan.md) |
 | Methodology write-up | Section "Methodology" below |
@@ -70,7 +70,7 @@ Not everything here is new. The screens around the duel, the board storage, the 
 
 - A second player can walk up in the middle of a day, press the bot's button and be in the duel at once.
 - A referee program that knows only the written rules. It watches scripted duels in the browser build and compares every frame with what the rules say should happen.
-- 477 automated tests pass, and the machine has played 3000 days back to back without leaking nodes.
+- 478 automated tests pass, and the machine has played 3000 days back to back without leaking nodes.
 - Drawn on a 320×180 canvas that scales by whole pixels on desktop and booth screens and fills the screen on phones; checked at 13 screen sizes.
 
 ## What we learned
@@ -105,7 +105,7 @@ godot, gdscript, jetbrains-rider, jetbrains-air, claude, pixellab, higgsfield, g
 
 - https://busycat.ontwrpn.com
 - https://github.com/elenuvarova/c9-busy-cat
-- https://github.com/elenuvarova/c9-busy-cat/releases/tag/v1.0
+- https://github.com/elenuvarova/c9-busy-cat/releases/tag/v1.0.1
 
 ## Methodology write-up
 

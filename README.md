@@ -2,7 +2,7 @@
 
 A two-button duel at the office, made for event booths. One player is a cat who **taps** to party at work; the other is the bulldog boss who **holds** his button to turn round and catch it. A working day lasts 60 seconds. Alone, a bot plays the other side.
 
-**[Play it in your browser](https://busycat.ontwrpn.com)** (on a phone, hold it sideways: each half of the screen is one player's button). macOS and Windows builds: [release v1.0](https://github.com/elenuvarova/c9-busy-cat/releases/tag/v1.0); the apps are not registered with Apple or Microsoft, so the release notes say how to open them the first time.
+**[Play it in your browser](https://busycat.ontwrpn.com)** (on a phone, hold it sideways: each half of the screen is one player's button). macOS and Windows builds: [release v1.0.1](https://github.com/elenuvarova/c9-busy-cat/releases/tag/v1.0.1); the apps are not registered with Apple or Microsoft, so the release notes say how to open them the first time.
 
 ![The cat parties, the boss turns, the cat gets caught](docs/img/devpost/caught.gif)
 
