@@ -51,7 +51,6 @@ Godot 4.7 and GDScript, written in **JetBrains Rider** by Claude, which ran as a
 
 ## Challenges I ran into
 
-- **The first version was too close to another entry.** It was a one-player hold-and-release game, like my other entry Moo, so on day two it became a two-player duel.
 - **The weak side was the boss.** Simulated games showed that a boss who did only what his card said lost 97 days of 100, and nothing told him that a bluff works. Now the game tells him.
 
 ## Tested by people and by machines
