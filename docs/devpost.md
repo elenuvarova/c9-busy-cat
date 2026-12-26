@@ -6,8 +6,8 @@ Numbers below were taken from the repository on 24 Dec 2026. The steps of the da
 
 | Devpost asks for | Where it is |
 |---|---|
-| Working project (judge-accessible build) | <https://busycat.ontwrpn.com> in any browser; macOS and Windows builds in [release v1.0](https://github.com/elenuvarova/c9-busy-cat/releases/tag/v1.0) (made on submission day) |
-| Code repository (public, open-source licence) | <https://github.com/elenuvarova/c9-busy-cat>, MIT, `.idea` and `.junie` committed (private until submission day) |
+| Working project (judge-accessible build) | <https://busycat.ontwrpn.com> in any browser; macOS and Windows builds in [release v1.0](https://github.com/elenuvarova/c9-busy-cat/releases/tag/v1.0) |
+| Code repository (public, open-source licence) | <https://github.com/elenuvarova/c9-busy-cat>, MIT, `.idea` and `.junie` committed; public since 26 Dec 2026 |
 | Demo video (public, YouTube, under 3 min) | Not uploaded yet; the cut and what it still needs are in [video-plan.md](video-plan.md) |
 | Methodology write-up | Section "Methodology" below |
 | Tooling explanation | Section "JetBrains tools" below |
