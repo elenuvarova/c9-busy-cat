@@ -29,4 +29,4 @@ The game opens full screen. Hold Esc for 2 seconds for the operator menu (volume
 
 ## Not tried yet
 
-No playtest with people is recorded, and the builds have not been tried on real gamepads or a real second monitor.
+About five people played the game during development, on a laptop and on phones. The builds have not been tried on real gamepads or a real second monitor.

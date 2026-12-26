@@ -84,8 +84,8 @@ On Linux the browsers also need system libraries, once: `sudo npx playwright-cor
 
 ## Known gaps
 
-- No playtest with people is recorded; the balance comes from bots.
-- Real gamepads, a real phone and a real second monitor have not been tried.
+- About five people played it during development, on a laptop and on phones, and the game was changed after their remarks (as told by Elena on 26 Dec 2026; no session notes were kept). The FUN quota was set with bots.
+- Real gamepads and a real second monitor have not been tried.
 
 The checks that were run, and what they found: [13 Dec](docs/qa-2026-12-13.md), [23 Dec](docs/qa-2026-12-23.md), [how it plays](docs/qa-2026-12-23-play.md), [24 Dec](docs/qa-2026-12-24.md). Rules: [docs/design.md](docs/design.md). Plan: [docs/plan.md](docs/plan.md). Submission texts: [docs/devpost.md](docs/devpost.md).
 

@@ -31,66 +31,50 @@ Busy Cat
 ```markdown
 ## Inspiration
 
-Every office has someone who looks busiest exactly when the boss walks past. We made that a duel for two people at a booth: one is the worker, a cat; the other is the boss. The boss is not a timer or a computer: it is the person beside you, who can bluff.
+Every office has someone who looks busiest exactly when the boss walks past. We made that a duel for two people at a booth: one is the worker, a cat; the other is the boss, who can bluff.
 
 ## What it does
 
-- **Cat: tap to party.** Every tap fills the pot of FUN. Keep the streak going and the party grows: ×2 GAMING, ×3 IN THE ZONE, ×5 PARTY with a disco ball.
-- **Boss: hold to turn round.** Holding the button turns the bulldog; a short press is a bluff that makes the cat stop for nothing. A real turn takes long enough to be seen, so a sharp cat can always stop in time and slip into a "working" pose: typing furiously, studying fish sales, asleep with painted-on eyes.
+- **Cat: tap to party.** Every tap fills the pot of FUN, and a streak grows it up to ×5 PARTY with a disco ball.
+- **Boss: hold to turn round.** A short press is a bluff. A real turn takes long enough to be seen, so a sharp cat can always slip into a "working" pose in time.
 - **Caught partying** costs the pot and a warning: verbal, written, then fired.
-- **A working day in 60 seconds.** At 18:00 the cat wins if it reached the FUN quota; otherwise the boss wins. A timesheet names the winner, the closest call and a job title ("Vice President of Naps").
-- **Alone? A bot plays either side**, so you can be the worker or the boss. Press the bot's button at any time and a second person takes it over.
-- **Both sides have something to win.** The winner signs today's board with three letters, using the same button: "Cats of the day" by FUN, "Boss of the day" for the fastest firing. The boards never need the internet; if the booth has another screen, they move there and leave the first one to the duel.
-- **Staff get a hidden menu.** Two seconds on Esc opens it: a shorter or longer day, sound, screens, clean boards. The boss's hold can become a press on, press off, for a hand that tires.
-- **On a phone, the screen is cut in half**: the left side is the boss's button, the right side the cat's. The same page runs in a desktop browser.
+- **A working day in 60 seconds.** At 18:00 the cat wins if it reached the FUN quota; otherwise the boss wins. The winner signs today's board.
+- **Alone? A bot plays either side.** A second person can press its button at any moment and take over.
 
-## Who it is for
+## Why it suits a booth
 
-Booths at Cloud9 and JetBrains events: two strangers in a queue, or one, and somebody on staff who cannot watch the machine all day. A day is over in a minute, and the screens move on by themselves when players walk away.
+People in a queue stand next to each other with nothing to do, so the neighbour becomes the opponent. Two buttons, one minute, and the screens move on by themselves when players walk away. The boards never need the internet. It also runs in a browser; on a phone the left half of the screen is the boss's button and the right half the cat's.
 
 ## How we built it
 
-The game is a Godot 4.7 project, written in GDScript in **JetBrains Rider** by Claude, which ran as an agent in **JetBrains Air**.
-
-A duel has two inputs, so its core takes two: `Run.step(dt, cat_down, boss_down)` moves the day forward by one frame and knows nothing about pictures or sound. That makes either chair easy to fill. A person, a bot, a test or a random button-masher can sit on the cat's side or the boss's, and the rules cannot tell them apart. The FUN quota came from filling both chairs with bots and reading the table of results.
-
-Elena chose the duel, the two characters (a lanky black cat and a bulldog in braces), the plan for the art and the fonts. Claude did the programming and the testing, and made the sprites, sounds and music in PixelLab. Where each asset comes from is in `assets/ASSETS.md`; which choices were a person's and which the agent's is in `AI_SHOWCASE.md`.
-
-Not everything here is new. The screens around the duel, the board storage, the staff menu and the endurance test were copied, with their tests, from Quack, another entry by Elena. The duel, its bots, the characters and the art were made for Busy Cat.
+Godot 4.7 and GDScript, written in **JetBrains Rider** by Claude, which ran as an agent in **JetBrains Air**. Elena chose the duel, the two characters, the plan for the art and the fonts. Claude did the programming and the automated testing, and made the sprites, sounds and music in PixelLab. `AI_SHOWCASE.md` in the repository says which choices were whose. The screens around the duel were copied from Quack, another entry by Elena; the duel, its bots and the art are new.
 
 ## Challenges we ran into
 
-- **The first version was too close to another entry.** Busy Cat started as a one-player hold-and-release game. That matched Elena's other entry, Moo, and the rules ask one author's entries to be substantially different, so on day two it became a two-player duel. The old loop is still in the git history.
-- **Fair looks.** A boss who can turn instantly is no fun to play against. A brute-force test plays 200 sequences of button presses and checks that no look ever happens without a full 0.6 s turn first.
-- **The weak side was the boss.** Bots and modelled people showed that a boss who did only what his card said lost 97 days of 100, and nothing told him that a bluff works. Now the game tells him.
-- **The quota.** Bots of three skill levels play each other in a table; the FUN quota (1650) is the value at which a calm bot cat beats an average bot boss a little more than half the time (56 %).
-- **Green tests that missed things.** We broke 56 rules and drawing lines one at a time in copies of the game. The tests noticed 31. New ones now look at what is really drawn on the screen.
+- **The first version was too close to another entry.** It was a one-player hold-and-release game, like Elena's Moo, so on day two it became a two-player duel.
+- **The weak side was the boss.** Simulated games showed that a boss who did only what his card said lost 97 days of 100, and nothing told him that a bluff works. Now the game tells him.
 
-## Accomplishments that we're proud of
+## Tested by people and by machines
 
-- A second player can walk up in the middle of a day, press the bot's button and be in the duel at once.
-- A referee program that knows only the written rules. It watches scripted duels in the browser build and compares every frame with what the rules say should happen.
-- 478 automated tests pass, and the machine has played 3000 days back to back without leaking nodes.
-- Drawn on a 320×180 canvas that scales by whole pixels on desktop and booth screens and fills the screen on phones; checked at 13 screen sizes.
+About five people played Busy Cat, on a laptop and on phones, and we changed the game after their remarks. Behind them stand 478 automated tests and 3000 days played back to back without leaking nodes.
 
 ## What we learned
 
-A duel needs two good sides, and it took bots playing day after day to show us which one was weak. We also learned to distrust "done". Many of the late faults were found by looking at real frames, or by breaking the game on purpose, while every test was green.
+A duel needs two good sides. We also learned to distrust "done": many late faults were found by looking at real frames while every test was green.
 
 ## What's next
 
-- Strangers. So far only bots have set the balance; the game writes down who won each day, so the first real queue can correct the quota.
-- Hardware we have not had in our hands yet: two gamepads, a phone, a booth with two screens.
+A day at a real booth with a real queue: the game writes down who won each day, so it can correct the FUN quota, which was set with bots. Then two real gamepads and a booth with two screens.
 ```
 
 ### Open issues the text above must keep honest
 
 True on 24 Dec 2026. Update "Challenges" and "What's next" if any is resolved before you submit.
 
-- No playtest with people is recorded; the balance comes from bots only.
+- About five people played it during development, on a laptop and on phones, and the game was changed after their remarks (as told by Elena on 26 Dec 2026; no session notes were kept). The FUN quota was set with bots.
 - Real gamepads have not been tried; the rules for them are covered by tests and by virtual pads.
 - The second-monitor board has not been seen on real hardware.
-- Touch was checked in emulated phone browsers only (Chromium, and WebKit as an iPhone and an iPad).
+- The scripted checks of touch ran in emulated phone browsers (Chromium, and WebKit as an iPhone and an iPad); on real phones only testers played.
 - No person has listened to the sounds, and some sprites are still marked "pending" in `AI_SHOWCASE.md`.
 - The downloadable builds have been played by a script on GitHub's machines (commit `9834943`), not by a person.
 - The video: see [video-plan.md](video-plan.md).

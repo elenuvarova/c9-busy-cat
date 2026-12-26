@@ -40,15 +40,15 @@ Every fact the ontwrpn.com case says about Busy Cat, with its source. Busy Cat i
 | 13 | A QA pass on 13 Dec played every mode in the browser build by script (11 scenarios, 46 checks), booted it in Safari's engine as an iPhone and an iPad, and had three expert reviews (UX, graphic design, accessibility); 19 fixes | count | E8 | ✔ |
 | 14 | The worst find: on a phone, a quick tap did not count; none of 10 instant taps registered | finding → fix | E9 | ✔ |
 | 15 | One fix was reverted: letting only a person's button keep a day alive threw away a waiting player's win | decision | E8 §Decided | ✔ |
-| 16 | Expert review and scripts, not a playtest: nobody outside the team has played it; real phone and second monitor untried | open issue | E8 §Open, E11 | ✔ |
+| 16 | The recorded checks are expert review and scripts; about five people played it on a laptop and on phones (told by Elena, 26 Dec 2026, no session notes); second monitor untried | open issue | E8 §Open, E11 | ✔ |
 | 17 | Playable at busycat.ontwrpn.com; the fixes go live with the next publish | shipped fact | E12 | ✔ (live = `09d94ef`) |
 | 18 | The booth shell (screens, boards, operator menu, soak) is shared with Quack | shipped fact | E14 | ✔ |
 | 19 | Entry due 12 January 2027 | fact | E13 | ✔ |
 
 ## Not claimed
 
-- Any number about fun, laughs or rematches: the playtest has not been run (E11).
-- That the bots' balance holds for people: the bots are guesses until the playtest (`cat_bot.gd` L8–9).
+- Any number about fun, laughs or rematches: no playtest notes exist (E11).
+- That the bots' balance holds for people: the bots are guesses until duels between people are counted (`cat_bot.gd` L8–9).
 
 ## Re-check 13 Dec 2026, evening
 
