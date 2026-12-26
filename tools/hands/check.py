@@ -48,7 +48,7 @@ if WIN:
         ctypes.windll.user32.keybd_event(vk, ctypes.windll.user32.MapVirtualKeyW(vk, 0), flags, 0)
 else:
     import Quartz
-    CODE = dict(space=49, enter=36, esc=53, left=123, right=124, down=125, up=126, q=12, z=6, m=46)
+    CODE = dict(space=49, enter=36, esc=53, left=123, right=124, down=125, up=126, cmd=55, q=12, z=6, m=46)
 
     def key(name, down, flags=0):
         e = Quartz.CGEventCreateKeyboardEvent(None, CODE[name], down)
@@ -129,9 +129,16 @@ def quit_keys():
         tap("f4")
         key("alt", False)
     else:
-        key("q", True, Quartz.kCGEventFlagMaskCommand)
+        # Cmd itself goes down and up too, as under a finger: the game takes a second Cmd+Q for a new
+        # press only once it has seen the keys let go.
+        cmd = Quartz.kCGEventFlagMaskCommand
+        key("cmd", True, cmd)
+        time.sleep(0.05)
+        key("q", True, cmd)
         time.sleep(0.1)
-        key("q", False, Quartz.kCGEventFlagMaskCommand)
+        key("q", False, cmd)
+        time.sleep(0.05)
+        key("cmd", False)
 
 
 def leave():
