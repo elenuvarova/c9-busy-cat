@@ -8,7 +8,7 @@ Numbers below were taken from the repository on 24 Dec 2026. The steps of the da
 |---|---|
 | Working project (judge-accessible build) | <https://busycat.ontwrpn.com> in any browser; macOS and Windows builds in [release v1.0](https://github.com/elenuvarova/c9-busy-cat/releases/tag/v1.0) |
 | Code repository (public, open-source licence) | <https://github.com/elenuvarova/c9-busy-cat>, MIT, `.idea` and `.junie` committed; public since 26 Dec 2026 |
-| Demo video (public, YouTube, under 3 min) | Not uploaded yet; the cut and what it still needs are in [video-plan.md](video-plan.md) |
+| Demo video (public, YouTube, under 3 min) | <https://youtu.be/gwz7Js_Mv3Y>, 1:48, public since 26 Dec 2026; how it was cut: [video-plan.md](video-plan.md) |
 | Methodology write-up | Section "Methodology" below |
 | Tooling explanation | Section "JetBrains tools" below |
 | Bonus: Best AI-Powered Workflow Story | [AI_SHOWCASE.md](../AI_SHOWCASE.md) |

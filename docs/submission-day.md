@@ -1,6 +1,6 @@
 # Submission day
 
-One list, in order. Deadline: **12 Jan 2027, 11:00 PT (20:00 CET)**; the plan is to submit on **11 Jan**. On 26 Dec 2026, after Elena's yes, the agent did steps 2, 4, 5, 6 and 7 ahead of time. Step 3 was not done: search engines are still told to stay away from the game page.
+One list, in order. Deadline: **12 Jan 2027, 11:00 PT (20:00 CET)**; the plan is to submit on **11 Jan**. On 26 Dec 2026, after Elena's yes, the agent did steps 2, 4, 5, 6 and 7 ahead of time, and the video of step 9 is public. The site and release v1.0 are commit `949b163`; later commits change only documents and the stand-in check. Step 3 was not done: search engines are still told to stay away from the game page.
 
 **Who.** *Maintainer*: needs their account, their eyes or their decision. *Agent*: can be done by an agent, after the maintainer's explicit yes for anything public.
 
